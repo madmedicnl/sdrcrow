@@ -318,7 +318,7 @@ pub use radio::{
     HydraSdrGain, HydraSdrPort, IcomModel, IcomNetConfig, IcomRxSource, IcomScopeSpan, IfModeClass,
     KenwoodSend, KiwiConfig, LimeAuxConfig, LimeAuxRole, LimeConfig, LimeDevice, LineState,
     MAX_TRANSVERTERS, ModeControl, PANADAPTER_OFFSET_MAX_HZ, PanadapterAudio, PanadapterConfig,
-    PanadapterTap, Parity, PerseusConfig, PerseusDevice, PlutoAgc, PlutoConfig, PlutoDevice,
+    PanadapterTap, Parity, PerseusConfig, PerseusDevice, PlutoAgc, PlutoAuxConfig, PlutoConfig, PlutoDevice,
     PlutoDuplex, PlutoPtt, PttMethod, QMX_IQ_OFFSET_HZ, QMX_IQ_RATE_HZ, RS_HFIQ_CAT_BAUD,
     RadioConfig, RtlSdrAgc, RtlSdrConfig, RtlSdrDevice, RtlSdrHfMode, RtlTcpConfig, Rx888Config,
     Rx888Device, RxBlock, RxSite, SMETER_CAL_MAX, SMETER_CAL_MIN, SdrPlayAgc, SdrPlayConfig,

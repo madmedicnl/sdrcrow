@@ -2516,8 +2516,13 @@ use sdrcrow_types::{
 /// `TxState` rides `RadioState` whole, so a v313 peer reads the extra byte as
 /// the start of the next field and fails to decode every state.
 /// `PROTO_VERSION` 313 → 314, `VERSION_BYTE` 0x85 → 0x86.
-pub const PROTO_VERSION: u16 = 314;
-const VERSION_BYTE: u8 = 0x86;
+/// v315: **PlutoSDR RX2 as a second aerial or PureSignal feedback.**
+/// `PlutoConfig` gains `aux` on its tail, the same block a LimeSDR's second
+/// chain uses. The radio configuration crosses whole in both a command and an
+/// event, so this is a positional break.
+/// `PROTO_VERSION` 314 → 315, `VERSION_BYTE` 0x86 → 0x87.
+pub const PROTO_VERSION: u16 = 315;
+const VERSION_BYTE: u8 = 0x87;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProtoError {
