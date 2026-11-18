@@ -1506,31 +1506,47 @@ impl SdrcrowApp {
         });
     }
 
-    /// The TX menu: tune, the voice keyer, and the drive and mic levels.
-    fn tx_menu(&mut self, ui: &mut egui::Ui, btn: egui::Response, cmds: &mut Vec<Command>) {
+    /// The TX chip: opens and closes the TRANSMIT window — tune, the voice
+    /// keyer, and the drive and mic levels.
+    ///
+    /// A window rather than the drop-down the other menu chips open, because
+    /// the drop-down hangs from the chip straight over the S-meter, and the
+    /// S-meter is exactly what an operator is watching while they set drive
+    /// and tune (issue #525). A window can be dragged clear of it, and stays
+    /// open through an over instead of closing at the first click elsewhere.
+    fn tx_menu(&mut self, _ui: &mut egui::Ui, btn: egui::Response, _cmds: &mut Vec<Command>) {
         let btn = btn.on_hover_text(tr!("topbar-tune-voice-keyer-drive-mic"));
-        crate::chrome::menu_popup(ui, &btn, |ui| {
-            crate::chrome::menu_caption(ui, &tr!("topbar-transmit"));
-            // PTT is on the strip already; TUNE rides with the levels it is
-            // set up with.
-            self.tx_controls(ui, cmds, true);
-            let keyable = self.tx_keyable_here() || self.state.tx.tune;
-            let resp = ui
-                .add_enabled_ui(keyable, |ui| {
-                    crate::chrome::chip_accent(
-                        ui,
-                        self.state.tx.tune,
-                        RichText::new(tr!("topbar-tune")).size(15.0),
-                        crate::theme::YELLOW(),
-                        crate::theme::INK_ON_CYAN(),
-                    )
-                })
-                .inner;
-            if resp.clicked() {
-                cmds.push(Command::SetTune(!self.state.tx.tune));
-            }
-            self.tx_off_overlay(ui, &resp);
-        });
+        if btn.clicked() {
+            self.show_tx_window = !self.show_tx_window;
+        }
+    }
+
+    /// The TRANSMIT window the TX chip opens. See [`Self::tx_menu`].
+    pub(in crate::app) fn tx_window(&mut self, ctx: &egui::Context, cmds: &mut Vec<Command>) {
+        if !self.show_tx_window {
+            return;
+        }
+        let mut open = self.show_tx_window;
+        let resp = egui::Window::new(tr!("topbar-transmit"))
+            .id(crate::layout::salted_id(ctx, "TRANSMIT"))
+            .open(&mut open)
+            .frame(crate::chrome::window_frame())
+            .resizable(false)
+            .collapsible(true)
+            .show(ctx, |ui| {
+                crate::chrome::window_body_bg(ui);
+                // PTT is on the strip already; TUNE rides with the levels it
+                // is set up with.
+                self.tx_controls(ui, cmds, true);
+                ui.horizontal(|ui| {
+                    self.tx_tune_chip(ui, cmds);
+                    self.tx_two_tone_chip(ui, cmds);
+                });
+            });
+        if let Some(r) = &resp {
+            crate::chrome::paint_window_border(ctx, &r.response);
+        }
+        self.show_tx_window = open;
     }
 
     /// The DISP menu: waterfall, spectrum and skimmer controls.
@@ -5779,7 +5795,7 @@ impl SdrcrowApp {
             .add_enabled_ui(keyable, |ui| {
                 crate::chrome::chip_accent_sized(
                     ui,
-                    tx.tune,
+                    tx.tune && !tx.two_tone,
                     RichText::new(tr!("topbar-tune")).size(15.0),
                     crate::theme::YELLOW(),
                     crate::theme::INK_ON_CYAN(),
@@ -5788,7 +5804,31 @@ impl SdrcrowApp {
             })
             .inner;
         if resp.clicked() {
-            cmds.push(Command::SetTune(!tx.tune));
+            tune_clicked(tx, false, cmds);
+        }
+        self.tx_off_overlay(ui, &resp);
+    }
+
+    /// The two-tone chip beside TUNE (issue #525): one click keys the two-tone
+    /// test signal at the tune level, another unkeys it.
+    fn tx_two_tone_chip(&mut self, ui: &mut egui::Ui, cmds: &mut Vec<Command>) {
+        let tx = self.state.tx;
+        let keyable = self.tx_keyable_here() || tx.tune;
+        let resp = ui
+            .add_enabled_ui(keyable, |ui| {
+                crate::chrome::chip_accent_sized(
+                    ui,
+                    tx.tune && tx.two_tone,
+                    RichText::new(tr!("topbar-two-tone")).size(15.0),
+                    crate::theme::YELLOW(),
+                    crate::theme::INK_ON_CYAN(),
+                    tx_key_chip_size(ui),
+                )
+            })
+            .inner
+            .on_hover_text(tr!("topbar-two-tone-hover"));
+        if resp.clicked() {
+            tune_clicked(tx, true, cmds);
         }
         self.tx_off_overlay(ui, &resp);
     }
@@ -7454,6 +7494,19 @@ const DISPLAY_FLIP_CHIP: &str = "FLIP";
 /// four chips in every tier and would need re-pricing at every width to make
 /// room for a fifth.
 const DISPLAY_FLATTEN_CHIP: &str = "FLATTEN";
+
+/// What a click on TUNE (`two_tone` false) or on the two-tone chip (`true`)
+/// sends. Clicking the one that is lit unkeys; clicking the other keys with
+/// that waveform — switching over without unkeying if TUNE was already down,
+/// since the waveform is all that differs.
+fn tune_clicked(tx: sdrcrow_types::TxState, two_tone: bool, cmds: &mut Vec<Command>) {
+    if tx.tune && tx.two_tone == two_tone {
+        cmds.push(Command::SetTune(false));
+    } else {
+        cmds.push(Command::SetTuneTwoTone(two_tone));
+        cmds.push(Command::SetTune(true));
+    }
+}
 
 /// The keying chips' shared size: PTT and TUNE drawn to the wider of the two
 /// labels, so the chips match and the level blocks beside them start on the

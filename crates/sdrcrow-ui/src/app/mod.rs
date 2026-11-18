@@ -1537,6 +1537,11 @@ pub struct SdrcrowApp {
     daylight_at: f64,
     /// The BANDS window.
     show_bands: bool,
+    /// The TRANSMIT window — what the compact strip's TX chip opens. A window
+    /// rather than a drop-down so it can be dragged off whatever it would
+    /// otherwise cover (the S-meter, on most layouts) and left open through an
+    /// over (issue #525).
+    show_tx_window: bool,
     /// The propagation field rendered to pixels, rebuilt only when it moves.
     prop_heat: crate::prop_map::PropHeat,
     /// The grey-line (night/twilight) overlay rendered to pixels, rebuilt at
@@ -2858,6 +2863,7 @@ impl SdrcrowApp {
             daylight: true,
             daylight_at: f64::NEG_INFINITY,
             show_bands: false,
+            show_tx_window: false,
             digi_stations: Default::default(),
             prop: Default::default(),
             prop_heat: Default::default(),
