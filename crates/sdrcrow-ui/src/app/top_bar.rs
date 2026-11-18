@@ -980,6 +980,7 @@ impl SdrcrowApp {
             // difference the chip is there to show at a glance.
             MenuChip::Div => self.radio_cfg.as_ref().is_some_and(|c| match c.backend {
                 sdrcrow_types::Backend::Lime => c.lime.aux.mode == DiversityMode::Combine,
+                sdrcrow_types::Backend::Pluto => c.pluto.aux.mode == DiversityMode::Combine,
                 sdrcrow_types::Backend::SdrPlay => c.sdrplay.duo.mode == DiversityMode::Combine,
                 sdrcrow_types::Backend::Hpsdr => c.hpsdr.div_mode == DiversityMode::Combine,
                 _ => false,
@@ -5549,6 +5550,10 @@ impl SdrcrowApp {
         let (mode, rate, frozen) = match cfg.backend {
             sdrcrow_types::Backend::Lime => {
                 let a = &mut cfg.lime.aux;
+                (&mut a.mode, &mut a.rate, &mut a.frozen)
+            }
+            sdrcrow_types::Backend::Pluto => {
+                let a = &mut cfg.pluto.aux;
                 (&mut a.mode, &mut a.rate, &mut a.frozen)
             }
             sdrcrow_types::Backend::SdrPlay => {
