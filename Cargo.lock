@@ -5331,6 +5331,7 @@ dependencies = [
  "sdrcrow-lime",
  "sdrcrow-limerfe",
  "sdrcrow-net",
+ "sdrcrow-perseus",
  "sdrcrow-pluto",
  "sdrcrow-proto",
  "sdrcrow-radio",

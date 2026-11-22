@@ -25,7 +25,7 @@
 
 #![allow(dead_code)]
 
-use std::ffi::{c_char, c_int, c_uint, c_void, CStr};
+use std::ffi::{CStr, c_char, c_int, c_uint, c_void};
 
 /// `perseus_descr *` — an opaque descriptor owned by the library.
 pub type Descr = *mut c_void;

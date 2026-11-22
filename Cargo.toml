@@ -158,6 +158,7 @@ sdrcrow-elad = { path = "crates/sdrcrow-elad" }
 sdrcrow-lime = { path = "crates/sdrcrow-lime" }
 sdrcrow-limerfe = { path = "crates/sdrcrow-limerfe" }
 sdrcrow-fobos = { path = "crates/sdrcrow-fobos" }
+sdrcrow-perseus = { path = "crates/sdrcrow-perseus" }
 sdrcrow-relay = { path = "crates/sdrcrow-relay" }
 sdrcrow-spyserver = { path = "crates/sdrcrow-spyserver" }
 sdrcrow-kiwisdr = { path = "crates/sdrcrow-kiwisdr" }
@@ -240,6 +241,7 @@ sdrcrow-airspyhf.workspace = true
 sdrcrow-airspy.workspace = true
 sdrcrow-hydrasdr.workspace = true
 sdrcrow-fobos.workspace = true
+sdrcrow-perseus.workspace = true
 sdrcrow-hackrf.workspace = true
 sdrcrow-pluto.workspace = true
 sdrcrow-sdrplay.workspace = true
@@ -314,6 +316,7 @@ assets = [
     ["packaging/linux/60-sdrcrow-elad.rules", "usr/lib/udev/rules.d/", "644"],
     ["packaging/linux/60-sdrcrow-limerfe.rules", "usr/lib/udev/rules.d/", "644"],
     ["packaging/linux/60-sdrcrow-relay.rules", "usr/lib/udev/rules.d/", "644"],
+    ["packaging/linux/60-sdrcrow-perseus.rules", "usr/lib/udev/rules.d/", "644"],
     ["packaging/icons/sdrcrow-16.png", "usr/share/icons/hicolor/16x16/apps/sdrcrow.png", "644"],
     ["packaging/icons/sdrcrow-24.png", "usr/share/icons/hicolor/24x24/apps/sdrcrow.png", "644"],
     ["packaging/icons/sdrcrow-32.png", "usr/share/icons/hicolor/32x32/apps/sdrcrow.png", "644"],

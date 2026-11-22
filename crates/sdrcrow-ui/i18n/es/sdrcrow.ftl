@@ -9900,3 +9900,15 @@ unbv-browse = Examinar…
 topbar-zoom-second-waterfall = Una segunda cascada: amplíala y sigue nítida, porque el equipo resuelve esa ventana él mismo. Un clic sintoniza el dial.
 
 topbar-chip-zoom = ZOOM
+
+backend-perseus = Microtelecom Perseus (USB)
+
+settings-radio-no-perseus-found-press = No se ha encontrado ningún receptor Perseus — vuelve a buscar
+
+settings-radio-settled-at-open = se fija al abrir: el receptor reprograma su FPGA para esta tasa, cambiarla reabre la radio
+
+settings-radio-preselector = Preselector
+
+settings-radio-preselector-hover = El filtro preselector del receptor. Solo es utilizable por encima de 1,5 MHz; por debajo la radio lo desconecta, pues en circuito eliminaría la señal en vez de la banda.
+
+settings-radio-perseus-below-1-5-mhz = Solo recepción. Por debajo de 1,5 MHz el preselector se desconecta automáticamente: ahí, en circuito, elimina la señal en vez de la banda de radiodifusión.

@@ -2473,8 +2473,21 @@ use sdrcrow_types::{
 /// `audio_spectrum` at its tail — this screen's own display choice, so a browser
 /// and the station agree on what is drawn. Appended, so an older peer reads the
 /// screen it knows. `PROTO_VERSION` 304 → 305, `VERSION_BYTE` 0x7C → 0x7D.
-pub const PROTO_VERSION: u16 = 308;
-const VERSION_BYTE: u8 = 0x80;
+///
+/// v309: **the Microtelecom Perseus backend** (Brown issue #757).
+/// [`sdrcrow_types::Backend`] gains `Perseus`,
+/// [`sdrcrow_types::DeviceProbe`] and [`sdrcrow_types::ProbeAnswer`] each gain a
+/// `Perseus` variant that enumerates one, and
+/// [`sdrcrow_types::RadioConfig`] gains a `perseus` block. The three enum
+/// variants are appended to the end of their own enums, so no surviving
+/// discriminant moves and none of them is the reason for this bump. The config
+/// field is: `RadioConfig` rides `ServerMsg::RadioConfig` and
+/// `Command::SetRadioConfig` whole, so a v308 peer handed one with a
+/// `PerseusConfig` on the end has nowhere to put it and reads the tail of every
+/// one of those messages out of step. `PROTO_VERSION` 308 → 309,
+/// `VERSION_BYTE` 0x80 → 0x81.
+pub const PROTO_VERSION: u16 = 309;
+const VERSION_BYTE: u8 = 0x81;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProtoError {
@@ -5122,6 +5135,7 @@ mod tests {
                 password: "pässwörd".into(),
                 ..IcomNetConfig::default()
             }))),
+            DeviceProbe::Perseus,
         ];
         for a in asks {
             let m = ClientMsg::Probe(a);
@@ -5147,6 +5161,7 @@ mod tests {
                 },
             ),
             ProbeAnswer::Unsupported,
+            ProbeAnswer::Perseus(vec![sdrcrow_types::PerseusDevice { index: 0 }]),
         ];
         for a in answers {
             let m = ServerMsg::ProbeAnswer(Box::new(a));

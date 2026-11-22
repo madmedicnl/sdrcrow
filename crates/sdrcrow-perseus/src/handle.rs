@@ -21,7 +21,7 @@ use tracing::{debug, info};
 
 use crate::device::{self, Opened};
 use crate::error::Error;
-use crate::ffi::{Api, InputCb, ATT_STEPS_DB};
+use crate::ffi::{ATT_STEPS_DB, Api, InputCb};
 
 /// The buffer the library is asked to collect per callback. Its own
 /// documentation suggests `6 * 1024` bytes — 1024 I/Q pairs, which at 2 MS/s is
@@ -302,8 +302,14 @@ impl PerseusHandle {
         self.apply_att()
     }
 
-    pub fn set_preselector(&mut self, on: bool) -> Result<(), Error> {
+    /// Remember the switch position. Applied with the next tune, because the
+    /// library takes the frequency and the switch in one call.
+    pub fn set_preselector(&mut self, on: bool) {
         self.presel = on;
+    }
+
+    /// Apply the switch on its own, for when nothing else changed.
+    pub fn apply_preselector(&mut self) -> Result<(), Error> {
         self.apply_center(self.center)
     }
 

@@ -42,7 +42,7 @@ use tracing::{debug, info};
 use zbus::blocking::{Connection, Proxy};
 use zbus::fdo::RequestNameFlags;
 
-use super::{alsa_card_id, AlsaCard};
+use super::{AlsaCard, alsa_card_id};
 
 /// The priority claimed for a card. The session manager registers at -20, and
 /// the protocol's release request is only answered for a higher number than the
@@ -438,10 +438,9 @@ mod tests {
 
         println!("open:   owner {}, statuses {:?}", owner_now(card), pcm_statuses(card));
         assert_ne!(owner_now(card), "wireplumber", "the sound server still holds the card");
-        assert!(!HELD
-            .get()
-            .map(|h| h.lock().map(|m| m.is_empty()).unwrap_or(true))
-            .unwrap_or(true));
+        assert!(
+            !HELD.get().map(|h| h.lock().map(|m| m.is_empty()).unwrap_or(true)).unwrap_or(true)
+        );
 
         drop(input);
         std::thread::sleep(Duration::from_millis(500));

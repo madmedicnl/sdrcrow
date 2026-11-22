@@ -9856,3 +9856,15 @@ unbv-browse = 参照…
 topbar-zoom-second-waterfall = 2つ目のウォーターフォール。拡大しても鮮明なままです。無線機がその窓を自前で分解するからです。クリックすると同調します。
 
 topbar-chip-zoom = ズーム
+
+backend-perseus = Microtelecom Perseus (USB)
+
+settings-radio-no-perseus-found-press = Perseus 受信機が見つかりません — 再スキャンしてください
+
+settings-radio-settled-at-open = 開くときに確定します。受信機はこのレート用に FPGA を再プログラムするため、変更するとラジオを開き直します
+
+settings-radio-preselector = プリセレクター
+
+settings-radio-preselector-hover = 受信機のプリセレクター・フィルター。1.5 MHz より上でのみ使えます。それより下では無線機がこれを切り離します。入れたままだと帯域ではなく信号そのものが消えるためです。
+
+settings-radio-perseus-below-1-5-mhz = 受信専用です。1.5 MHz より下ではプリセレクターが自動的に切り離されます。そこでは入れておくと放送帯ではなく信号が消えるためです。

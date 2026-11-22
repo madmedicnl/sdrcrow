@@ -648,6 +648,7 @@ pub struct SdrcrowApp {
     sdrplay_devices: Vec<sdrcrow_types::SdrPlayDevice>,
     /// Fobos SDRs found on the last Rescan.
     fobos_devices: Vec<sdrcrow_types::FobosDevice>,
+    perseus_devices: Vec<sdrcrow_types::PerseusDevice>,
     /// The interface whose device list was last asked for, so switching to
     /// another one inside the open dialog asks for that one's — once, not
     /// every frame. `None` while the dialog is shut.
@@ -2486,6 +2487,7 @@ impl SdrcrowApp {
             hackrf_devices: Vec::new(),
             sdrplay_devices: Vec::new(),
             fobos_devices: Vec::new(),
+            perseus_devices: Vec::new(),
             iface_probed: None,
             soapy_devices: None,
             tci_test_result: None,

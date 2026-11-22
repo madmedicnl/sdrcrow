@@ -9909,3 +9909,15 @@ unbv-browse = Bladeren…
 topbar-zoom-second-waterfall = Een tweede waterval: zoom erin en hij blijft scherp, want de radio rekent dat venster zelf uit. Een klik erin stemt de dial af.
 
 topbar-chip-zoom = ZOOM
+
+backend-perseus = Microtelecom Perseus (USB)
+
+settings-radio-no-perseus-found-press = Geen Perseus-ontvanger gevonden — zoek opnieuw
+
+settings-radio-settled-at-open = vast bij openen: de ontvanger herprogrammeert zijn FPGA voor deze snelheid, dus wijzigen heropent de radio
+
+settings-radio-preselector = Voorfilter
+
+settings-radio-preselector-hover = Het voorfilter van de ontvanger. Alleen bruikbaar boven 1,5 MHz; daaronder schakelt de radio het uit, waar het in circuit het signaal zou wegnemen in plaats van de band.
+
+settings-radio-perseus-below-1-5-mhz = Alleen ontvangst. Onder 1,5 MHz wordt het voorfilter automatisch uitgeschakeld: daar neemt het in circuit het signaal weg in plaats van de omroepband.

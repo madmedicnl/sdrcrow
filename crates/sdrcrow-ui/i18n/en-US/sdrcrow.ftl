@@ -9964,3 +9964,16 @@ topbar-zoom-second-waterfall = A second waterfall: zoom it in and it stays sharp
 
 # Chip in the SPEC popup that opens the second waterfall (SP2), beside SHOW WATERFALL.
 topbar-chip-zoom = ZOOM
+
+backend-perseus = Microtelecom Perseus (USB)
+
+# Perseus SDR is the vendor's product name and stays as it is.
+settings-radio-no-perseus-found-press = No Perseus receiver found — search again
+
+settings-radio-settled-at-open = settled at open: the receiver reprograms its FPGA for this rate, so changing it reopens the radio
+
+settings-radio-preselector = Preselector
+
+settings-radio-preselector-hover = The receiver's preselector filter. Usable only above 1.5 MHz; below that the radio switches it out, where in circuit it would remove the signal rather than the band.
+
+settings-radio-perseus-below-1-5-mhz = Receive only. Below 1.5 MHz the preselector is switched out automatically: in circuit there it removes the signal rather than the broadcast band.

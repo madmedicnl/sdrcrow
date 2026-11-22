@@ -9909,3 +9909,15 @@ unbv-browse = Gözat…
 topbar-zoom-second-waterfall = İkinci bir şelale: yakınlaştıkça net kalır, çünkü radyo o pencereyi kendisi çözer. Üzerine tıklamak frekansı ayarlar.
 
 topbar-chip-zoom = YAKINLAŞTIR
+
+backend-perseus = Microtelecom Perseus (USB)
+
+settings-radio-no-perseus-found-press = Perseus alıcı bulunamadı — yeniden tarayın
+
+settings-radio-settled-at-open = açılışta sabitlenir: alıcı bu hız için FPGA'sını yeniden programlar, değiştirmek radyoyu yeniden açar
+
+settings-radio-preselector = Ön seçici
+
+settings-radio-preselector-hover = Alıcının ön seçici filtresi. Yalnızca 1,5 MHz üzerinde kullanılabilir; altında radyo onu devre dışı bırakır, çünkü devredeyken bandı değil sinyali kaldırırdı.
+
+settings-radio-perseus-below-1-5-mhz = Yalnızca alım. 1,5 MHz altında ön seçici otomatik olarak devre dışı bırakılır: orada devredeyken yayın bandını değil sinyali kaldırır.

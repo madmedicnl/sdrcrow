@@ -9846,3 +9846,15 @@ unbv-browse = 浏览…
 topbar-zoom-second-waterfall = 第二个瀑布图：放大后依然清晰，因为电台自己解算这个窗口。点击即可调谐频率。
 
 topbar-chip-zoom = 缩放
+
+backend-perseus = Microtelecom Perseus (USB)
+
+settings-radio-no-perseus-found-press = 未找到 Perseus 接收机 — 请重新扫描
+
+settings-radio-settled-at-open = 打开时确定：接收机会为此速率重新编程 FPGA，更改后需要重新打开电台
+
+settings-radio-preselector = 预选器
+
+settings-radio-preselector-hover = 接收机的预选器滤波器。仅在 1.5 MHz 以上可用；以下时电台会自动断开，否则接入会去掉信号而不是波段。
+
+settings-radio-perseus-below-1-5-mhz = 仅接收。1.5 MHz 以下预选器会自动断开：在那一频段接入它会去掉信号，而不是广播波段。

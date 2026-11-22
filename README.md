@@ -81,8 +81,11 @@ version, e.g. `1.2.0`.
 **Which one?** Take the **standard** build unless your device needs SoapySDR
 (HackRF, Airspy R2/Mini, PlutoSDR, LimeSDR, USRP) — standard drives RTL-SDR,
 RX-888, Airspy HF+, SDRplay, ELAD, CAT rigs and sound-card radios directly, with
-nothing to install alongside. The installers are standard only. Every build
-embeds the browser client.
+nothing to install alongside. A **Microtelecom Perseus** is driven directly too,
+but through Microtelecom's own library, so it needs
+[libperseus-sdr](https://github.com/Microtelecom/libperseus-sdr) installed on
+that machine. The installers are standard only. Every build embeds the browser
+client.
 
 ## Install
 

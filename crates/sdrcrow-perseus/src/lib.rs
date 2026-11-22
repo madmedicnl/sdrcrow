@@ -23,4 +23,4 @@ pub mod ffi;
 pub mod handle;
 
 pub use error::Error;
-pub use handle::{att_index, OpenParams, PerseusHandle};
+pub use handle::{OpenParams, PerseusHandle, att_index};
