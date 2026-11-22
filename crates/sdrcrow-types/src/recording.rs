@@ -65,6 +65,9 @@ impl RecordingFormat {
     }
 }
 
+/// Minutes in a day — the ceiling a start or stop may not reach.
+pub const MINUTES_PER_DAY: u16 = 24 * 60;
+
 /// `"09:45"` from minutes after midnight.
 pub fn clock_text(minute: u16) -> String {
     format!("{:02}:{:02}", minute / 60, minute % 60)
@@ -315,6 +318,16 @@ impl RecordingJob {
             }
         }
         None
+    }
+
+    /// `"09:45"`.
+    pub fn start_text(&self) -> String {
+        clock_text(self.start_min)
+    }
+
+    /// `"10:05"`.
+    pub fn stop_text(&self) -> String {
+        clock_text(self.stop_min)
     }
 
     /// `("09:45", "10:05")` — the window as the list shows it.

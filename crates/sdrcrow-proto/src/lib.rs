@@ -2474,6 +2474,12 @@ use sdrcrow_types::{
 /// and the station agree on what is drawn. Appended, so an older peer reads the
 /// screen it knows. `PROTO_VERSION` 304 → 305, `VERSION_BYTE` 0x7C → 0x7D.
 ///
+/// v310: **the station's receive plan** (Brown issue #754). `Command` gains
+/// `SetRecordingJobs` and `ServerMsg` gains `RecordingJobs`, both appended last,
+/// and `sdrcrow_types::RecordingJob` gains its repeating half (a day, a local
+/// window, a radio) at its own tail. Appended, so an older peer reads the
+/// variants it knows. `PROTO_VERSION` 309 → 310, `VERSION_BYTE` 0x81 → 0x82.
+///
 /// v309: **the Microtelecom Perseus backend** (Brown issue #757).
 /// [`sdrcrow_types::Backend`] gains `Perseus`,
 /// [`sdrcrow_types::DeviceProbe`] and [`sdrcrow_types::ProbeAnswer`] each gain a
@@ -2486,8 +2492,8 @@ use sdrcrow_types::{
 /// `PerseusConfig` on the end has nowhere to put it and reads the tail of every
 /// one of those messages out of step. `PROTO_VERSION` 308 → 309,
 /// `VERSION_BYTE` 0x80 → 0x81.
-pub const PROTO_VERSION: u16 = 309;
-const VERSION_BYTE: u8 = 0x81;
+pub const PROTO_VERSION: u16 = 310;
+const VERSION_BYTE: u8 = 0x82;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProtoError {
@@ -3121,6 +3127,11 @@ pub enum ServerMsg {
     /// A frame for the zoom window, with its own centre, span and resolution.
     /// Appended last (v308).
     ZoomSpectrum(Box<sdrcrow_types::SpectrumFrame>),
+
+    /// The station's receive plan, whole — sent when an engine starts and after
+    /// every edit, so a client that connects later still learns it. Appended
+    /// last (v310).
+    RecordingJobs(Vec<sdrcrow_types::RecordingJob>),
 }
 
 /// What [`ServerMsg::ClientSettings`] carries.
@@ -3854,7 +3865,7 @@ mod tests {
         // v296: the SSTV clock layer (`TextLayer::clock`) appended at the tail
         // of a `Composer` layer, which rides the picture preset messages.
         // v300: the theme-from-a-file at the tail of `ClientScreen`.
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
         // v297: the strip height at the tail of `ClientScreen`, and it comes
         // back as sent — with, since v300, the theme file's name and text.
         let screen_text = "name = \"Vending machines\"\n".to_string();
@@ -3943,7 +3954,7 @@ mod tests {
             }
             other => panic!("the answer did not round-trip: {other:?}"),
         }
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
     }
 
     /// v301: the desk microphone and the pedal (issue #636) ride the wire, and
@@ -4016,7 +4027,7 @@ mod tests {
         let back: sdrcrow_types::StationConfig =
             postcard::from_bytes(&postcard::to_allocvec(&station).unwrap()).unwrap();
         assert_eq!(back.ptt_inputs, cfg);
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
     }
 
     /// v302: the browser's microphone and pedal are kept on the server, and their
@@ -4041,7 +4052,7 @@ mod tests {
         assert_eq!(decode::<ServerMsg>(&bytes).unwrap(), down);
         let prev = ServerMsg::PttInputsStatus(Box::default());
         assert_eq!(bytes[1], encode(&prev).unwrap()[1] + 1, "OperatorPtt must be last");
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
     }
 
     /// v286: the QRZ card rides `CallsignResult` — photo, age and all.
@@ -4063,7 +4074,7 @@ mod tests {
             ServerMsg::CallsignResult(back) => assert_eq!(back, info),
             other => panic!("the card did not round-trip: {other:?}"),
         }
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
     }
 
     /// v308: the zoom window asks for a waterfall of its own — its centre, its
@@ -4105,7 +4116,7 @@ mod tests {
             ServerMsg::ZoomSpectrum(f) => assert_eq!(*f, frame),
             other => panic!("the zoom frame did not round-trip: {other:?}"),
         }
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
     }
 
     /// The VOR read-out rides the wire whole, locked or not, and the message is
@@ -5246,14 +5257,14 @@ mod tests {
         let ServerMsg::Ft8Status(s) = back else { panic!("not a status") };
         assert!(!s.config.wefax_auto_slant);
         assert_eq!(s.config.wefax_slant_ppm, -37.5);
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
     }
 
     /// v289: the satellite lock's CTCSS tone rides the end of `SatLockConfig`,
     /// and the rig's own keying the end of `TxState`; the version is pinned.
     #[test]
     fn the_sat_lock_tone_and_the_rig_keyed_flag_round_trip() {
-        assert_eq!((PROTO_VERSION, VERSION_BYTE), (309, 0x81));
+        assert_eq!((PROTO_VERSION, VERSION_BYTE), (310, 0x82));
         let cfg = sdrcrow_types::SatLockConfig {
             norad_id: 25544,
             ctcss_hz: Some(67.0),

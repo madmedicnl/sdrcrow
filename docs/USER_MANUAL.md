@@ -3446,6 +3446,40 @@ This is the same data `--record-iq` ([12](#12-command-line-reference)) writes,
 in a container other programs can open — `--record-iq` writes the bare samples
 and starts with the program, which is what a headless capture wants.
 
+#### Planning recordings you will not be there for
+
+**+ NEW JOB** in the RECORDINGS window is a reception planned ahead: a time, a
+frequency, a mode, the radio to use and what to keep of it. The window is at the
+bottom of the REC picker, under **RECORDINGS…**.
+
+A row is either **every day** or **on a date**, and its **start–end** is the
+station's own local time of day. A stop before the start runs past midnight, so
+`22:30–00:15` is one row and not two. Times are local on purpose: "09:45 every
+day" must not walk an hour when the clocks change.
+
+Two things follow from where the clock lives. **The plan runs on the radio, not
+in this window**, so a station records a three o'clock transmission with every
+screen closed, and a browser session against that station gets the same
+behaviour as the desktop app — the list you edit is the station's, not the
+browser's. And **a row names its radio**, so one plan covers a station with
+several receivers: the four o'clock WEFAX goes on the receiver you chose, not on
+whichever tab happens to be open. A row written before a plan could name a radio
+means the station's first radio.
+
+What a row does when it comes due is what you would do by hand: it tunes the
+dial, sets the mode, and starts the recording you asked for — **Audio** (in the
+container chosen in the REC picker), **I/Q**, or both. It stops at the end of
+the window. Nothing is asked of the transmitter. If the plan comes due while a
+recording the operator started is already running, the station leaves that one
+alone rather than overwriting it.
+
+**One-off rows are removed once their day has gone**, which is what the request
+asked for: a date that has passed is a row that would never fire again. Recurring
+rows stay until you delete them, and there is no limit to how many there are —
+the list scrolls. A row that cannot run yet (a date that has passed, a start
+equal to the end, no frequency) is marked **not ready** beside it and is left
+alone until it is fixed.
+
 #### Playing a recording back into the decoders
 
 An audio recording — MP3 or WAV — is not only an archive. **▶ RECORDINGS…**, at

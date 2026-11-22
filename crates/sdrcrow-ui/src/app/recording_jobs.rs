@@ -1,23 +1,26 @@
-//! Scheduled recordings: the jobs list, and the clock that starts and stops
-//! them.
+//! The REC window's plan of planned receptions (issue #754).
 //!
-//! A job is a start time, a frequency, a duration and what to capture (see
-//! [`sdrcrow_types::RecordingJob`]). This window is where they are edited; the
-//! scheduler that acts on them runs once a frame and drives the engine's
-//! existing recording commands.
+//! This window **edits** the plan; it no longer runs it. The clock lives in the
+//! engine ([`sdrcrow_radio`]'s `poll_job_clock`), because a station that records
+//! at four in the morning has nobody looking at a screen, and a browser tab
+//! cannot be the clock for a station it is not running on.
 //!
-//! The scheduler does not fight the operator: if a recording is already running
-//! when a job comes due, the job is reported and skipped rather than retuning
-//! the radio out from under whoever is listening.
+//! The plan itself is a station file (`recording_jobs.json`) that every engine
+//! reads and one engine writes: edits here are sent as
+//! [`Command::SetRecordingJobs`], the engine saves the file and answers with
+//! [`sdrcrow_types::RadioEvent::RecordingJobs`], and that answer is what fills
+//! this list — including the echo of the edit that produced it, so two clients
+//! on the same station converge on one plan.
 
 use eframe::egui::{self, RichText};
-use sdrcrow_types::{Command, JobAction, Mode, RecordingJob, RecordingKind, RxId, Vfo};
+use sdrcrow_types::recording::{
+    clock_text, is_date, parse_clock, JobRadio, JobRepeat, RecordingJob, RecordingKind,
+    MINUTES_PER_DAY,
+};
+use sdrcrow_types::{Command, Mode};
 
 use crate::app::SdrcrowApp;
 use crate::i18n::tr;
-use crate::app::persist::persist_recording_jobs;
-use crate::app::util::{date_str, parse_utc, time_str};
-use crate::time::now_unix;
 
 /// The modes a listener is likely to schedule, as in the reception log.
 const MODES: [Mode; 9] = [
@@ -34,95 +37,35 @@ const MODES: [Mode; 9] = [
 
 pub(in crate::app) struct JobsUi {
     pub show: bool,
-    /// The job being edited, with its date/time kept as text.
+    /// The row being edited. Its times are kept as text beside it, because a
+    /// half-typed `09:4` is not a minute and must not be parsed into one.
     pub edit: Option<RecordingJob>,
     date: String,
-    time: String,
-    /// What the scheduler last did, shown in the window.
-    pub status: Option<String>,
-    /// The job whose recording is currently running, if the scheduler started
-    /// it.
-    pub running: Option<u64>,
+    start: String,
+    stop: String,
 }
 
 impl Default for JobsUi {
     fn default() -> Self {
-        JobsUi {
-            show: false,
-            edit: None,
-            date: String::new(),
-            time: String::new(),
-            status: None,
-            running: None,
-        }
+        JobsUi { show: false, edit: None, date: String::new(), start: String::new(), stop: String::new() }
     }
 }
 
 impl SdrcrowApp {
-    /// Start and stop scheduled recordings. Runs once a frame.
-    pub(in crate::app) fn poll_recording_jobs(&mut self, cmds: &mut Vec<Command>) {
-        let now = now_unix().max(0) as u64;
-        let running = self.jobs.running;
-
-        // Decide first, act after: the actions borrow the job list, and the
-        // application reads the engine state beside it.
-        let mut start: Option<usize> = None;
-        let mut stop: Option<usize> = None;
-        for (i, j) in self.recording_jobs.iter().enumerate() {
-            match j.action(now, running == Some(j.id)) {
-                JobAction::Start => start = Some(i),
-                JobAction::Stop => stop = Some(i),
-                JobAction::Idle => {}
-            }
-        }
-
-        if let Some(i) = stop {
-            let j = &self.recording_jobs[i];
-            if matches!(j.kind, RecordingKind::Audio | RecordingKind::Both) {
-                cmds.push(Command::SetRecording(false));
-            }
-            if matches!(j.kind, RecordingKind::Iq | RecordingKind::Both) {
-                cmds.push(Command::SetIqRecording(false));
-            }
-            let name = j.name.clone();
-            self.recording_jobs[i].done = true;
-            self.jobs.running = None;
-            self.jobs.status = Some(tr!("recjobs-finished", name = name));
-            persist_recording_jobs(&self.recording_jobs);
-        }
-
-        if let Some(i) = start {
-            // Do not retune or overwrite a recording the operator started.
-            if self.state.recording || self.state.iq_recording {
-                let name = self.recording_jobs[i].name.clone();
-                self.recording_jobs[i].done = true;
-                self.jobs.status = Some(tr!("recjobs-skipped", name = name));
-                persist_recording_jobs(&self.recording_jobs);
-                return;
-            }
-            let j = self.recording_jobs[i].clone();
-            cmds.push(Command::SetVfo { vfo: Vfo::A, hz: j.freq_hz });
-            cmds.push(Command::SetMode { rx: RxId::Main, mode: j.mode });
-            if matches!(j.kind, RecordingKind::Audio | RecordingKind::Both) {
-                cmds.push(Command::SetRecording(true));
-            }
-            if matches!(j.kind, RecordingKind::Iq | RecordingKind::Both) {
-                cmds.push(Command::SetIqRecording(true));
-            }
-            self.jobs.running = Some(j.id);
-            let name = if j.name.is_empty() { j.utc_text() } else { j.name };
-            self.jobs.status = Some(tr!("recjobs-recording-name", name = name));
-        }
+    /// Take the station's plan as the engine just published it.
+    ///
+    /// One-off rows whose day has gone are dropped here rather than in the
+    /// engine: the engine only reads the file, and a list that still shows last
+    /// Tuesday's reception is exactly the thing the requester asked not to keep.
+    /// The drop reaches the file on the next edit, which is also when a one-off
+    /// is normally removed.
+    pub(in crate::app) fn adopt_job_plan(&mut self, jobs: Vec<RecordingJob>) {
+        let today = today_text();
+        self.recording_jobs = jobs.into_iter().filter(|j| !is_past_one_off(j, &today)).collect();
     }
 
-    /// The RECORDINGS window: the jobs list and its form. The body carries its
-    /// asks back and the tail acts on them, after the window has closed the
-    /// borrow of the jobs list.
-    pub(in crate::app) fn recordings_window(
-        &mut self,
-        ctx: &egui::Context,
-        cmds: &mut Vec<Command>,
-    ) {
+    /// The RECORDINGS window: the plan and its form.
+    pub(in crate::app) fn recordings_window(&mut self, ctx: &egui::Context, cmds: &mut Vec<Command>) {
         let mut new_job = false;
         let mut save = false;
         let mut cancel = false;
@@ -132,7 +75,7 @@ impl SdrcrowApp {
             ctx,
             "recordings",
             &tr!("recjobs-title"),
-            [720.0, 480.0],
+            [760.0, 500.0],
             self.jobs.show,
             |me, ui| {
                 me.recordings_body(ui, &mut new_job, &mut save, &mut cancel, &mut edit, &mut delete)
@@ -141,48 +84,61 @@ impl SdrcrowApp {
         self.jobs.show = open;
 
         if new_job {
-            let now = now_unix().max(0);
+            // A row that can be saved without touching anything: today, the
+            // next half hour, the dial's own frequency and mode, on this radio.
+            let (start, stop) = next_half_hour();
             let mut j = RecordingJob::default();
             j.freq_hz = self.on_air_freq_hz();
             j.mode = self.state.rx[0].mode;
-            j.at_unix = now as u64;
-            self.jobs.date = date_str(now);
-            self.jobs.time = time_str(now);
+            j.start_min = start;
+            j.stop_min = stop;
+            j.repeat = JobRepeat::Daily;
+            j.radio = JobRadio::Id(self.station_radio_id());
+            self.jobs.date = today_text();
+            self.jobs.start = clock_text(start);
+            self.jobs.stop = clock_text(stop);
             self.jobs.edit = Some(j);
         }
-        // Load the picked job into the form. This was the local the old window
-        // set and never read, so the **edit** button did nothing at all.
-        if let Some(id) = edit {
-            if let Some(j) = self.recording_jobs.iter().find(|x| x.id == id) {
-                self.jobs.date = date_str(j.at_unix as i64);
-                self.jobs.time = time_str(j.at_unix as i64);
-                self.jobs.edit = Some(j.clone());
-            }
+        if let Some(id) = edit
+            && let Some(j) = self.recording_jobs.iter().find(|x| x.id == id)
+        {
+            self.jobs.date = j.date.clone();
+            self.jobs.start = clock_text(j.start_min);
+            self.jobs.stop = clock_text(j.stop_min);
+            self.jobs.edit = Some(j.clone());
         }
-        if save {
-            if let Some(mut j) = self.jobs.edit.take() {
-                j.at_unix = parse_utc(&self.jobs.date, &self.jobs.time, 0).max(0) as u64;
-                if j.id == 0 {
-                    j.id = self.recording_jobs.iter().map(|x| x.id).max().unwrap_or(0) + 1;
-                    self.recording_jobs.push(j);
-                } else if let Some(slot) = self.recording_jobs.iter_mut().find(|x| x.id == j.id) {
-                    *slot = j;
-                }
-                persist_recording_jobs(&self.recording_jobs);
+        if save && let Some(mut j) = self.jobs.edit.take() {
+            // The text fields are the truth while the form is open; a field
+            // that will not parse keeps its previous value rather than
+            // silently becoming midnight.
+            if let Some(m) = parse_clock(&self.jobs.start) {
+                j.start_min = m.min(MINUTES_PER_DAY - 1);
             }
+            if let Some(m) = parse_clock(&self.jobs.stop) {
+                j.stop_min = m.min(MINUTES_PER_DAY - 1);
+            }
+            if is_date(&self.jobs.date) {
+                j.date = self.jobs.date.clone();
+            }
+            if j.id == 0 {
+                j.id = self.recording_jobs.iter().map(|x| x.id).max().unwrap_or(0) + 1;
+                self.recording_jobs.push(j);
+            } else if let Some(slot) = self.recording_jobs.iter_mut().find(|x| x.id == j.id) {
+                *slot = j;
+            }
+            cmds.push(Command::SetRecordingJobs(self.recording_jobs.clone()));
         }
         if cancel {
             self.jobs.edit = None;
         }
         if let Some(id) = delete {
             self.recording_jobs.retain(|x| x.id != id);
-            persist_recording_jobs(&self.recording_jobs);
+            cmds.push(Command::SetRecordingJobs(self.recording_jobs.clone()));
         }
-        let _ = cmds;
     }
 
-    /// The recordings list's body, split out so the shell can draw it in a
-    /// window of its own.
+    /// The plan's body, split out so the shell can draw it in a window of its
+    /// own.
     fn recordings_body(
         &mut self,
         ui: &mut egui::Ui,
@@ -194,66 +150,72 @@ impl SdrcrowApp {
     ) {
         crate::chrome::window_body_bg(ui);
         let rows = self.recording_jobs.clone();
+        let today = today_text();
+        let radios = self.station_radios();
         ui.horizontal(|ui| {
             if crate::chrome::chip(ui, false, tr!("recjobs-new-job")).clicked() {
                 *new_job = true;
             }
-            if let Some(s) = &self.jobs.status {
-                ui.label(RichText::new(s).size(11.0).color(crate::theme::CYAN()));
+            if self.state.recording || self.state.iq_recording {
+                ui.label(
+                    RichText::new(tr!("recjobs-recording")).size(11.0).color(crate::theme::ALERT()),
+                );
             }
-            if self.jobs.running.is_some() {
-                ui.label(RichText::new(tr!("recjobs-recording")).size(11.0).color(crate::theme::ALERT()));
-            }
+            ui.add(
+                egui::Label::new(RichText::new(tr!("recjobs-plan-on-station")).size(11.0).weak())
+                    .wrap(),
+            );
         });
         if self.jobs.edit.is_some() {
             ui.add_space(4.0);
             self.job_form(ui, save, cancel);
         }
         ui.separator();
-        egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("jobs-list").show(
-            ui,
-            |ui| {
-                if rows.is_empty() {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("jobs-list").show(ui, |ui| {
+            if rows.is_empty() {
+                ui.label(RichText::new(tr!("recjobs-none")).color(crate::theme::gray(150)));
+            }
+            for j in &rows {
+                ui.horizontal(|ui| {
+                    // When it runs: the day, or "every day".
+                    let when = match j.repeat {
+                        JobRepeat::Daily => tr!("recjobs-daily").to_string(),
+                        JobRepeat::Once => j.date.clone(),
+                    };
+                    ui.label(RichText::new(when).monospace().size(11.0));
                     ui.label(
-                        RichText::new(tr!("recjobs-none"))
-                            .color(crate::theme::gray(150)),
+                        RichText::new(format!("{}-{}", j.start_text(), j.stop_text()))
+                            .monospace()
+                            .size(11.0),
                     );
-                }
-                for j in &rows {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(j.utc_text()).monospace().size(11.0));
+                    ui.label(
+                        RichText::new(format!("{:>6} kHz", j.freq_hz.round() as i64)).monospace(),
+                    );
+                    ui.label(RichText::new(j.mode.label()).size(11.0));
+                    ui.label(RichText::new(truncate(&j.name, 24)).strong());
+                    ui.label(RichText::new(kind_label(j.kind)).size(11.0).color(crate::theme::gray(160)));
+                    ui.label(RichText::new(radio_text(&radios, &tr!("recjobs-radio-any"), j.radio)).size(11.0).color(crate::theme::gray(160)));
+                    if j.problem(&today).is_some() {
                         ui.label(
-                            RichText::new(format!("{:>6} kHz", j.freq_hz.round() as i64))
-                                .monospace(),
+                            RichText::new(tr!("recjobs-incomplete"))
+                                .size(10.5)
+                                .color(crate::theme::ALERT()),
                         );
-                        ui.label(RichText::new(j.mode.label()).size(11.0));
-                        ui.label(RichText::new(truncate(&j.name, 26)).strong());
-                        ui.label(
-                            RichText::new(format!("{} min", j.duration_s / 60))
-                                .size(11.0)
-                                .color(crate::theme::gray(160)),
-                        );
-                        ui.label(
-                            RichText::new(kind_label(j.kind)).size(11.0).color(crate::theme::gray(160)),
-                        );
-                        if j.done {
-                            ui.label(
-                                RichText::new(tr!("recjobs-done")).size(10.5).color(crate::theme::gray(130)),
-                            );
-                        }
-                        if ui.small_button(tr!("recjobs-edit")).clicked() {
-                            *edit = Some(j.id);
-                        }
-                        if ui.small_button(tr!("recjobs-del")).clicked() {
-                            *delete = Some(j.id);
-                        }
-                    });
-                }
-            },
-        );
+                    }
+                    if ui.small_button(tr!("recjobs-edit")).clicked() {
+                        *edit = Some(j.id);
+                    }
+                    if ui.small_button(tr!("recjobs-del")).clicked() {
+                        *delete = Some(j.id);
+                    }
+                });
+            }
+        });
     }
 
     fn job_form(&mut self, ui: &mut egui::Ui, save: &mut bool, cancel: &mut bool) {
+        let radios = self.station_radios();
+        let any_label = tr!("recjobs-radio-any");
         let Some(j) = self.jobs.edit.as_mut() else { return };
         egui::Frame::new()
             .fill(crate::theme::ROW_BG())
@@ -274,37 +236,54 @@ impl SdrcrowApp {
                         .width(90.0)
                         .selected_text(kind_label(j.kind))
                         .show_ui(ui, |ui| {
-                            for k in [RecordingKind::Audio, RecordingKind::Iq, RecordingKind::Both]
-                            {
+                            for k in [RecordingKind::Audio, RecordingKind::Iq, RecordingKind::Both] {
                                 ui.selectable_value(&mut j.kind, k, kind_label(k));
                             }
                         });
                     ui.end_row();
 
-                    ui.label(tr!("recjobs-start-utc"));
+                    ui.label(tr!("recjobs-when"));
                     ui.horizontal(|ui| {
-                        crate::chrome::field(
-                            ui,
-                            egui::TextEdit::singleline(&mut self.jobs.date).desired_width(96.0),
-                        );
-                        crate::chrome::field(
-                            ui,
-                            egui::TextEdit::singleline(&mut self.jobs.time).desired_width(64.0),
-                        );
+                        ui.selectable_value(&mut j.repeat, JobRepeat::Daily, tr!("recjobs-daily"));
+                        ui.selectable_value(&mut j.repeat, JobRepeat::Once, tr!("recjobs-on-date"));
+                        ui.add_enabled_ui(j.repeat == JobRepeat::Once, |ui| {
+                            crate::chrome::field(
+                                ui,
+                                egui::TextEdit::singleline(&mut self.jobs.date)
+                                    .desired_width(96.0)
+                                    .hint_text("2026-12-24"),
+                            );
+                        });
                     });
-                    ui.label(tr!("recjobs-for"));
-                    ui.horizontal(|ui| {
-                        let mut minutes = (j.duration_s / 60) as i32;
-                        if ui
-                            .add(egui::DragValue::new(&mut minutes).speed(1.0).range(1..=720))
-                            .changed()
-                        {
-                            j.duration_s = (minutes as u32) * 60;
-                        }
-                        ui.label("min");
-                    });
+                    ui.label(tr!("recjobs-radio"));
+                    egui::ComboBox::from_id_salt("job-radio")
+                        .width(150.0)
+                        .selected_text(radio_text(&radios, &any_label, j.radio))
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut j.radio, JobRadio::Any, any_label.clone());
+                            for (id, name) in &radios {
+                                let label = if name.is_empty() {
+                                    format!("Radio {}", id + 1)
+                                } else {
+                                    name.clone()
+                                };
+                                ui.selectable_value(&mut j.radio, JobRadio::Id(*id), label);
+                            }
+                        });
                     ui.end_row();
 
+                    ui.label(tr!("recjobs-start-local"));
+                    ui.horizontal(|ui| {
+                        crate::chrome::field(
+                            ui,
+                            egui::TextEdit::singleline(&mut self.jobs.start).desired_width(64.0),
+                        );
+                        ui.label("–");
+                        crate::chrome::field(
+                            ui,
+                            egui::TextEdit::singleline(&mut self.jobs.stop).desired_width(64.0),
+                        );
+                    });
                     ui.label(tr!("settings-frequency"));
                     ui.horizontal(|ui| {
                         let mut khz = (j.freq_hz / 1e3).round() as i64;
@@ -324,10 +303,15 @@ impl SdrcrowApp {
                                 }
                             });
                     });
-                    ui.label("");
-                    ui.label("");
                     ui.end_row();
                 });
+                ui.add_space(4.0);
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(tr!("recjobs-times-note")).size(10.5).weak(),
+                    )
+                    .wrap(),
+                );
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if crate::chrome::chip(ui, true, tr!("recjobs-save")).clicked() {
@@ -339,6 +323,66 @@ impl SdrcrowApp {
                 });
             });
     }
+
+    /// This station's radios, by the id its own configuration knows them by.
+    fn station_radios(&self) -> Vec<(u32, String)> {
+        let station = self.station_key();
+        self.radio_roster
+            .iter()
+            .filter(|c| c.station == station)
+            .map(|c| (c.station_id, c.name.clone()))
+            .collect()
+    }
+}
+
+/// How a row's radio reads: this station's name for it, or "whichever".
+fn radio_text(radios: &[(u32, String)], any: &str, radio: JobRadio) -> String {
+    match radio {
+        JobRadio::Any => any.to_string(),
+        JobRadio::Id(id) => radios
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map(|(_, n)| {
+                if n.is_empty() {
+                    format!("Radio {}", id + 1)
+                } else {
+                    n.clone()
+                }
+            })
+            .unwrap_or_else(|| format!("Radio {}", id + 1)),
+    }
+}
+
+/// The station's local day and minute-of-day, `("2026-11-24", 585)`.
+///
+/// The clock itself is the station's — the engine compares the plan against its
+/// own `chrono::Local` — but a browser client must still offer a sensible
+/// default date and show "today" for the expiry note, and `chrono` is a
+/// native-only dependency here. So this asks the platform for the UTC instant
+/// and its current offset, which is the same answer `chrono::Local` gives and
+/// works on both targets (`crate::time` is where that split already lives).
+fn local_now() -> (String, u16) {
+    let unix = crate::time::now_unix();
+    let offset = crate::time::local_offset_seconds();
+    let (y, mo, d, h, mi, _) = sdrcrow_types::utc_ymd_hms(unix + offset);
+    (format!("{y:04}-{mo:02}-{d:02}"), u16::try_from(h * 60 + mi).unwrap_or(0))
+}
+
+/// This station's local day, `YYYY-MM-DD`.
+fn today_text() -> String {
+    local_now().0
+}
+
+/// The half hour we are in, or the next one: `(start, stop)` minutes.
+fn next_half_hour() -> (u16, u16) {
+    let (_, minute) = local_now();
+    let start = (minute / 30 + 1) * 30;
+    (start.min(MINUTES_PER_DAY - 1), (start + 30).min(MINUTES_PER_DAY - 1))
+}
+
+/// A dated reception whose day is behind us. Recurring rows stay for ever.
+fn is_past_one_off(j: &RecordingJob, today: &str) -> bool {
+    j.repeat == JobRepeat::Once && is_date(&j.date) && j.date.as_str() < today
 }
 
 fn kind_label(k: RecordingKind) -> String {
@@ -356,5 +400,31 @@ fn truncate(s: &str, n: usize) -> String {
         let mut out: String = s.chars().take(n.saturating_sub(1)).collect();
         out.push('…');
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_past_one_off_is_dropped_and_a_daily_row_is_not() {
+        let mut past = RecordingJob { repeat: JobRepeat::Once, ..Default::default() };
+        past.date = "2020-01-01".into();
+        assert!(is_past_one_off(&past, "2026-11-23"));
+        let mut today = RecordingJob { repeat: JobRepeat::Once, ..Default::default() };
+        today.date = "2026-11-23".into();
+        assert!(!is_past_one_off(&today, "2026-11-23"));
+        let mut daily = RecordingJob { repeat: JobRepeat::Daily, ..Default::default() };
+        daily.date = "2020-01-01".into();
+        assert!(!is_past_one_off(&daily, "2026-11-23"), "recurring rows stay for ever");
+    }
+
+    #[test]
+    fn a_new_row_starts_on_the_next_half_hour_inside_the_day() {
+        let (start, stop) = next_half_hour();
+        assert!(start < MINUTES_PER_DAY && stop < MINUTES_PER_DAY);
+        assert!(start % 30 == 0, "a row starts on the half hour: {start}");
+        assert!(stop > start);
     }
 }

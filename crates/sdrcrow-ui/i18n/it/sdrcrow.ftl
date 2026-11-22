@@ -5335,11 +5335,8 @@ extras-antenna-hint = ANTENNA (Sperimentale/Beta) — lunghezze di taglio, imped
 
 recjobs-title = REGISTRAZIONI
 
-recjobs-finished = Terminata “{ $name }”
 
-recjobs-skipped = Saltata “{ $name }” — già in registrazione
 
-recjobs-recording-name = Registrazione di “{ $name }”
 
 recjobs-new-job = + NUOVA ATTIVITÀ
 
@@ -5347,7 +5344,6 @@ recjobs-recording = ● in registrazione
 
 recjobs-none = Nessuna registrazione programmata — premi + NUOVA ATTIVITÀ per aggiungerne una.
 
-recjobs-done = fatto
 
 recjobs-edit = modifica
 
@@ -5359,9 +5355,7 @@ recjobs-station-hint = BBC World Service
 
 recjobs-kind = Tipo
 
-recjobs-start-utc = Inizio (UTC)
 
-recjobs-for = Durata
 
 recjobs-save = SALVA
 
@@ -9930,3 +9924,21 @@ settings-radio-preselector = Preselettore
 settings-radio-preselector-hover = Il filtro preselettore del ricevitore. Utilizzabile solo sopra 1,5 MHz; sotto, la radio lo esclude, dove in circuito toglierebbe il segnale invece della banda.
 
 settings-radio-perseus-below-1-5-mhz = Solo ricezione. Sotto 1,5 MHz il preselettore viene escluso automaticamente: lì, in circuito, toglie il segnale invece della banda di radiodiffusione.
+
+recjobs-plan-on-station = Questo piano risiede sulla stazione: registra che uno schermo sia aperto o no.
+
+recjobs-daily = ogni giorno
+
+recjobs-on-date = a una data
+
+recjobs-when = Quando
+
+recjobs-radio = Radio
+
+recjobs-radio-any = quella aperta
+
+recjobs-start-local = Inizio–fine (locale)
+
+recjobs-times-note = Gli orari sono locali; una fine prima dell'inizio prosegue dopo mezzanotte. Le righe singole vengono rimosse quando il loro giorno è passato.
+
+recjobs-incomplete = non pronto

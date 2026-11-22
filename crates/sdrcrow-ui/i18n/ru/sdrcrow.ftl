@@ -5329,11 +5329,8 @@ extras-antenna-hint = АНТЕННА (экспериментально/бета)
 
 recjobs-title = ЗАПИСИ
 
-recjobs-finished = Завершено «{ $name }»
 
-recjobs-skipped = Пропущено «{ $name }» — запись уже идёт
 
-recjobs-recording-name = Запись «{ $name }»
 
 recjobs-new-job = + НОВОЕ ЗАДАНИЕ
 
@@ -5341,7 +5338,6 @@ recjobs-recording = ● идёт запись
 
 recjobs-none = Запланированных записей нет — нажмите + НОВОЕ ЗАДАНИЕ, чтобы добавить.
 
-recjobs-done = готово
 
 recjobs-edit = изм.
 
@@ -5353,9 +5349,7 @@ recjobs-station-hint = BBC World Service
 
 recjobs-kind = Тип
 
-recjobs-start-utc = Начало (UTC)
 
-recjobs-for = Длительность
 
 recjobs-save = СОХРАНИТЬ
 
@@ -9938,3 +9932,21 @@ settings-radio-preselector = Преселектор
 settings-radio-preselector-hover = Преселектор приёмника. Пригоден только выше 1,5 МГц; ниже радио отключает его, иначе он убрал бы сигнал, а не диапазон.
 
 settings-radio-perseus-below-1-5-mhz = Только приём. Ниже 1,5 МГц преселектор отключается автоматически: там он убирает сигнал, а не вещательный диапазон.
+
+recjobs-plan-on-station = Этот план хранится на станции: запись идёт независимо от того, открыт ли экран.
+
+recjobs-daily = каждый день
+
+recjobs-on-date = в дату
+
+recjobs-when = Когда
+
+recjobs-radio = Радио
+
+recjobs-radio-any = то, что открыто
+
+recjobs-start-local = Начало–конец (местное)
+
+recjobs-times-note = Время местное; конец раньше начала означает продолжение после полуночи. Разовые строки удаляются, когда их день прошёл.
+
+recjobs-incomplete = не готово
