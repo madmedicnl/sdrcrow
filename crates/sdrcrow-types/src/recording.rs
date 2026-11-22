@@ -65,6 +65,32 @@ impl RecordingFormat {
     }
 }
 
+/// `"09:45"` from minutes after midnight.
+pub fn clock_text(minute: u16) -> String {
+    format!("{:02}:{:02}", minute / 60, minute % 60)
+}
+
+/// Parse `"HH:MM"` into minutes after midnight. `None` for anything that is
+/// not a time of day, which is what a half-typed field looks like.
+pub fn parse_clock(text: &str) -> Option<u16> {
+    let (h, m) = text.trim().split_once(':')?;
+    let h: u16 = h.trim().parse().ok()?;
+    let m: u16 = m.trim().parse().ok()?;
+    if h >= 24 || m >= 60 {
+        return None;
+    }
+    Some(h * 60 + m)
+}
+
+/// `YYYY-MM-DD`, and nothing else: four digits, a dash, two, a dash, two.
+pub fn is_date(text: &str) -> bool {
+    let b = text.as_bytes();
+    b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+}
+
 /// One scheduled recording.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -83,6 +109,39 @@ pub struct RecordingJob {
     pub name: String,
     /// Set once the job has run, so a one-shot does not fire twice.
     pub done: bool,
+
+    /// How the job comes round again, appended so a job written before this
+    /// existed stays exactly what it was: a one-shot at [`Self::at_unix`].
+    #[serde(default)]
+    pub repeat: JobRepeat,
+
+    /// The local time of day the reception starts, in minutes after midnight.
+    /// Zero (with [`Self::stop_min`]) means "this job is scheduled by
+    /// `at_unix`", which is what every job written before the planner had a
+    /// wall clock is.
+    ///
+    /// Local minutes rather than a UTC instant on purpose: "09:45 every day"
+    /// must not walk an hour when the clocks change, and a listener reading
+    /// the schedule is reading their own wall clock.
+    #[serde(default)]
+    pub start_min: u16,
+
+    /// The local minute the reception ends. Equal to [`Self::start_min`] is
+    /// refused by [`Self::problem`]; a stop *before* the start crosses
+    /// midnight.
+    #[serde(default)]
+    pub stop_min: u16,
+
+    /// `YYYY-MM-DD` for a one-off planned by the wall clock; empty for a daily
+    /// one and for a job scheduled by `at_unix`.
+    #[serde(default)]
+    pub date: String,
+
+    /// Which radio of the station the job drives, by its roster id.
+    /// [`JobRadio::Any`] for everything written before the field existed: the
+    /// radio that happens to be open, which is what the old clock assumed.
+    #[serde(default)]
+    pub radio: JobRadio,
 }
 
 impl Default for RecordingJob {
@@ -96,6 +155,55 @@ impl Default for RecordingJob {
             kind: RecordingKind::Audio,
             name: String::new(),
             done: false,
+            repeat: JobRepeat::Once,
+            start_min: 0,
+            stop_min: 0,
+            date: String::new(),
+            radio: JobRadio::default(),
+        }
+    }
+}
+
+/// How a planned reception comes round again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum JobRepeat {
+    /// On one day, which [`RecordingJob::date`] names.
+    #[default]
+    Once,
+    /// Every day.
+    Daily,
+}
+
+/// Which radio a planned reception drives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum JobRadio {
+    /// Whichever radio is open, which is what a job written before the
+    /// planner could name one means.
+    Any,
+    /// One radio of the station, by its roster id.
+    Id(u32),
+}
+
+impl Default for JobRadio {
+    fn default() -> Self {
+        JobRadio::Any
+    }
+}
+
+impl JobRadio {
+    /// The roster id this names, if it names one.
+    pub fn id(self) -> Option<u32> {
+        match self {
+            JobRadio::Any => None,
+            JobRadio::Id(id) => Some(id),
+        }
+    }
+
+    /// Whether a job for this selection runs on radio `id`.
+    pub fn matches(self, id: u32) -> bool {
+        match self {
+            JobRadio::Any => true,
+            JobRadio::Id(want) => want == id,
         }
     }
 }
@@ -135,6 +243,85 @@ impl RecordingJob {
         JobAction::Idle
     }
 
+    /// Whether this job is planned by the wall clock (a daily or dated
+    /// reception) rather than at the one instant `at_unix` holds.
+    ///
+    /// The two are exclusive: a job written before the planner had a wall
+    /// clock has no stop minute, and behaves exactly as it always did.
+    pub fn is_wall_clock(&self) -> bool {
+        self.stop_min > 0
+    }
+
+    /// Whether the job is running at `minute` on `date` (`YYYY-MM-DD`), for a
+    /// wall-clock job. A window whose stop is before its start crosses
+    /// midnight.
+    pub fn active_at(&self, date: &str, minute: u16) -> bool {
+        if !self.is_wall_clock() {
+            return false;
+        }
+        match self.repeat {
+            JobRepeat::Daily => {}
+            JobRepeat::Once => {
+                if self.date != date {
+                    return false;
+                }
+            }
+        }
+        if self.start_min <= self.stop_min {
+            self.start_min <= minute && minute < self.stop_min
+        } else {
+            minute >= self.start_min || minute < self.stop_min
+        }
+    }
+
+    /// What a wall-clock job should do at `minute` on `date`, given whether its
+    /// recording is the one running.
+    ///
+    /// Deliberately the same three answers as [`Self::action`], so the clock
+    /// nowhere needs to know which kind of job it is looking at.
+    pub fn wall_action(&self, date: &str, minute: u16, running: bool) -> JobAction {
+        let active = self.active_at(date, minute);
+        match (active, running) {
+            (true, false) => JobAction::Start,
+            (false, true) => JobAction::Stop,
+            _ => JobAction::Idle,
+        }
+    }
+
+    /// What is wrong with this job, if anything — one sentence for the panel to
+    /// show beside the row.
+    ///
+    /// `date_today` is the panel's own day: a dated reception in the past is
+    /// refused there, and this is where that is decided (the type has no clock).
+    pub fn problem(&self, date_today: &str) -> Option<String> {
+        if !self.is_wall_clock() {
+            return None;
+        }
+        if self.start_min >= 24 * 60 || self.stop_min >= 24 * 60 {
+            return Some("a time must be between 00:00 and 23:59".into());
+        }
+        if self.start_min == self.stop_min {
+            return Some("start and end are the same minute".into());
+        }
+        if !(self.freq_hz.is_finite() && self.freq_hz > 0.0) {
+            return Some("no frequency".into());
+        }
+        if self.repeat == JobRepeat::Once {
+            if !is_date(&self.date) {
+                return Some("the date must be YYYY-MM-DD".into());
+            }
+            if self.date.as_str() < date_today {
+                return Some("that date has passed".into());
+            }
+        }
+        None
+    }
+
+    /// `("09:45", "10:05")` — the window as the list shows it.
+    pub fn window_text(&self) -> (String, String) {
+        (clock_text(self.start_min), clock_text(self.stop_min))
+    }
+
     /// UTC as a listener reads it, e.g. `2026-09-16 18:00 UTC`.
     pub fn utc_text(&self) -> String {
         let (y, mo, d, h, mi, _s) = crate::utc_ymd_hms(self.at_unix as i64);
@@ -172,6 +359,98 @@ mod tests {
         assert_eq!(job(1000, 1800).end_unix(), 2800);
     }
 
+    fn wall(start: u16, stop: u16) -> RecordingJob {
+        RecordingJob {
+            start_min: start,
+            stop_min: stop,
+            repeat: JobRepeat::Daily,
+            freq_hz: 7_878_100.0,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_daily_window_runs_from_start_to_just_before_stop() {
+        let mut j = wall(9 * 60 + 45, 10 * 60 + 5);
+        j.repeat = JobRepeat::Daily;
+        assert!(!j.active_at("2026-11-23", 9 * 60 + 44));
+        assert!(j.active_at("2026-11-23", 9 * 60 + 45));
+        assert!(j.active_at("2026-11-23", 10 * 60 + 4));
+        assert!(!j.active_at("2026-11-23", 10 * 60 + 5), "the stop minute is outside");
+    }
+
+    #[test]
+    fn a_window_that_crosses_midnight_is_active_on_both_sides() {
+        let mut j = wall(22 * 60 + 30, 15);
+        j.repeat = JobRepeat::Daily;
+        assert!(j.active_at("2026-11-23", 23 * 60));
+        assert!(j.active_at("2026-11-23", 14));
+        assert!(!j.active_at("2026-11-23", 12 * 60));
+    }
+
+    #[test]
+    fn a_dated_reception_runs_on_its_own_day_only() {
+        let mut j = wall(11 * 60 + 30, 12 * 60 + 30);
+        j.repeat = JobRepeat::Once;
+        j.date = "2026-12-24".into();
+        assert!(j.active_at("2026-12-24", 12 * 60));
+        assert!(!j.active_at("2026-12-25", 12 * 60));
+    }
+
+    #[test]
+    fn a_job_with_no_stop_minute_is_the_old_one_shot() {
+        let j = job(1000, 60);
+        assert!(!j.is_wall_clock());
+        assert_eq!(j.wall_action("2026-11-23", 0, false), JobAction::Idle, "not a wall-clock job");
+        assert_eq!(j.action(1000, false), JobAction::Start, "and it still runs as it always did");
+    }
+
+    #[test]
+    fn a_wall_clock_job_starts_and_stops_from_the_clock() {
+        let j = wall(600, 700);
+        assert_eq!(j.wall_action("2026-11-23", 599, false), JobAction::Idle);
+        assert_eq!(j.wall_action("2026-11-23", 600, false), JobAction::Start);
+        assert_eq!(j.wall_action("2026-11-23", 650, true), JobAction::Idle);
+        assert_eq!(j.wall_action("2026-11-23", 700, true), JobAction::Stop);
+        assert_eq!(j.wall_action("2026-11-23", 700, false), JobAction::Idle);
+    }
+
+    #[test]
+    fn a_wall_clock_job_says_what_is_wrong_with_it() {
+        assert_eq!(wall(600, 700).problem("2026-11-23"), None);
+        assert!(wall(600, 600).problem("2026-11-23").is_some());
+        let mut past = wall(600, 700);
+        past.repeat = JobRepeat::Once;
+        past.date = "2020-01-01".into();
+        assert!(past.problem("2026-11-23").is_some());
+        let mut bad = wall(600, 700);
+        bad.repeat = JobRepeat::Once;
+        bad.date = "24.12.2026".into();
+        assert!(bad.problem("2026-11-23").is_some());
+    }
+
+    #[test]
+    fn a_radio_selection_matches_only_the_radio_it_names() {
+        assert!(JobRadio::Any.matches(3));
+        assert!(JobRadio::Id(3).matches(3));
+        assert!(!JobRadio::Id(3).matches(4));
+        assert_eq!(JobRadio::Id(3).id(), Some(3));
+        assert_eq!(JobRadio::Any.id(), None);
+    }
+
+    #[test]
+    fn an_old_job_still_parses_and_gets_the_new_defaults() {
+        // Exactly what a job written before the planner had a wall clock or a
+        // radio looked like on disk.
+        let text = r#"{"id":3,"at_unix":1789587720,"freq_hz":6185000.0,"mode":"Am",
+            "duration_s":1800,"kind":"both","name":"BBC World Service","done":false}"#;
+        let j: RecordingJob = serde_json::from_str(text).unwrap();
+        assert_eq!(j.repeat, JobRepeat::Once);
+        assert!(!j.is_wall_clock());
+        assert_eq!(j.radio, JobRadio::Any);
+        assert_eq!(j.action(1_789_587_720, false), JobAction::Start);
+    }
+
     #[test]
     fn a_job_round_trips_through_json() {
         let j = RecordingJob {
@@ -183,6 +462,7 @@ mod tests {
             kind: RecordingKind::Both,
             name: "BBC World Service".into(),
             done: false,
+            ..RecordingJob::default()
         };
         let text = serde_json::to_string(&j).unwrap();
         assert_eq!(serde_json::from_str::<RecordingJob>(&text).unwrap(), j);
