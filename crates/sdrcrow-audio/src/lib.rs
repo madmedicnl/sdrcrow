@@ -8,6 +8,21 @@ use std::time::{Duration, Instant};
 
 pub mod graph;
 
+#[cfg(target_os = "linux")]
+mod reserve;
+
+/// Off Linux there is no device reservation to take: the card belongs to the
+/// platform's own audio stack, which the operator configures there. The shim
+/// keeps every call site uniform.
+#[cfg(not(target_os = "linux"))]
+mod reserve {
+    pub(crate) struct Hold;
+
+    pub(crate) fn hold(_pcm_id: Option<&str>) -> Option<Hold> {
+        None
+    }
+}
+
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Sample, SampleFormat};
 use sdrcrow_types::AudioRouting;
@@ -505,6 +520,10 @@ pub struct AudioOutput {
     /// [`DeviceSwap`]. `None` on the ordinary path.
     pub swap: Option<DeviceSwap>,
     underruns: Arc<AtomicU64>,
+    /// The card's reservation, held for as long as this stream is. Dropping it
+    /// hands a USB card back to the desktop's sound server — see
+    /// [`reserve`].
+    _card: Option<reserve::Hold>,
 }
 
 impl AudioOutput {
@@ -543,6 +562,10 @@ pub struct AudioInput {
     dropped: Arc<AtomicU64>,
     glitches: Arc<AtomicU64>,
     failed: Arc<AtomicBool>,
+    /// The card's reservation, held for as long as this stream is. Dropping it
+    /// hands a USB card back to the desktop's sound server — see
+    /// [`reserve`].
+    _card: Option<reserve::Hold>,
 }
 
 impl AudioInput {
@@ -1165,6 +1188,13 @@ fn start_input_mono(
     let host = cpal::default_host();
     let (device, label, swap) = pick_device(&host, device_name, false)?;
 
+    // Before any config is asked for, because asking a card for its configs
+    // opens its PCM — and a card the sound server still holds answers "busy".
+    // A USB card is taken from the sound server here and handed back when the
+    // stream drops; anything else is left alone. See `reserve`.
+    let pcm_id = device.description().ok().and_then(|d| d.driver().map(str::to_string));
+    let mut card = reserve::hold(pcm_id.as_deref());
+
     let picked = device
         .supported_input_configs()
         .ok()
@@ -1211,6 +1241,7 @@ fn start_input_mono(
                         dropped,
                         glitches,
                         failed,
+                        _card: card.take(),
                     },
                     consumer,
                 ));
@@ -1308,6 +1339,11 @@ pub fn start_input_stereo(
     let host = cpal::default_host();
     let (device, label, swap) = pick_device(&host, device_name, false)?;
 
+    // Taken from the sound server before its configs are queried — see
+    // `reserve`, and the same note in `start_input_mono`.
+    let pcm_id = device.description().ok().and_then(|d| d.driver().map(str::to_string));
+    let mut card = reserve::hold(pcm_id.as_deref());
+
     let picked = device
         .supported_input_configs()
         .ok()
@@ -1325,7 +1361,6 @@ pub fn start_input_stereo(
     // stream file, so a card's stereo I/Q is not judged by its mono demod.
     // Fall back to cpal's count when the hardware count is unknown (non-Linux,
     // or a virtual device).
-    let pcm_id = device.description().ok().and_then(|d| d.driver().map(str::to_string));
     let hw_channels = pcm_id.as_deref().and_then(|p| {
         let card = alsa_cards().get(alsa_card_id(p)?.as_str()).cloned()?;
         hw_capture_channels(&card.index, p)
@@ -1375,6 +1410,7 @@ pub fn start_input_stereo(
                         dropped,
                         glitches,
                         failed,
+                        _card: card.take(),
                     },
                     consumer,
                 ));
@@ -1413,6 +1449,11 @@ pub fn start_output(
     let host = cpal::default_host();
     let (device, label, swap) = pick_device(&host, device_name, true)?;
 
+    // See `start_input_mono`: the card is taken from the sound server before
+    // anything asks it what it can do.
+    let pcm_id = device.description().ok().and_then(|d| d.driver().map(str::to_string));
+    let mut card = reserve::hold(pcm_id.as_deref());
+
     let picked = device
         .supported_output_configs()
         .ok()
@@ -1437,7 +1478,14 @@ pub fn start_output(
             Ok(stream) => {
                 info!(rate, channels, format = ?fmt, device = %label, "audio output running");
                 return Ok((
-                    AudioOutput { stream, sample_rate: rate as f64, channels, swap, underruns },
+                    AudioOutput {
+                        stream,
+                        sample_rate: rate as f64,
+                        channels,
+                        swap,
+                        underruns,
+                        _card: card.take(),
+                    },
                     producer,
                 ));
             }

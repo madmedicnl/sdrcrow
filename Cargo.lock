@@ -5456,11 +5456,13 @@ version = "1.2.0"
 dependencies = [
  "alsa",
  "cpal",
+ "enumflags2",
  "rtrb",
  "sdrcrow-dsp",
  "sdrcrow-types",
  "thiserror 2.0.20",
  "tracing",
+ "zbus",
 ]
 
 [[package]]

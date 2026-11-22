@@ -18909,6 +18909,21 @@ where signal strength really lives. It is otherwise a perfectly ordinary radio:
 every mode, the logbook, the panadapter (a demodulated-audio spectrum), spots
 and awards all work as they do on any other backend.
 
+**A card you name here belongs to sdrcrow while it is running.** On Linux the
+desktop's sound server (PipeWire/WirePlumber) keeps every card it knows about
+open, and a program that wants the card raw — which is what a radio on a sound
+card needs — is told the device is busy. On this backend that shows up as a
+panadapter stuck on *waiting for spectrum* and silent receive audio. So sdrcrow
+asks the sound server to let go of each **USB** card you picked *by name* when
+it opens it, and hands it back the moment the last stream on that card closes —
+including when sdrcrow is killed. While sdrcrow runs, those cards therefore do
+not appear in the desktop's own volume controls, and nothing else can use them;
+quit sdrcrow (or press Apply with another card) and they are back within a
+second. Two things are never taken: an internal (built-in) sound card, and a
+device left at the system default. On Windows, on macOS, and on a Linux machine
+without a D-Bus session, nothing is taken at all and the card behaves exactly
+as it always did.
+
 ### 15.23 Luiton LT-310SDR — DIY isolated digimode & audio interface (EXPERIMENTAL, at your own risk.)
 
 The Luiton LT-310SDR has no CAT port, so it is driven the way [15.22](#1522-usb-audio-radio-sound-card)

@@ -16,3 +16,11 @@ tracing.workspace = true
 # low to trigger VOX). Linux only; on other platforms the calls are no-ops.
 [target.'cfg(target_os = "linux")'.dependencies]
 alsa = "0.11"
+# The device reservation: taking the radio's USB card from PipeWire/WirePlumber
+# while it is open, and handing it back when the last stream on it closes. Not a
+# new crate in the tree — accesskit/atspi (egui's accessibility layer) already
+# pull this exact version in on Linux.
+zbus = "5"
+# The reservation's request flags: two of them together, and `zbus` does not
+# re-export the `BitFlags` type its call wants.
+enumflags2 = "0.7"
