@@ -22,18 +22,9 @@ use sdrcrow_types::{Command, Mode};
 use crate::app::SdrcrowApp;
 use crate::i18n::tr;
 
-/// The modes a listener is likely to schedule, as in the reception log.
-const MODES: [Mode; 9] = [
-    Mode::Am,
-    Mode::Sam,
-    Mode::Cquam,
-    Mode::Lsb,
-    Mode::Usb,
-    Mode::Cw,
-    Mode::Nfm,
-    Mode::Wfm,
-    Mode::Drm,
-];
+// Every mode the receiver has, including the decoding ones: a planned WEFAX,
+// SSTV or STANAG reception is what the request asked for, and for those the
+// decoder is what keeps the result — see the note under the form.
 
 pub(in crate::app) struct JobsUi {
     pub show: bool,
@@ -298,7 +289,7 @@ impl SdrcrowApp {
                             .width(84.0)
                             .selected_text(j.mode.label())
                             .show_ui(ui, |ui| {
-                                for m in MODES {
+                                for m in Mode::ALL {
                                     ui.selectable_value(&mut j.mode, m, m.label());
                                 }
                             });
@@ -309,6 +300,12 @@ impl SdrcrowApp {
                 ui.add(
                     egui::Label::new(
                         RichText::new(tr!("recjobs-times-note")).size(10.5).weak(),
+                    )
+                    .wrap(),
+                );
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(tr!("recjobs-decode-note")).size(10.5).weak(),
                     )
                     .wrap(),
                 );

@@ -9937,3 +9937,5 @@ recjobs-incomplete = não pronto
 topbar-caption-plan = Planejar
 
 recjobs-open = PLANEJAMENTO…
+
+recjobs-decode-note = Um modo de decodificação é guardado pelo próprio decodificador: a carta, a imagem ou a mensagem aparecem naquele painel. A estação sintoniza cerca de meio minuto antes, para não perder o tom de início do WEFAX nem o líder do SSTV.

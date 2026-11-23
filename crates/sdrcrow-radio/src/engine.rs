@@ -20073,6 +20073,15 @@ impl Engine {
     /// The lists themselves stay ticked as they were; only the confirmation goes,
     /// and with it the permission to key and to tune (see [`Engine::tx_band_refusal`]
     /// and [`Engine::rx_band_refusal_for`]).
+    /// How early a planned reception takes the radio.
+    ///
+    /// A WEFAX transmission opens with five seconds of 300 Hz start tone and
+    /// then the phasing lines, and an SSTV picture with a leader and a VIS
+    /// code. Tuning on the minute misses both, which is a chart that begins
+    /// skew and a picture whose mode had to be guessed — so the clock arrives
+    /// first and the decoder, not a recorder, starts on the tone.
+    const JOB_TUNE_LEAD_S: u32 = 25;
+
     /// The station's receive plan, as a clock (issue #754).
     ///
     /// Runs twice a second in this engine's own loop, so an unattended station
@@ -20104,12 +20113,12 @@ impl Engine {
 
         let now = chrono::Local::now();
         let date = now.format("%Y-%m-%d").to_string();
-        let minute = u16::try_from(now.hour() * 60 + now.minute()).unwrap_or(0);
+        let secs = now.hour() * 3600 + now.minute() * 60 + now.second();
 
         let due = self
             .job_plan
             .iter()
-            .find(|j| j.is_wall_clock() && self.plan_row_is_mine(j) && j.active_at(&date, minute))
+            .find(|j| j.is_wall_clock() && self.plan_row_is_mine(j) && j.active_seconds(&date, secs, Self::JOB_TUNE_LEAD_S))
             .map(|j| (j.id, j.freq_hz, j.mode, j.kind, j.name.clone()));
 
         match (due, self.job_running) {

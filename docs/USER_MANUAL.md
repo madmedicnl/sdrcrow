@@ -3473,6 +3473,21 @@ the window. Nothing is asked of the transmitter. If the plan comes due while a
 recording the operator started is already running, the station leaves that one
 alone rather than overwriting it.
 
+**A decoding mode is kept by its own decoder.** Pick **WEFAX** and the chart
+appears in the WEFAX panel as it is received; pick **SSTV** and the picture is
+saved; pick **STANAG 4285** (or any other decoder mode) and its text arrives in
+the decode log. **Audio** is then optional rather than necessary — the decoder
+is what keeps the result, and its own file is written where that decoder always
+writes it.
+
+That is also why the station **tunes about half a minute early**. A WEFAX
+transmission opens with five seconds of 300 Hz start tone and then the phasing
+lines, and an SSTV picture with a leader and a VIS code; arriving on the minute
+misses both, which is a chart that starts skew and a picture whose mode had to be
+guessed. So the radio is already on the frequency when the start tone comes, and
+the decoder — not a recorder — is what begins on it. The window's end does not
+move for the early arrival.
+
 **One-off rows are removed once their day has gone**, which is what the request
 asked for: a date that has passed is a row that would never fire again. Recurring
 rows stay until you delete them, and there is no limit to how many there are —

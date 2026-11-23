@@ -68,6 +68,9 @@ impl RecordingFormat {
 /// Minutes in a day — the ceiling a start or stop may not reach.
 pub const MINUTES_PER_DAY: u16 = 24 * 60;
 
+/// Seconds in a day.
+pub const SECS_PER_DAY: u32 = 24 * 60 * 60;
+
 /// `"09:45"` from minutes after midnight.
 pub fn clock_text(minute: u16) -> String {
     format!("{:02}:{:02}", minute / 60, minute % 60)
@@ -277,6 +280,41 @@ impl RecordingJob {
         }
     }
 
+    /// Whether the job should already be tuned at `secs` after midnight,
+    /// `lead` seconds before its own start.
+    ///
+    /// WEFAX opens with five seconds of 300 Hz start tone and then the phasing
+    /// lines, and SSTV with a leader and a VIS code; a receiver that arrives on
+    /// the minute itself has missed both and gets a chart that starts skew or a
+    /// picture whose mode had to be guessed. So the clock tunes ahead by the
+    /// lead and the decoder — not a recorder — is what starts on the tone.
+    ///
+    /// The window's *end* is untouched: a job does not keep the radio longer
+    /// for having arrived early.
+    pub fn active_seconds(&self, date: &str, secs: u32, lead: u32) -> bool {
+        if !self.is_wall_clock() {
+            return false;
+        }
+        match self.repeat {
+            JobRepeat::Daily => {}
+            JobRepeat::Once => {
+                if self.date != date {
+                    return false;
+                }
+            }
+        }
+        let start = u32::from(self.start_min) * 60;
+        let stop = u32::from(self.stop_min) * 60;
+        // Wrapped, so a job at 00:00 is still due for its lead the evening before.
+        let open = (start + SECS_PER_DAY - lead % SECS_PER_DAY) % SECS_PER_DAY;
+        if open <= stop {
+            open <= secs && secs < stop
+        } else {
+            // Crossing midnight: open in the evening, closed after midnight.
+            secs >= open || secs < stop
+        }
+    }
+
     /// What a wall-clock job should do at `minute` on `date`, given whether its
     /// recording is the one running.
     ///
@@ -440,6 +478,25 @@ mod tests {
         bad.repeat = JobRepeat::Once;
         bad.date = "24.12.2026".into();
         assert!(bad.problem("2026-11-23").is_some());
+    }
+
+    #[test]
+    fn the_clock_tunes_ahead_so_a_start_tone_is_not_missed() {
+        let mut j = wall(10 * 60, 10 * 60 + 10);
+        // Twenty seconds early: already this job's radio to hold.
+        assert!(j.active_seconds("2026-11-23", 36_000 - 20, 25));
+        assert!(!j.active_seconds("2026-11-23", 36_000 - 30, 25));
+        // The end does not move for the early arrival.
+        assert!(!j.active_seconds("2026-11-23", 36_600, 25));
+        // A job that is not a wall-clock one is never "due" by seconds.
+        let old = job(1000, 60);
+        assert!(!old.active_seconds("2026-11-23", 0, 25));
+        // The lead may not wrap a midnight-crossing window the wrong way.
+        j.start_min = 0;
+        j.stop_min = 10;
+        assert!(j.active_seconds("2026-11-23", 86_395, 25), "23:59:55 leads into a 00:00 start");
+        assert!(j.active_seconds("2026-11-23", 5, 25));
+        assert!(!j.active_seconds("2026-11-23", 600, 25));
     }
 
     #[test]

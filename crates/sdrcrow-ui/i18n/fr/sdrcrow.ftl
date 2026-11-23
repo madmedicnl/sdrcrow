@@ -9940,3 +9940,5 @@ recjobs-incomplete = pas prêt
 topbar-caption-plan = Planifier
 
 recjobs-open = PLANIFICATION…
+
+recjobs-decode-note = Un mode de décodage est conservé par son propre décodeur — la carte, l'image ou le message apparaît dans son panneau. La station se cale environ une demi-minute plus tôt, pour ne pas manquer la tonalité de départ WEFAX ni le leader SSTV.
