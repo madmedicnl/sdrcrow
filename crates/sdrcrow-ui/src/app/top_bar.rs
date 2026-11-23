@@ -5073,6 +5073,18 @@ impl SdrcrowApp {
                 self.playback.open();
             }
         });
+
+        // Receptions planned ahead, which is the other half of the recorder:
+        // a station that records at three in the morning needs the list where
+        // the recording controls are, not behind a window of its own (issue
+        // #754). The plan itself is the station's — the engine's clock runs it
+        // — and this only opens the editor.
+        crate::chrome::menu_caption(ui, &tr!("topbar-caption-plan"));
+        ui.horizontal_wrapped(|ui| {
+            if crate::chrome::chip(ui, self.jobs.show, tr!("recjobs-open")).clicked() {
+                self.jobs.show = true;
+            }
+        });
     }
 
     /// The engine row and the strength row. Its own function because a menu has

@@ -5326,7 +5326,7 @@ extras-antenna = ANTENNA
 
 extras-antenna-hint = ANTENNA (Experimental/Beta) — cutting lengths, feedpoint impedance and pattern for common wire/vertical/Yagi antennas
 
-recjobs-title = RECORDINGS
+recjobs-title = PLANNING
 
 
 
@@ -9989,3 +9989,7 @@ recjobs-start-local = Start–end (local)
 recjobs-times-note = Times are local; a stop before the start runs past midnight. One-off rows are removed once their day has gone.
 
 recjobs-incomplete = not ready
+
+topbar-caption-plan = Plan ahead
+
+recjobs-open = PLANNING…

@@ -5321,7 +5321,7 @@ extras-antenna = ANTENNE
 
 extras-antenna-hint = ANTENNE (expérimental/bêta) — longueurs de coupe, impédance au point d'alimentation et diagramme pour les antennes filaires, verticales et Yagi courantes
 
-recjobs-title = ENREGISTREMENTS
+recjobs-title = PLANIFICATION
 
 
 
@@ -9936,3 +9936,7 @@ recjobs-start-local = Début–fin (local)
 recjobs-times-note = Les heures sont locales ; une fin avant le début se poursuit après minuit. Les lignes ponctuelles sont supprimées une fois leur jour passé.
 
 recjobs-incomplete = pas prêt
+
+topbar-caption-plan = Planifier
+
+recjobs-open = PLANIFICATION…

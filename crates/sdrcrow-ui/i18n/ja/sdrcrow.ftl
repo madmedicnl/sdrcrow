@@ -5272,7 +5272,7 @@ extras-antenna = アンテナ
 
 extras-antenna-hint = アンテナ（実験的/ベータ）— 一般的なワイヤー/垂直/八木アンテナの切断長、給電点インピーダンス、パターン
 
-recjobs-title = 録音
+recjobs-title = 計画
 
 
 
@@ -9880,3 +9880,7 @@ recjobs-start-local = 開始–終了（現地時刻）
 recjobs-times-note = 時刻は現地時間です。終了が開始より前なら翌日まで続きます。単発の行はその日が過ぎると削除されます。
 
 recjobs-incomplete = 未設定
+
+topbar-caption-plan = 計画
+
+recjobs-open = 計画…

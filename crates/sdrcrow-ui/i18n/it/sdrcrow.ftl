@@ -5333,7 +5333,7 @@ extras-antenna = ANTENNA
 
 extras-antenna-hint = ANTENNA (Sperimentale/Beta) — lunghezze di taglio, impedenza al punto di alimentazione e diagramma per le antenne comuni a filo/verticali/Yagi
 
-recjobs-title = REGISTRAZIONI
+recjobs-title = PIANIFICAZIONE
 
 
 
@@ -9942,3 +9942,7 @@ recjobs-start-local = Inizio–fine (locale)
 recjobs-times-note = Gli orari sono locali; una fine prima dell'inizio prosegue dopo mezzanotte. Le righe singole vengono rimosse quando il loro giorno è passato.
 
 recjobs-incomplete = non pronto
+
+topbar-caption-plan = Pianifica
+
+recjobs-open = PIANIFICAZIONE…

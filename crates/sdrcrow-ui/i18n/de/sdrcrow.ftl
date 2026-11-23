@@ -5310,7 +5310,7 @@ extras-antenna = ANTENNE
 
 extras-antenna-hint = ANTENNE (experimentell/Beta) — Schnittlängen, Speisepunktimpedanz und Diagramm für gängige Draht-, Vertikal- und Yagi-Antennen
 
-recjobs-title = AUFNAHMEN
+recjobs-title = PLANUNG
 
 
 
@@ -9925,3 +9925,7 @@ recjobs-start-local = Beginn–Ende (Ortszeit)
 recjobs-times-note = Die Zeiten sind Ortszeit; ein Ende vor dem Beginn läuft über Mitternacht. Einmalige Zeilen werden entfernt, sobald ihr Tag vorbei ist.
 
 recjobs-incomplete = nicht bereit
+
+topbar-caption-plan = Vorausplanen
+
+recjobs-open = PLANUNG…

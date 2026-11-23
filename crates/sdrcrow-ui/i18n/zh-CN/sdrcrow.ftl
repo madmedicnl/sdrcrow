@@ -5262,7 +5262,7 @@ extras-antenna = 天线
 
 extras-antenna-hint = 天线（实验/测试版），常见线状、垂直和八木天线的截取长度、馈点阻抗和方向图
 
-recjobs-title = 录音
+recjobs-title = 计划
 
 
 
@@ -9870,3 +9870,7 @@ recjobs-start-local = 开始–结束（本地时间）
 recjobs-times-note = 时间为本地时间；结束早于开始表示跨过午夜。一次性条目在其日期过后会被删除。
 
 recjobs-incomplete = 未就绪
+
+topbar-caption-plan = 预先计划
+
+recjobs-open = 计划…

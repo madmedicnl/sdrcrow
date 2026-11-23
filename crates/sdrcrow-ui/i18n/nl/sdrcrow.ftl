@@ -5322,7 +5322,7 @@ extras-antenna = ANTENNE
 
 extras-antenna-hint = ANTENNE (Experimenteel/Beta) — knippengtes, voetpuntimpedantie en patroon voor gangbare draad-/verticaal-/Yagi-antennes
 
-recjobs-title = OPNAMEN
+recjobs-title = PLANNING
 
 
 
@@ -9933,3 +9933,7 @@ recjobs-start-local = Begin–eind (lokaal)
 recjobs-times-note = Tijden zijn lokaal; een eind vóór het begin loopt over middernacht. Eenmalige regels verdwijnen zodra hun dag voorbij is.
 
 recjobs-incomplete = niet gereed
+
+topbar-caption-plan = Plannen
+
+recjobs-open = PLANNING…

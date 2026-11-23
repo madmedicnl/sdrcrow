@@ -5324,7 +5324,7 @@ extras-antenna = ANTEN
 
 extras-antenna-hint = ANTEN (Deneysel/Beta) — yaygın tel/dikey/Yagi antenler için kesim boyları, besleme noktası empedansı ve ışıma diyagramı
 
-recjobs-title = KAYITLAR
+recjobs-title = PLANLAMA
 
 
 
@@ -9933,3 +9933,7 @@ recjobs-start-local = Başlangıç–bitiş (yerel)
 recjobs-times-note = Saatler yereldir; bitiş başlangıçtan önceyse gece yarısını geçer. Tek seferlik satırlar günü geçince silinir.
 
 recjobs-incomplete = hazır değil
+
+topbar-caption-plan = Önceden planla
+
+recjobs-open = PLANLAMA…

@@ -3448,9 +3448,9 @@ and starts with the program, which is what a headless capture wants.
 
 #### Planning recordings you will not be there for
 
-**+ NEW JOB** in the RECORDINGS window is a reception planned ahead: a time, a
-frequency, a mode, the radio to use and what to keep of it. The window is at the
-bottom of the REC picker, under **RECORDINGS…**.
+**REC → PLANNING…** opens a list of receptions planned ahead: a time, a
+frequency, a mode, the radio to use and what to keep of it, one row each. **+ NEW
+JOB** adds one.
 
 A row is either **every day** or **on a date**, and its **start–end** is the
 station's own local time of day. A stop before the start runs past midnight, so
