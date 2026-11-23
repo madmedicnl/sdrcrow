@@ -221,8 +221,13 @@ impl SdrcrowApp {
             if rows.is_empty() {
                 ui.label(RichText::new(tr!("recjobs-none")).color(crate::theme::gray(150)));
             }
+            let running = self.state.plan_running.as_ref().map(|r| r.id);
             for j in &rows {
                 ui.horizontal(|ui| {
+                    // The row on the air, marked in the list it came from.
+                    if running == Some(j.id) {
+                        ui.label(RichText::new("●").size(9.0).color(crate::theme::ALERT()));
+                    }
                     // When it runs: the day, or "every day".
                     let when = match j.repeat {
                         JobRepeat::Daily => tr!("recjobs-daily").to_string(),

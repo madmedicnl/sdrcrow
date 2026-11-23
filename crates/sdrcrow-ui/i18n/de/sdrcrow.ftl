@@ -9933,3 +9933,5 @@ recjobs-open = PLANUNG…
 recjobs-decode-note = Ein Decodiermodus wird von seinem eigenen Decoder festgehalten — Karte, Bild oder Meldung erscheinen in dessen Bereich. Die Station stimmt etwa eine halbe Minute früher ab, damit WEFAX-Startton und SSTV-Leader nicht verloren gehen.
 
 recjobs-kind-none = Keine (nur decodieren)
+
+recjobs-running = Läuft: { $name } ({ $window })

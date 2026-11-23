@@ -20123,10 +20123,20 @@ impl Engine {
             .job_plan
             .iter()
             .find(|j| j.is_wall_clock() && self.plan_row_is_mine(j) && j.active_seconds(&date, secs, Self::JOB_TUNE_LEAD_S))
-            .map(|j| (j.id, j.freq_hz, j.mode, j.kind, j.name.clone(), j.wefax_ioc));
+            .map(|j| {
+                (
+                    j.id,
+                    j.freq_hz,
+                    j.mode,
+                    j.kind,
+                    j.name.clone(),
+                    j.wefax_ioc,
+                    format!("{}–{}", j.start_text(), j.stop_text()),
+                )
+            });
 
         match (due, self.job_running) {
-            (Some((id, freq_hz, mode, kind, name, wefax_ioc)), running)
+            (Some((id, freq_hz, mode, kind, name, wefax_ioc, window)), running)
                 if running.map(|r| r.0) != Some(id) =>
             {
                 // A recording the operator started is not this clock's to
@@ -20146,6 +20156,15 @@ impl Engine {
                     if running.is_some() {
                         self.stop_job_recording();
                     }
+                    // Said before the recorder starts, so the state that start
+                    // publishes already carries it: a row that keeps no file
+                    // lights nothing on its own, and "the station is working"
+                    // must still be visible.
+                    self.state.plan_running = Some(sdrcrow_types::PlanRun {
+                        id,
+                        name: if name.is_empty() { window.clone() } else { name.clone() },
+                        window,
+                    });
                     // The same commands a client would send, so a planned
                     // reception cannot do anything a hand-tuned one could not.
                     self.apply(Command::SetVfo { vfo: Vfo::A, hz: freq_hz });
@@ -20161,6 +20180,7 @@ impl Engine {
                 }
             }
             (None, Some((id, kind))) => {
+                self.state.plan_running = None;
                 // A chart's decoder is armed by a command of its own, so it is
                 // stopped by one too — and only when this row armed it.
                 if self.job_plan.iter().any(|j| j.id == id && j.mode == Mode::Wefax) {

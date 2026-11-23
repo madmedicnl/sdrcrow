@@ -7,6 +7,22 @@
 
 use serde::{Deserialize, Serialize};
 
+/// A planned reception that is running right now, as the screens are told.
+///
+/// It rides [`crate::RadioState`] rather than the plan, because "which row is
+/// running" is a fact about this moment and not about the list: a row can keep
+/// no file at all, and then the REC chip — which says a file is being written —
+/// is correctly dark. This is what says the station is doing something.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct PlanRun {
+    /// The row's id, so the window can mark it.
+    pub id: u64,
+    /// What the row is called, for the chip's hover and the popup's line.
+    pub name: String,
+    /// `HH:MM–HH:MM` of the window it is in.
+    pub window: String,
+}
+
 /// What a job captures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

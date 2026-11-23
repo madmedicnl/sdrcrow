@@ -9997,3 +9997,5 @@ recjobs-open = PLANNING…
 recjobs-decode-note = A decoding mode is kept by its own decoder — the chart, picture or message appears in that panel. The station tunes about half a minute early, so a WEFAX start tone or an SSTV leader is not missed.
 
 recjobs-kind-none = None (decode only)
+
+recjobs-running = Running: { $name } ({ $window })

@@ -3479,6 +3479,13 @@ decoder does its work, and no file is written in addition. A row that keeps
 nothing is still a row that runs: the reception happens, the chart or the message
 is kept by its decoder, and only the recorder stays out of it.
 
+**A row that is on the air says so.** While any planned reception runs, a lit chip
+beside **REC** carries the name you gave the row — click it to open the list — and
+the row is marked with a red dot there. With **Audio** or **I/Q** you also have the
+REC chip itself, breathing as it does for a hand-started recording; with **None**
+the chip is rightly dark, because nothing is being written, and the named chip is
+what tells you the station is working.
+
 **A decoding mode is kept by its own decoder.** Pick **WEFAX 576/120** — or
 **WEFAX 288/120**, the two chart services the mode list offers, so the index of
 cooperation is part of the mode rather than a second field — and the chart
