@@ -3473,6 +3473,12 @@ the window. Nothing is asked of the transmitter. If the plan comes due while a
 recording the operator started is already running, the station leaves that one
 alone rather than overwriting it.
 
+**What to keep** is a choice of four: **Audio**, **I/Q**, **Both**, or **None
+(decode only)**. None is the one for a decoding mode — the station tunes, the
+decoder does its work, and no file is written in addition. A row that keeps
+nothing is still a row that runs: the reception happens, the chart or the message
+is kept by its decoder, and only the recorder stays out of it.
+
 **A decoding mode is kept by its own decoder.** Pick **WEFAX 576/120** — or
 **WEFAX 288/120**, the two chart services the mode list offers, so the index of
 cooperation is part of the mode rather than a second field — and the chart

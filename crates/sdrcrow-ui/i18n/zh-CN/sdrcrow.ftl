@@ -9876,3 +9876,5 @@ topbar-caption-plan = 预先计划
 recjobs-open = 计划…
 
 recjobs-decode-note = 解码模式由各自的解码器保存——图、图片或消息出现在对应面板。电台会提前约半分钟调谐，以免错过 WEFAX 起始音或 SSTV 引导信号。
+
+recjobs-kind-none = 无（仅解码）

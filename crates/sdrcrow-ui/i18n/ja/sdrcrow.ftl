@@ -9886,3 +9886,5 @@ topbar-caption-plan = 計画
 recjobs-open = 計画…
 
 recjobs-decode-note = デコードモードはそのデコーダーが保存します。図、画像、メッセージはそのパネルに現れます。WEFAX の開始トーンや SSTV のリーダーを逃さないよう、ステーションは約 30 秒早く同調します。
+
+recjobs-kind-none = なし（デコードのみ）

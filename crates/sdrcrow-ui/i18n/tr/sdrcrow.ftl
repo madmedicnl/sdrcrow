@@ -9939,3 +9939,5 @@ topbar-caption-plan = Önceden planla
 recjobs-open = PLANLAMA…
 
 recjobs-decode-note = Bir kodu çözme modunu kendi çözücüsü saklar: harita, görüntü veya mesaj o panelde görünür. İstasyon yaklaşık yarım dakika erken ayarlanır; WEFAX başlangıç tonu veya SSTV lideri kaçmaz.
+
+recjobs-kind-none = Yok (yalnızca çözme)

@@ -282,7 +282,12 @@ impl SdrcrowApp {
                         .width(90.0)
                         .selected_text(kind_label(j.kind))
                         .show_ui(ui, |ui| {
-                            for k in [RecordingKind::Audio, RecordingKind::Iq, RecordingKind::Both] {
+                            for k in [
+                                RecordingKind::Audio,
+                                RecordingKind::Iq,
+                                RecordingKind::Both,
+                                RecordingKind::Nothing,
+                            ] {
                                 ui.selectable_value(&mut j.kind, k, kind_label(k));
                             }
                         });
@@ -447,6 +452,7 @@ fn kind_label(k: RecordingKind) -> String {
         RecordingKind::Audio => tr!("recjobs-kind-audio"),
         RecordingKind::Iq => tr!("recjobs-kind-iq"),
         RecordingKind::Both => tr!("recjobs-kind-both"),
+        RecordingKind::Nothing => tr!("recjobs-kind-none"),
     }
 }
 

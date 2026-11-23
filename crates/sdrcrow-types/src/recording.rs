@@ -18,6 +18,15 @@ pub enum RecordingKind {
     Iq,
     /// Both at once, which the engine already supports.
     Both,
+    /// Nothing: the reception is tuned and, in a decoding mode, decoded, but no
+    /// file is written of it.
+    ///
+    /// Appended last, and the reason a plan row can be a listening or decoding
+    /// appointment rather than a recording: a WEFAX chart or a STANAG message
+    /// is kept by its own decoder, and an audio file of it as well is a file the
+    /// operator did not ask for. `Audio` stays the default, so every row written
+    /// before this existed behaves exactly as it did.
+    Nothing,
 }
 
 impl RecordingKind {
@@ -26,6 +35,7 @@ impl RecordingKind {
             RecordingKind::Audio => "Audio",
             RecordingKind::Iq => "I/Q",
             RecordingKind::Both => "Both",
+            RecordingKind::Nothing => "None",
         }
     }
 }
@@ -532,6 +542,23 @@ mod tests {
         assert!(!j.is_wall_clock());
         assert_eq!(j.radio, JobRadio::Any);
         assert_eq!(j.action(1_789_587_720, false), JobAction::Start);
+    }
+
+    #[test]
+    fn a_plan_row_can_keep_nothing() {
+        let mut j = RecordingJob::default();
+        assert_eq!(j.kind, RecordingKind::Audio, "audio stays the default");
+        j.kind = RecordingKind::Nothing;
+        assert_eq!(RecordingKind::Nothing.label(), "None");
+        let text = serde_json::to_string(&j).unwrap();
+        assert!(text.contains("nothing"), "the wire name is the serde one: {text}");
+        assert_eq!(serde_json::from_str::<RecordingJob>(&text).unwrap().kind, RecordingKind::Nothing);
+        // A decoding appointment with no file is still a valid row.
+        j.repeat = JobRepeat::Daily;
+        j.start_min = 600;
+        j.stop_min = 700;
+        j.freq_hz = 3_853_100.0;
+        assert_eq!(j.problem("2026-11-23"), None);
     }
 
     #[test]

@@ -9939,3 +9939,5 @@ topbar-caption-plan = Plannen
 recjobs-open = PLANNING…
 
 recjobs-decode-note = Een decodeermode wordt door zijn eigen decoder bewaard — de kaart, de afbeelding of het bericht verschijnt in dat paneel. De post stemt ongeveer een halve minuut eerder af, zodat een WEFAX-starttoon of SSTV-leader niet gemist wordt.
+
+recjobs-kind-none = Geen (alleen decoderen)

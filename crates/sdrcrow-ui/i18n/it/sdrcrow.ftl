@@ -9948,3 +9948,5 @@ topbar-caption-plan = Pianifica
 recjobs-open = PIANIFICAZIONE…
 
 recjobs-decode-note = Una modalità di decodifica viene conservata dal suo decodificatore: la carta, l'immagine o il messaggio compaiono in quel pannello. La stazione si sintonizza circa mezzo minuto prima, per non perdere il tono di avvio WEFAX o il leader SSTV.
+
+recjobs-kind-none = Nessuno (solo decodifica)
