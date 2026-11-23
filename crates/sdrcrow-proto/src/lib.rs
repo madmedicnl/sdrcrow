@@ -5190,6 +5190,43 @@ mod tests {
         }
     }
 
+    /// v310/v311: the station's receive plan rides whole, and a row with every
+    /// field filled — a day, a local window, a radio, a WEFAX index of
+    /// cooperation and "keep nothing" — survives it, as does the state that says
+    /// it is running.
+    #[test]
+    fn the_receive_plan_round_trips() {
+        use sdrcrow_types::recording::{JobRadio, JobRepeat};
+        use sdrcrow_types::{PlanRun, WefaxIoc};
+        let row = sdrcrow_types::RecordingJob {
+            id: 9,
+            at_unix: 0,
+            freq_hz: 7_878_100.0,
+            mode: sdrcrow_types::Mode::Wefax,
+            duration_s: 1800,
+            kind: sdrcrow_types::RecordingKind::Nothing,
+            name: "Arktische Eiskarte".into(),
+            done: false,
+            repeat: JobRepeat::Daily,
+            start_min: 15 * 60 + 40,
+            stop_min: 15 * 60 + 55,
+            date: String::new(),
+            radio: JobRadio::Id(2),
+            wefax_ioc: Some(WefaxIoc::I288),
+        };
+        let plan = vec![row];
+        let m = ClientMsg::Command(Command::SetRecordingJobs(plan.clone()));
+        assert_eq!(decode::<ClientMsg>(&encode(&m).unwrap()).unwrap(), m);
+        let m = ServerMsg::RecordingJobs(plan);
+        assert_eq!(decode::<ServerMsg>(&encode(&m).unwrap()).unwrap(), m);
+
+        let mut state = RadioState::default();
+        state.plan_running =
+            Some(PlanRun { id: 9, name: "Arktische Eiskarte".into(), window: "15:40–15:55".into() });
+        let m = ServerMsg::State(state);
+        assert_eq!(decode::<ServerMsg>(&encode(&m).unwrap()).unwrap(), m);
+    }
+
     /// The sign-in exchange, both ways.
     ///
     /// These three are the only messages that cross before the handshake has
