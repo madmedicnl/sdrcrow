@@ -20209,6 +20209,13 @@ impl Engine {
     }
 
     /// Start what a planned reception keeps.
+    ///
+    /// The state is published here because nothing else does after an *audio*
+    /// recorder starts: `Command::SetRecording` runs the same `start_recording`
+    /// and relies on the next state the engine happens to send, which a planned
+    /// reception has no reason to produce. Without this the file is written and
+    /// the REC chip stays dark — the one thing an unattended recording must not
+    /// be.
     fn start_job_recording(&mut self, kind: sdrcrow_types::RecordingKind) {
         use sdrcrow_types::RecordingKind::*;
         if matches!(kind, Audio | Both) {
@@ -20216,8 +20223,8 @@ impl Engine {
         }
         if matches!(kind, Iq | Both) {
             self.start_iq_recording();
-            let _ = self.event_tx.send(RadioEvent::State(self.state.clone()));
         }
+        self.emit_state();
     }
 
     /// Stop it again. Best effort and idempotent: the recorder says whether
@@ -20226,7 +20233,7 @@ impl Engine {
     fn stop_job_recording(&mut self) {
         self.stop_recording();
         self.stop_iq_recording();
-        let _ = self.event_tx.send(RadioEvent::State(self.state.clone()));
+        self.emit_state();
     }
 
     fn poll_band_plan(&mut self) {
