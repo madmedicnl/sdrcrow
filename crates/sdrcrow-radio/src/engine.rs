@@ -11389,6 +11389,10 @@ impl Engine {
                 } else {
                     self.stop_recording();
                 }
+                // Published here as `SetIqRecording` does: the chip that says a
+                // file is being written reads this state, and nothing else
+                // sends it when an audio recorder starts or stops.
+                self.emit_state();
             }
             SetRecordingMono(on) => self.state.recording_mono = on,
             SetRecordingFormat(f) => self.state.recording_format = f,
