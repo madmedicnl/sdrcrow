@@ -5340,7 +5340,7 @@ recjobs-edit = düzenle
 
 recjobs-del = sil
 
-recjobs-station = İstasyon
+recjobs-station = Açıklama
 
 recjobs-station-hint = BBC World Service
 

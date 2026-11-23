@@ -5338,7 +5338,7 @@ recjobs-edit = bewerken
 
 recjobs-del = wissen
 
-recjobs-station = Zender
+recjobs-station = Beschrijving
 
 recjobs-station-hint = BBC World Service
 

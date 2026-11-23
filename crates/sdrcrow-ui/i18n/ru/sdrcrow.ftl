@@ -5343,7 +5343,7 @@ recjobs-edit = изм.
 
 recjobs-del = удл.
 
-recjobs-station = Станция
+recjobs-station = Описание
 
 recjobs-station-hint = BBC World Service
 

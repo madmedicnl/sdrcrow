@@ -5326,7 +5326,7 @@ recjobs-edit = bearbeiten
 
 recjobs-del = löschen
 
-recjobs-station = Sender
+recjobs-station = Beschreibung
 
 recjobs-station-hint = BBC World Service
 

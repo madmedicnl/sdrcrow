@@ -5288,7 +5288,7 @@ recjobs-edit = 編集
 
 recjobs-del = 削除
 
-recjobs-station = 放送局
+recjobs-station = 説明
 
 recjobs-station-hint = BBC World Service
 

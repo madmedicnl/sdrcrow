@@ -5278,7 +5278,7 @@ recjobs-edit = 编辑
 
 recjobs-del = 删除
 
-recjobs-station = 电台
+recjobs-station = 说明
 
 recjobs-station-hint = BBC World Service
 
