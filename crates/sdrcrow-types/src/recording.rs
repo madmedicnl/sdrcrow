@@ -148,6 +148,18 @@ pub struct RecordingJob {
     /// radio that happens to be open, which is what the old clock assumed.
     #[serde(default)]
     pub radio: JobRadio,
+
+    /// The WEFAX index of cooperation, for a row whose mode is
+    /// [`crate::Mode::Wefax`].
+    ///
+    /// Two WEFAX services and no column: the panel offers "WEFAX 576/120" and
+    /// "WEFAX 288/120" as two entries in the mode list rather than a mode plus a
+    /// second picker, because the pair is what a receiver of charts actually
+    /// chooses, and 120 lines a minute is what every station in the published
+    /// schedule sends. `None` on every other mode and on every row written
+    /// before this existed.
+    #[serde(default)]
+    pub wefax_ioc: Option<crate::WefaxIoc>,
 }
 
 impl Default for RecordingJob {
@@ -166,6 +178,7 @@ impl Default for RecordingJob {
             stop_min: 0,
             date: String::new(),
             radio: JobRadio::default(),
+            wefax_ioc: None,
         }
     }
 }

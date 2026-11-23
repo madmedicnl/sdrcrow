@@ -20119,10 +20119,12 @@ impl Engine {
             .job_plan
             .iter()
             .find(|j| j.is_wall_clock() && self.plan_row_is_mine(j) && j.active_seconds(&date, secs, Self::JOB_TUNE_LEAD_S))
-            .map(|j| (j.id, j.freq_hz, j.mode, j.kind, j.name.clone()));
+            .map(|j| (j.id, j.freq_hz, j.mode, j.kind, j.name.clone(), j.wefax_ioc));
 
         match (due, self.job_running) {
-            (Some((id, freq_hz, mode, kind, name)), running) if running.map(|r| r.0) != Some(id) => {
+            (Some((id, freq_hz, mode, kind, name, wefax_ioc)), running)
+                if running.map(|r| r.0) != Some(id) =>
+            {
                 // A recording the operator started is not this clock's to
                 // interrupt: retuning the radio out from under it and taking
                 // its file would be the same fault the old window avoided, and
@@ -20140,10 +20142,11 @@ impl Engine {
                     if running.is_some() {
                         self.stop_job_recording();
                     }
-                // The same two commands a client would send, so a planned
-                // reception cannot do anything a hand-tuned one could not.
-                self.apply(Command::SetVfo { vfo: Vfo::A, hz: freq_hz });
-                self.apply(Command::SetMode { rx: RxId::Main, mode });
+                    // The same commands a client would send, so a planned
+                    // reception cannot do anything a hand-tuned one could not.
+                    self.apply(Command::SetVfo { vfo: Vfo::A, hz: freq_hz });
+                    self.apply(Command::SetMode { rx: RxId::Main, mode });
+                    self.arm_job_decoder(mode, wefax_ioc);
                     self.start_job_recording(kind);
                     self.job_running = Some((id, kind));
                     self.job_skipped = None;
@@ -20154,6 +20157,11 @@ impl Engine {
                 }
             }
             (None, Some((id, kind))) => {
+                // A chart's decoder is armed by a command of its own, so it is
+                // stopped by one too — and only when this row armed it.
+                if self.job_plan.iter().any(|j| j.id == id && j.mode == Mode::Wefax) {
+                    self.apply(Command::WefaxStop);
+                }
                 self.stop_job_recording();
                 self.job_running = None;
                 info!(radio = self.instance, job = id, ?kind, "scheduled reception ended");
@@ -20161,6 +20169,29 @@ impl Engine {
             (None, None) => self.job_skipped = None,
             _ => {}
         }
+    }
+
+    /// Arm a planned reception's decoder, where its mode needs a command.
+    ///
+    /// A planned WEFAX is arm-and-wait: the decoder takes the index of
+    /// cooperation the row names and then begins on the 300 Hz start tone, which
+    /// is why the clock tunes the radio twenty-five seconds early. SSTV and the
+    /// text modes listen whenever their mode is set and need nothing here.
+    fn arm_job_decoder(&mut self, mode: Mode, wefax_ioc: Option<sdrcrow_types::WefaxIoc>) {
+        if mode != Mode::Wefax {
+            return;
+        }
+        if let Some(ioc) = wefax_ioc {
+            let mut cfg = self.digi_config.clone();
+            if cfg.wefax_ioc != ioc || cfg.wefax_lpm != sdrcrow_types::WefaxLpm::L120 {
+                cfg.wefax_ioc = ioc;
+                // 120 lines a minute is what every station in the published
+                // schedule sends; the index of cooperation is what varies.
+                cfg.wefax_lpm = sdrcrow_types::WefaxLpm::L120;
+                self.apply(Command::SetDigiConfig(cfg));
+            }
+        }
+        self.apply(Command::WefaxStart);
     }
 
     /// Whether a plan row is this engine's to run.

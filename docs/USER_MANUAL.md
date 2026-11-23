@@ -3473,7 +3473,9 @@ the window. Nothing is asked of the transmitter. If the plan comes due while a
 recording the operator started is already running, the station leaves that one
 alone rather than overwriting it.
 
-**A decoding mode is kept by its own decoder.** Pick **WEFAX** and the chart
+**A decoding mode is kept by its own decoder.** Pick **WEFAX 576/120** — or
+**WEFAX 288/120**, the two chart services the mode list offers, so the index of
+cooperation is part of the mode rather than a second field — and the chart
 appears in the WEFAX panel as it is received; pick **SSTV** and the picture is
 saved; pick **STANAG 4285** (or any other decoder mode) and its text arrives in
 the decode log. **Audio** is then optional rather than necessary — the decoder

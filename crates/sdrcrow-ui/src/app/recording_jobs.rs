@@ -17,7 +17,7 @@ use sdrcrow_types::recording::{
     clock_text, is_date, parse_clock, JobRadio, JobRepeat, RecordingJob, RecordingKind,
     MINUTES_PER_DAY,
 };
-use sdrcrow_types::{Command, Mode};
+use sdrcrow_types::{Command, Mode, WefaxIoc};
 
 use crate::app::SdrcrowApp;
 use crate::i18n::tr;
@@ -25,6 +25,61 @@ use crate::i18n::tr;
 // Every mode the receiver has, including the decoding ones: a planned WEFAX,
 // SSTV or STANAG reception is what the request asked for, and for those the
 // decoder is what keeps the result — see the note under the form.
+
+/// What the mode picker offers.
+///
+/// WEFAX is two entries rather than one plus a picker of its own: the index of
+/// cooperation is part of what a receiver of charts chooses, and "WEFAX 576/120"
+/// is the pair the schedule prints. That keeps the row one field shorter.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PlanMode {
+    Mode(Mode),
+    /// A chart service: 120 lines a minute with this index of cooperation.
+    Wefax(WefaxIoc),
+}
+
+impl PlanMode {
+    fn of(job: &RecordingJob) -> PlanMode {
+        match job.mode {
+            Mode::Wefax => PlanMode::Wefax(job.wefax_ioc.unwrap_or_default()),
+            m => PlanMode::Mode(m),
+        }
+    }
+
+    fn text(self) -> String {
+        match self {
+            PlanMode::Mode(m) => m.label().to_string(),
+            PlanMode::Wefax(ioc) => format!("WEFAX {}/120", ioc.value()),
+        }
+    }
+
+    fn apply(self, job: &mut RecordingJob) {
+        match self {
+            PlanMode::Mode(m) => {
+                job.mode = m;
+                job.wefax_ioc = None;
+            }
+            PlanMode::Wefax(ioc) => {
+                job.mode = Mode::Wefax;
+                job.wefax_ioc = Some(ioc);
+            }
+        }
+    }
+}
+
+/// Every mode, with WEFAX split into its two services where it sits in the list.
+fn plan_modes() -> Vec<PlanMode> {
+    let mut out = Vec::with_capacity(Mode::ALL.len() + 1);
+    for m in Mode::ALL {
+        if m == Mode::Wefax {
+            out.push(PlanMode::Wefax(WefaxIoc::I576));
+            out.push(PlanMode::Wefax(WefaxIoc::I288));
+        } else {
+            out.push(PlanMode::Mode(m));
+        }
+    }
+    out
+}
 
 pub(in crate::app) struct JobsUi {
     pub show: bool,
@@ -182,7 +237,7 @@ impl SdrcrowApp {
                     ui.label(
                         RichText::new(format!("{:>6} kHz", j.freq_hz.round() as i64)).monospace(),
                     );
-                    ui.label(RichText::new(j.mode.label()).size(11.0));
+                    ui.label(RichText::new(PlanMode::of(j).text()).size(11.0));
                     ui.label(RichText::new(truncate(&j.name, 24)).strong());
                     ui.label(RichText::new(kind_label(j.kind)).size(11.0).color(crate::theme::gray(160)));
                     ui.label(RichText::new(radio_text(&radios, &tr!("recjobs-radio-any"), j.radio)).size(11.0).color(crate::theme::gray(160)));
@@ -285,14 +340,19 @@ impl SdrcrowApp {
                             j.freq_hz = khz as f64 * 1e3;
                         }
                         ui.label("kHz");
+                        let current = PlanMode::of(j);
+                        let mut chosen = current;
                         egui::ComboBox::from_id_salt("job-mode")
-                            .width(84.0)
-                            .selected_text(j.mode.label())
+                            .width(130.0)
+                            .selected_text(current.text())
                             .show_ui(ui, |ui| {
-                                for m in Mode::ALL {
-                                    ui.selectable_value(&mut j.mode, m, m.label());
+                                for pm in plan_modes() {
+                                    ui.selectable_value(&mut chosen, pm, pm.text());
                                 }
                             });
+                        if chosen != current {
+                            chosen.apply(j);
+                        }
                     });
                     ui.end_row();
                 });
@@ -403,6 +463,25 @@ fn truncate(s: &str, n: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wefax_is_two_choices_in_one_field() {
+        let mut j = RecordingJob::default();
+        PlanMode::Wefax(WefaxIoc::I288).apply(&mut j);
+        assert_eq!(j.mode, Mode::Wefax);
+        assert_eq!(j.wefax_ioc, Some(WefaxIoc::I288));
+        assert_eq!(PlanMode::of(&j).text(), "WEFAX 288/120");
+        // And choosing an ordinary mode takes the index away with it, so a row
+        // cannot carry a leftover 288 while it is on USB.
+        PlanMode::Mode(Mode::Usb).apply(&mut j);
+        assert_eq!(j.wefax_ioc, None);
+        assert_eq!(PlanMode::of(&j).text(), "USB");
+        // Both services are offered, and WEFAX appears where it sits in ALL.
+        let list = plan_modes();
+        assert_eq!(list.iter().filter(|p| matches!(p, PlanMode::Wefax(_))).count(), 2);
+        let at = list.iter().position(|p| *p == PlanMode::Mode(Mode::Wefax));
+        assert!(at.is_none(), "plain WEFAX is replaced by the two services");
+    }
 
     #[test]
     fn a_past_one_off_is_dropped_and_a_daily_row_is_not() {
