@@ -60,6 +60,62 @@ phone. Remote operation over TLS is built in.
 spoken announcements, a headless station on a Raspberry Pi Zero 2 W, and an
 experimental **ultra narrowband voice** mode for when nothing else gets through.
 
+## Radios
+
+A radio reaches this program by one of four roads, and which road it is decides
+what has to be installed beside the program.
+
+**On a USB port, with its own driver.** These need nothing installed: the driver
+is part of the program, and the device appears in the list when it is plugged in.
+
+| Radio | Notes |
+|---|---|
+| RTL-SDR (RTL2832U, incl. the Blog V4) | HF with a direct-sampling or upconverter dongle; VHF/UHF as usual |
+| RX-888 (Mk1 / Mk2) | 16-bit, up to 32 MHz of span, HF direct sampling |
+| Airspy HF+ / Discovery | HF and VHF, high dynamic range |
+| Airspy R2 / Mini | 10 MHz of I/Q on an R2, 6 on a Mini; VHF and up |
+| HackRF One / Pro | wideband receive, and transmit |
+| HydraSDR RFOne | 16-bit, 24 MHz – 1.8 GHz; VHF and up |
+| ELAD FDM-DUO / FDM-S | the receiver, or the transceiver's own I/Q |
+
+**On a USB port, through the maker's library.** These are found with `dlopen` at
+run time: the program starts and lists no such receiver until the library is
+there, and nothing has to be installed to *build* it.
+
+| Radio | Needs |
+|---|---|
+| SDRplay RSP1 / 1A / 2 / duo / dx | the SDRplay API (and its service) |
+| LimeSDR / LimeSDR Mini (+ LimeRFE) | LimeSuite |
+| RigExpert Fobos SDR | `libfobos` |
+| Microtelecom Perseus | `libperseus-sdr` |
+
+**Over the network.** The address, and nothing else; the stream is the radio's
+own.
+
+| Radio | Needs |
+|---|---|
+| OpenHPSDR: Hermes Lite 2, Apache Labs ANAN | Protocol 1 or 2, and the radio's address |
+| TCI: SunSDR, ExpertSDR3, Thetis | `host:port` |
+| Icom with a LAN port — IC-705, IC-7300/MK2, IC-7610, IC-9700, IC-905, IC-7760 and the rest | LAN, and the radio's address |
+| FlexRadio FLEX-6000 / 8000 | SmartSDR, and the radio's address |
+| PlutoSDR (ADALM-Pluto) | its `iiod` address |
+| RTL-SDR over `rtl_tcp` | `host:port` |
+| SpyServer | `host:port`, either the full I/Q or the narrow VFO+FFT mode |
+| KiwiSDR / Web-888 | the receiver's address, or pick one from the public list |
+
+**On a sound card.** The oldest interface of all, and still the one most 11 m
+operators have.
+
+| Radio | Needs |
+|---|---|
+| A CB set, handheld or walkie with audio | one sound card for receive, one for transmit, keyed by the radio's own VOX |
+| Any CAT rig | a serial/USB port for the control, a sound card for the audio |
+| ATS Mini (ESP32-S3 + Si4732) | Wi-Fi for the control, a sound card for its audio |
+
+**Anything else** that SoapySDR speaks — PlutoSDR, USRP, HackRF, Airspy, LimeSDR
+and more — is reached with the `-soapysdr` build, which carries the same drivers
+as the standard one and adds SoapySDR beside them.
+
 ## Download
 
 Linux, macOS and Windows builds and the browser client are on the
