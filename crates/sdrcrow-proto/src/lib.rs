@@ -5286,7 +5286,11 @@ mod tests {
 
     #[test]
     fn rejects_wrong_version_byte() {
-        assert!(matches!(decode::<ClientMsg>(&[0x7f, 0, 0]), Err(ProtoError::Version(0x7f))));
+        // Derived, not a literal: the literal used to be one-past-the-old-byte
+        // and became the *current* one at the next bump, which is a test that
+        // fails for a reason nobody is looking for.
+        let wrong = VERSION_BYTE.wrapping_add(1);
+        assert!(matches!(decode::<ClientMsg>(&[wrong, 0, 0]), Err(ProtoError::Version(v)) if v == wrong));
         assert!(matches!(decode::<ClientMsg>(&[]), Err(ProtoError::Empty)));
     }
 
