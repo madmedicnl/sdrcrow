@@ -231,12 +231,7 @@ impl SolarHub {
     }
 
     /// The same for WSPR receptions.
-    pub(crate) fn observe_wspr(
-        &self,
-        spots: &[sdrcrow_types::WsprSpot],
-        grid: &str,
-        now_utc: i64,
-    ) {
+    pub(crate) fn observe_wspr(&self, spots: &[sdrcrow_types::WsprSpot], grid: &str, now_utc: i64) {
         let mut g = self.prop.lock().unwrap();
         g.0.set_home(grid);
         g.0.observe_wspr(spots, grid, now_utc);

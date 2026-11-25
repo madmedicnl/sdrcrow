@@ -34,16 +34,15 @@ use sdrcrow_dsp::{
     make_demod, make_modulator,
 };
 use sdrcrow_hfdl::HfdlController;
+use sdrcrow_ism::{IsmAction, IsmController};
 use sdrcrow_meshtastic::controller::{
     MeshtasticController, lane_bw_hz, lane_name, lane_rate_for, preset_of,
 };
-use sdrcrow_sonde::SondeBank;
-use sdrcrow_wxsat::WxsatLane;
-use sdrcrow_ism::{IsmAction, IsmController};
 use sdrcrow_nrsc5::{HdDemod, Mode as HdMode};
 use sdrcrow_qo100::Qo100Controller;
 use sdrcrow_rigctld::{RigState, RigctldController};
 use sdrcrow_skimmer::{SkimmerAction, SkimmerController};
+use sdrcrow_sonde::SondeBank;
 use sdrcrow_tci::server::{ServerRequest, TciServerController, TciStateSnapshot};
 use sdrcrow_types::{
     AgcMode, Band, BandStackEntry, Command, DeviceCaps, DigiConfig, Direction, ImageKind,
@@ -54,6 +53,7 @@ use sdrcrow_types::{
 };
 use sdrcrow_vdl2::{Vdl2Action, Vdl2Controller};
 use sdrcrow_vor::VorDecoder;
+use sdrcrow_wxsat::WxsatLane;
 
 use crate::recorder::{Recorder, RecorderFault, RecordingChannels};
 use crate::voice::VoiceKeyer;
@@ -343,9 +343,7 @@ struct IqRateMeter {
 
 /// The slope and intercept (samples per second, samples) of the least-squares
 /// line through `points`, or `None` when they do not span any time.
-fn least_squares<'a>(
-    points: impl Iterator<Item = &'a (f64, f64)> + Clone,
-) -> Option<(f64, f64)> {
+fn least_squares<'a>(points: impl Iterator<Item = &'a (f64, f64)> + Clone) -> Option<(f64, f64)> {
     let k = points.clone().count() as f64;
     if k < 2.0 {
         return None;
@@ -450,11 +448,7 @@ thread_local! {
 /// Count one IQ block into the rate meter of the engine thread. Returns the
 /// live rate error, in ppm, when a new one is due.
 fn iq_rate_meter(n: usize, nominal_hz: f64) -> Option<f64> {
-    if nominal_hz > 0.0 {
-        IQ_RATE.with(|m| m.borrow_mut().feed(n, nominal_hz))
-    } else {
-        None
-    }
+    if nominal_hz > 0.0 { IQ_RATE.with(|m| m.borrow_mut().feed(n, nominal_hz)) } else { None }
 }
 
 /// The pool the block loop forks onto, or `None` on a machine that should stay
@@ -899,9 +893,7 @@ pub fn start(source: Box<dyn IqSource>, caps: DeviceCaps, cfg: EngineConfig) -> 
     let thread = std::thread::Builder::new()
         .name(thread_name)
         .spawn(move || {
-            engine_thread(
-                source, caps, cfg, cmd_rx, swap_rx, event_tx, spec_in, wide_in, zoom_in,
-            )
+            engine_thread(source, caps, cfg, cmd_rx, swap_rx, event_tx, spec_in, wide_in, zoom_in)
         })
         .expect("spawn dsp thread");
 
@@ -2944,7 +2936,8 @@ mod iq_rate_live_tests {
         let nominal = 2_500_000.0f64;
         let block = 4096.0;
         let mut m = IqRateMeter::default();
-        let (mut true_t, mut busy_until, mut next_stall, mut out) = (0.0f64, 0.0f64, every_s, Vec::new());
+        let (mut true_t, mut busy_until, mut next_stall, mut out) =
+            (0.0f64, 0.0f64, every_s, Vec::new());
         while true_t < secs {
             true_t += block / (nominal * (1.0 - 50e-6));
             if true_t >= next_stall {
@@ -5493,7 +5486,9 @@ fn engine_thread(
     // The same for reception: the bands the hardware publishes it reaches,
     // ticked but not confirmed, so the operator checks the list once.
     if radio_cfg.migrate_rx_bands(|hz| caps.may_rx_hz(hz)) {
-        info!("radio.json had no receive band list — filled it from the published range, unconfirmed");
+        info!(
+            "radio.json had no receive band list — filled it from the published range, unconfirmed"
+        );
         if let Err(e) = engine_cfg.store.save_radio_config(&radio_cfg) {
             warn!("saving the migrated receive bands: {e}");
         }
@@ -6082,9 +6077,7 @@ fn engine_thread(
     engine.net_cfg = sdrcrow_config::load_network_config();
     // The address, if there is one: from boot, with no screen open, because a
     // headless station is exactly where this matters.
-    engine
-        .dyndns
-        .set(&engine.net_cfg.dyndns_url, engine.net_cfg.dyndns_interval_minutes());
+    engine.dyndns.set(&engine.net_cfg.dyndns_url, engine.net_cfg.dyndns_interval_minutes());
     let decode_udp = engine.net_cfg.decode_udp.clone();
     engine.set_decode_feed(&decode_udp);
     // Hand the persisted account to the mailbox. Without this the manager keeps
@@ -8609,9 +8602,9 @@ impl Engine {
         // the operator's chosen channel never moves with the band, so a retune
         // is just re-seating the mixer.
         self.sync_hfdl_window();
-                self.sync_sonde_window();
-                self.sync_meshtastic_window();
-                self.sync_wxsat_window();
+        self.sync_sonde_window();
+        self.sync_meshtastic_window();
+        self.sync_wxsat_window();
         // Re-seat the DDCs on the new centre. Without this the main receiver
         // keeps the offset it had against the old one, which is exactly how a
         // rig-initiated retune ends up demodulating somewhere the readout does
@@ -8989,7 +8982,11 @@ impl Engine {
         let (take, last) = vdl2_take(st.messages.len(), st.frames, self.vdl2_fed);
         self.vdl2_fed = Some(last);
         if take > 0 {
-            info!(take, frames = st.frames, "VDL2 feed: sending {take} message(s) over the decoded-text UDP feed");
+            info!(
+                take,
+                frames = st.frames,
+                "VDL2 feed: sending {take} message(s) over the decoded-text UDP feed"
+            );
         }
         for m in &st.messages[st.messages.len() - take..] {
             let text = m.summary();
@@ -9655,7 +9652,8 @@ impl Engine {
     /// base. One fed from a transceiver's sound card, or from a recording
     /// being played back, runs on a clock of its own and is told zero.
     fn sync_digi_clock(&mut self) {
-        let from_iq = !self.audio_mode && !self.caps.rx_audio_external && self.playback_return.is_none();
+        let from_iq =
+            !self.audio_mode && !self.caps.rx_audio_external && self.playback_return.is_none();
         let ppm = if from_iq { self.iq_clock_ppm } else { 0.0 };
         if let Some(d) = self.digi.as_mut() {
             d.set_clock_ppm(ppm);
@@ -10298,8 +10296,7 @@ impl Engine {
         let (floor, ceil) = (self.cfg.db_floor, self.cfg.db_ceil);
         let Some(req) = self.zoom_view_request else { return };
         let row = {
-            let Some(lane) = self.zoom_view_lane.as_mut().filter(|l| l.analyzer.primed())
-            else {
+            let Some(lane) = self.zoom_view_lane.as_mut().filter(|l| l.analyzer.primed()) else {
                 return;
             };
             let vp = (
@@ -10382,8 +10379,7 @@ impl Engine {
         }
         let vp = (req.center_hz - span / 2.0, req.center_hz + span / 2.0);
         let center = self.display_center_hz();
-        let mut frame =
-            self.analyzer.make_frame(center, full, floor, ceil, req.bins, Some(vp));
+        let mut frame = self.analyzer.make_frame(center, full, floor, ceil, req.bins, Some(vp));
         // No rows clocked for this one, so the client scrolls the picture it
         // gets on its own wall clock rather than waiting for history that is
         // not coming.
@@ -10966,9 +10962,9 @@ impl Engine {
                         // inside it would otherwise leave the DDC on the old
                         // channel.
                         self.sync_hfdl_window();
-                self.sync_sonde_window();
-                self.sync_meshtastic_window();
-                self.sync_wxsat_window();
+                        self.sync_sonde_window();
+                        self.sync_meshtastic_window();
+                        self.sync_wxsat_window();
                     }
                     // Same for a sonde: with the decoder on one channel, the
                     // dial is the channel. Tuning onto a sonde by hand used to
@@ -12627,7 +12623,8 @@ impl Engine {
                 return;
             }
             WantAudioLevel => {
-                let lease = std::time::Duration::from_secs_f64(sdrcrow_types::AUDIO_LEVEL_LEASE_SECS);
+                let lease =
+                    std::time::Duration::from_secs_f64(sdrcrow_types::AUDIO_LEVEL_LEASE_SECS);
                 self.audio_level_until = Some(Instant::now() + lease);
                 return;
             }
@@ -12995,21 +12992,15 @@ impl Engine {
                 return;
             }
             SetZoomView { center_hz, span_hz, bins, rows_per_sec } => {
-                self.zoom_view_request =
-                    (span_hz > 0.0).then_some(ZoomViewRequest {
-                        center_hz,
-                        span_hz,
-                        bins: bins.max(64) as usize,
-                        rows_per_sec: f64::from(rows_per_sec.max(1)),
-                    });
+                self.zoom_view_request = (span_hz > 0.0).then_some(ZoomViewRequest {
+                    center_hz,
+                    span_hz,
+                    bins: bins.max(64) as usize,
+                    rows_per_sec: f64::from(rows_per_sec.max(1)),
+                });
                 return;
             }
-            UnbvStart {
-                slot,
-                factor,
-                centre_hz,
-                id_minutes,
-            } => {
+            UnbvStart { slot, factor, centre_hz, id_minutes } => {
                 let settings = sdrcrow_dsp::unbv::UnbvSettings {
                     factor: factor as f64,
                     centre_hz: centre_hz as f64,
@@ -13284,12 +13275,15 @@ impl Engine {
                 match resolved {
                     Err(e) => self.notice(&e),
                     Ok(plan) => {
-                        let key = name.as_deref().and_then(|n| sdrcrow_config::band_plan_key(n).ok());
+                        let key =
+                            name.as_deref().and_then(|n| sdrcrow_config::band_plan_key(n).ok());
                         let shown = match &plan {
                             Some(p) if !p.meta().name.trim().is_empty() => {
                                 format!("the band plan “{}”", p.meta().name)
                             }
-                            Some(_) => format!("the band plan “{}”", key.clone().unwrap_or_default()),
+                            Some(_) => {
+                                format!("the band plan “{}”", key.clone().unwrap_or_default())
+                            }
                             None => "the station's band plan".to_string(),
                         };
                         let mut cfg = self.store.load_radio_config();
@@ -14603,7 +14597,9 @@ impl Engine {
         st.tx_sent = self.mesh_tx_sent;
         st.tx_used_ms = (self.mesh_duty.used_s(now) * 1000.0) as u32;
         st.tx_budget_ms = sdrcrow_meshtastic::tx::duty_cycle_percent(&self.state.meshtastic.region)
-            .map(|p| (f64::from(p) / 100.0 * sdrcrow_meshtastic::tx::DUTY_WINDOW_S * 1000.0) as u32);
+            .map(|p| {
+                (f64::from(p) / 100.0 * sdrcrow_meshtastic::tx::DUTY_WINDOW_S * 1000.0) as u32
+            });
     }
 
     /// Send the Meshtastic status now, with the transmit half refreshed: the
@@ -14647,9 +14643,12 @@ impl Engine {
     /// The checks, in order, then the key-down. The transmit band list is the
     /// ordinary one, asked on the frequency the radio would radiate on: this
     /// reads it and adds nothing to it.
-    fn try_send_meshtastic(&mut self, msg: sdrcrow_types::MeshtasticSend) -> Result<(), sdrcrow_types::MeshTxRefusal> {
-        use sdrcrow_types::MeshTxRefusal as Why;
+    fn try_send_meshtastic(
+        &mut self,
+        msg: sdrcrow_types::MeshtasticSend,
+    ) -> Result<(), sdrcrow_types::MeshTxRefusal> {
         use sdrcrow_meshtastic::tx;
+        use sdrcrow_types::MeshTxRefusal as Why;
         if self.mesh_tx.is_some() || self.tx_active {
             return Err(Why::Busy);
         }
@@ -14673,7 +14672,8 @@ impl Engine {
             .unwrap_or(&sdrcrow_meshtastic::protocol::REGIONS[2]);
         let params = tx::tx_params(preset, region);
         let from = self.mesh_node_id();
-        let packet_id = (from.rotate_left(13) ^ (unix_now() as u32).wrapping_mul(2_654_435_761)).max(1);
+        let packet_id =
+            (from.rotate_left(13) ^ (unix_now() as u32).wrapping_mul(2_654_435_761)).max(1);
         let psk = tx::channel_key(preset, &cfg.keys);
         let frame = tx::build_text_frame(from, msg.to, packet_id, &msg.text, preset, &psk)
             .ok_or(Why::BadText)?;
@@ -14732,7 +14732,9 @@ impl Engine {
         // Real-time pacing: the block just written ends at `pos / rate`; sleep
         // until that, less the device's own cushion.
         let started = *b.started.get_or_insert_with(Instant::now);
-        let target = Duration::from_secs_f64((b.pos as f64 / b.rate - cushion_ms.max(0.0) / 1000.0).max(0.0));
+        let target = Duration::from_secs_f64(
+            (b.pos as f64 / b.rate - cushion_ms.max(0.0) / 1000.0).max(0.0),
+        );
         if let Some(d) = target.checked_sub(started.elapsed()) {
             std::thread::sleep(d);
         }
@@ -14775,7 +14777,8 @@ impl Engine {
                 info!("weather-satellite decoder stopped");
             }
             (true, true) => {
-                let kind_changed = self.wxsat.as_ref().is_some_and(|l| l.kind() != self.state.wxsat.kind);
+                let kind_changed =
+                    self.wxsat.as_ref().is_some_and(|l| l.kind() != self.state.wxsat.kind);
                 if kind_changed {
                     // Another signal is another lane (its own rate) and another picture.
                     self.wxsat_pass = self.wxsat_pass.wrapping_add(1);
@@ -14801,8 +14804,12 @@ impl Engine {
         let Some(lane) = self.wxsat.as_mut() else { return };
         if (self.state.sample_rate - lane.in_rate()).abs() >= 1.0 {
             let pass = lane.pass();
-            self.wxsat =
-                Some(WxsatLane::new(self.state.sample_rate, self.state.center_hz, self.state.wxsat, pass));
+            self.wxsat = Some(WxsatLane::new(
+                self.state.sample_rate,
+                self.state.center_hz,
+                self.state.wxsat,
+                pass,
+            ));
             info!("weather-satellite window rebuilt");
             return;
         }
@@ -14863,8 +14870,8 @@ impl Engine {
             VorPlan::Off => (false, None),
         };
         let changed = self.vor_sent_state != Some(state);
-        let due = state.0
-            && self.vor_sent_at.is_none_or(|t| t.elapsed() >= Duration::from_millis(500));
+        let due =
+            state.0 && self.vor_sent_at.is_none_or(|t| t.elapsed() >= Duration::from_millis(500));
         if !changed && !due {
             return;
         }
@@ -15270,8 +15277,7 @@ impl Engine {
 
     fn sync_adsb_home(&mut self) {
         let grid = self.report_grid();
-        let home =
-            (!grid.is_empty()).then(|| sdrcrow_types::grid_to_latlon(grid.trim())).flatten();
+        let home = (!grid.is_empty()).then(|| sdrcrow_types::grid_to_latlon(grid.trim())).flatten();
         if home == self.adsb_home {
             return;
         }
@@ -15986,10 +15992,7 @@ impl Engine {
                 let st = sdrcrow_types::DabStatus {
                     unavailable,
                     window_center_hz: self.dab_center_hz,
-                    window_rate_hz: self
-                        .state
-                        .sample_rate
-                        .min(sdrcrow_dab::DAB_SAMPLE_RATE as f64),
+                    window_rate_hz: self.state.sample_rate.min(sdrcrow_dab::DAB_SAMPLE_RATE as f64),
                     ..Default::default()
                 };
                 let _ = self.event_tx.send(RadioEvent::DabStatus(Box::new(st)));
@@ -16632,8 +16635,8 @@ impl Engine {
     /// the settings dialog may be running on another machine, and the files
     /// these describe are only reachable from this one.
     fn emit_station_config(&self) {
-        let _ = self.event_tx.send(RadioEvent::StationConfig(Box::new(
-            sdrcrow_types::StationConfig {
+        let _ =
+            self.event_tx.send(RadioEvent::StationConfig(Box::new(sdrcrow_types::StationConfig {
                 net: self.net_cfg.clone(),
                 rigctld: self.rigctld_cfg.clone(),
                 tci_server: self.tci_cfg.clone(),
@@ -16650,8 +16653,7 @@ impl Engine {
                 band_plans: sdrcrow_config::list_band_plans(),
                 band_plan_name: sdrcrow_config::band_plan_selection(),
                 digi_presets: sdrcrow_types::digi_presets().to_vec(),
-            },
-        )));
+            })));
     }
 
     /// Announce this radio's `radio.json` — which interface is open and how
@@ -16750,8 +16752,7 @@ impl Engine {
         );
         if self.audio_mode && cfg.doppler {
             let _ = self.event_tx.send(RadioEvent::Notice(Some(
-                "CAT rig: satellite RX Doppler correction via CAT (experimental)"
-                    .into(),
+                "CAT rig: satellite RX Doppler correction via CAT (experimental)".into(),
             )));
         }
         // A CAT transceiver — on its own or behind a panadapter receiver —
@@ -16785,7 +16786,8 @@ impl Engine {
                 // The rig on VFO A first (on Icom also off a memory channel):
                 // the Doppler writes are for the VFO in use, and that has to
                 // be the downlink one.
-                let down = if cfg.downlink_hz > 0.0 { cfg.downlink_hz } else { self.state.vfo_a_hz };
+                let down =
+                    if cfg.downlink_hz > 0.0 { cfg.downlink_hz } else { self.state.vfo_a_hz };
                 self.source.select_vfo(Vfo::A, down);
                 self.source.split_on();
                 self.source.set_vfo_b_mode(self.state.rx[0].mode);
@@ -16965,16 +16967,14 @@ impl Engine {
                 48.0 * 3600.0,
                 1,
             ) {
-                sdrcrow_solar::PassSearch::Passes(p) => {
-                    p.first().map(|p| sdrcrow_types::SatPass {
-                        rise_unix: p.rise_unix,
-                        set_unix: p.set_unix,
-                        rise_az: p.rise_az,
-                        set_az: p.set_az,
-                        max_el: p.max_el,
-                        max_el_unix: p.max_el_unix,
-                    })
-                }
+                sdrcrow_solar::PassSearch::Passes(p) => p.first().map(|p| sdrcrow_types::SatPass {
+                    rise_unix: p.rise_unix,
+                    set_unix: p.set_unix,
+                    rise_az: p.rise_az,
+                    set_az: p.set_az,
+                    max_el: p.max_el,
+                    max_el_unix: p.max_el_unix,
+                }),
                 _ => None,
             };
         }
@@ -17300,7 +17300,9 @@ impl Engine {
                     self.apply(Command::SetPtt(true));
                     self.ptt_inputs_keyed = self.state.tx.ptt;
                     if !self.ptt_inputs_keyed {
-                        self.notice("the desk microphone or pedal asked to transmit and was refused");
+                        self.notice(
+                            "the desk microphone or pedal asked to transmit and was refused",
+                        );
                     }
                 }
             } else if self.ptt_inputs_keyed {
@@ -20122,7 +20124,11 @@ impl Engine {
         let due = self
             .job_plan
             .iter()
-            .find(|j| j.is_wall_clock() && self.plan_row_is_mine(j) && j.active_seconds(&date, secs, Self::JOB_TUNE_LEAD_S))
+            .find(|j| {
+                j.is_wall_clock()
+                    && self.plan_row_is_mine(j)
+                    && j.active_seconds(&date, secs, Self::JOB_TUNE_LEAD_S)
+            })
             .map(|j| {
                 (
                     j.id,
@@ -20652,8 +20658,7 @@ impl Engine {
     fn stored_channels_from_here(&self) -> Vec<f64> {
         // Station-wide, not this radio's scope: one channel list for the
         // station, which is where the operator put their QO-100 frequencies.
-        let mut all =
-            sdrcrow_config::load_memories().iter().map(|m| m.freq_hz).collect::<Vec<_>>();
+        let mut all = sdrcrow_config::load_memories().iter().map(|m| m.freq_hz).collect::<Vec<_>>();
         let n = all.len();
         if n > 0 {
             all.rotate_left(self.channel_attempt % n);
@@ -21272,8 +21277,8 @@ impl Engine {
                 dial
             };
             // Rate limit: only send if changed by > 1 Hz from last sent.
-            let should_send = (corrected - self.sat_cat_last_freq).abs() > 1.0
-                || self.sat_cat_last_freq == 0.0;
+            let should_send =
+                (corrected - self.sat_cat_last_freq).abs() > 1.0 || self.sat_cat_last_freq == 0.0;
             if should_send && self.source.set_center_hz(corrected).is_ok() {
                 // The rig took the (possibly corrected) frequency: this is where
                 // a refused tune goes back to. Tracked here rather than in
@@ -21798,10 +21803,7 @@ impl Engine {
             // what is sent.
             if self.state.rx[0].mode.is_rx_only() {
                 let mode = self.state.rx[0].mode;
-                return self.deny_tx(&format!(
-                    "{} is a receive-only mode",
-                    mode.label()
-                ));
+                return self.deny_tx(&format!("{} is a receive-only mode", mode.label()));
             }
             // The SWR latch comes before every other rail, including the
             // station interlock. It is a pure state check with no side effects
@@ -21851,7 +21853,8 @@ impl Engine {
             let txf = match self.sat_lock.as_ref() {
                 Some(l) => match l.cfg.uplink {
                     Some(u) => {
-                        let up = u.uplink_for(self.state.active_freq_hz()) + self.state.xit.effective_hz();
+                        let up = u.uplink_for(self.state.active_freq_hz())
+                            + self.state.xit.effective_hz();
                         // SAT Doppler (step 2): pre-correct the uplink so the
                         // satellite hears the published frequency.
                         if self.sat_lock.as_ref().is_some_and(|l| l.track.corrections_active) {
@@ -22641,13 +22644,8 @@ impl Engine {
             return false;
         }
         let call = self.radio_call.clone();
-        let plan = crate::unbv::plan(
-            &speech,
-            crate::voice::VOICE_RATE,
-            settings,
-            id_minutes,
-            &call,
-        );
+        let plan =
+            crate::unbv::plan(&speech, crate::voice::VOICE_RATE, settings, id_minutes, &call);
         if plan.is_empty() {
             return false;
         }
@@ -22696,13 +22694,8 @@ impl Engine {
             speech = resampled;
         }
         let call = self.radio_call.clone();
-        let plan = crate::unbv::plan(
-            &speech,
-            crate::voice::VOICE_RATE,
-            settings,
-            id_minutes,
-            &call,
-        );
+        let plan =
+            crate::unbv::plan(&speech, crate::voice::VOICE_RATE, settings, id_minutes, &call);
         if plan.is_empty() {
             return false;
         }
@@ -22800,9 +22793,8 @@ impl Engine {
             return;
         }
         let settings = sdrcrow_dsp::unbv::UnbvSettings { factor, centre_hz };
-        let speech = sdrcrow_dsp::unbv::Unbv::new(rate).decode_tuned(
-            &samples, settings, fine_hz, drift_hz,
-        );
+        let speech =
+            sdrcrow_dsp::unbv::Unbv::new(rate).decode_tuned(&samples, settings, fine_hz, drift_hz);
         let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let out = path.with_file_name(format!("unbv-{stem}.wav"));
         let written = crate::audio_wav::AudioWavWriter::create(&out, rate as u32, 1)

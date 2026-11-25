@@ -16,8 +16,20 @@ use crate::sonde_map::{self, Phase};
 
 /// The types the picker offers (the decoders' own names: not translated).
 pub(in crate::app) const TYPES: &[&str] = &[
-    "RS41", "DFM", "M10", "M20", "iMet", "iMet-54", "MRZ", "LMS6", "MTS01", "Mk2a", "Meisei",
-    "C34/C50", "Weathex", "CF06/HT03",
+    "RS41",
+    "DFM",
+    "M10",
+    "M20",
+    "iMet",
+    "iMet-54",
+    "MRZ",
+    "LMS6",
+    "MTS01",
+    "Mk2a",
+    "Meisei",
+    "C34/C50",
+    "Weathex",
+    "CF06/HT03",
 ];
 
 /// Whether a mode owns the panel under the waterfall (or parks the receiver
@@ -311,7 +323,8 @@ impl SdrcrowApp {
         // window narrower than the band otherwise sits on one stretch for ever.
         let scanning = cfg.enabled && cfg.scan && self.state.sample_rate > 0.0;
         if self.sonde_map.stepper.due(now, scanning, busy) {
-            let hz = crate::sonde_map::next_scan_centre(self.state.center_hz, self.state.sample_rate);
+            let hz =
+                crate::sonde_map::next_scan_centre(self.state.center_hz, self.state.sample_rate);
             if (hz - self.state.center_hz).abs() >= 1.0 {
                 cmds.push(Command::SetCenter(hz));
                 cmds.push(Command::SetVfo { vfo: self.state.active_vfo, hz });
@@ -389,16 +402,8 @@ impl SdrcrowApp {
                 .collect(),
             None => self.sonde_online.sondes.clone(),
         };
-        let clicked = crate::sonde_map::show(
-            ui,
-            &mut self.sonde_map,
-            sondes,
-            &hub,
-            home,
-            now,
-            night,
-            map_h,
-        );
+        let clicked =
+            crate::sonde_map::show(ui, &mut self.sonde_map, sondes, &hub, home, now, night, map_h);
         if clicked.is_some() {
             // A picked sonde should not wait for the minute to be up.
             self.sonde_online.hurry(now);
@@ -485,9 +490,8 @@ impl SdrcrowApp {
             sonde_card::mark_stale(&mut card);
         }
         let heard = radio.map(|s| now - s.last_unix);
-        let listen = card
-            .freq_hz
-            .map_or(Listen::Elsewhere, |hz| listen_state(&self.state.sonde, hz, heard));
+        let listen =
+            card.freq_hz.map_or(Listen::Elsewhere, |hz| listen_state(&self.state.sonde, hz, heard));
         let act = if self.sonde_map.detached {
             self.sonde_card_window(ctx, &card, listen)
         } else {
@@ -640,8 +644,7 @@ mod tests {
     #[test]
     fn a_click_on_a_cards_frequency_decodes_and_tunes_that_channel_without_a_scan() {
         use sdrcrow_types::Mode;
-        let scanning =
-            SondeSettings { enabled: true, frequency_hz: 402_700_000.0, scan: true };
+        let scanning = SondeSettings { enabled: true, frequency_hz: 402_700_000.0, scan: true };
         let cmds = listen_commands(&scanning, sdrcrow_types::Vfo::A, Mode::Usb, 401_002_000.0);
         assert!(matches!(
             cmds[0],
@@ -665,8 +668,14 @@ mod tests {
         assert_eq!(listen_state(&on, 401_002_500.0, Some(5)), Listen::Decoding);
         assert_eq!(listen_state(&on, 401_002_500.0, Some(120)), Listen::Waiting);
         assert_eq!(listen_state(&on, 405_000_000.0, Some(5)), Listen::Elsewhere);
-        assert_eq!(listen_state(&SondeSettings { scan: true, ..on }, 401e6, Some(1)), Listen::Elsewhere);
-        assert_eq!(listen_state(&SondeSettings { enabled: false, ..on }, 401e6, Some(1)), Listen::Elsewhere);
+        assert_eq!(
+            listen_state(&SondeSettings { scan: true, ..on }, 401e6, Some(1)),
+            Listen::Elsewhere
+        );
+        assert_eq!(
+            listen_state(&SondeSettings { enabled: false, ..on }, 401e6, Some(1)),
+            Listen::Elsewhere
+        );
     }
 
     #[test]

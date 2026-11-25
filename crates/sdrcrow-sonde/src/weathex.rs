@@ -38,9 +38,10 @@ const DATA_BYTES: usize = 53;
 
 /// The whitening sequence.
 const PN9: [u8; 64] = [
-    0xFF, 0x87, 0xB8, 0x59, 0xB7, 0xA1, 0xCC, 0x24, 0x57, 0x5E, 0x4B, 0x9C, 0x0E, 0xE9, 0xEA, 0x50, 0x2A, 0xBE, 0xB4, 0x1B, 0xB6, 0xB0, 0x5D,
-    0xF1, 0xE6, 0x9A, 0xE3, 0x45, 0xFD, 0x2C, 0x53, 0x18, 0x0C, 0xCA, 0xC9, 0xFB, 0x49, 0x37, 0xE5, 0xA8, 0x51, 0x3B, 0x2F, 0x61, 0xAA, 0x72,
-    0x18, 0x84, 0x02, 0x23, 0x23, 0xAB, 0x63, 0x89, 0x51, 0xB3, 0xE7, 0x8B, 0x72, 0x90, 0x4C, 0xE8, 0xFB, 0xC1,
+    0xFF, 0x87, 0xB8, 0x59, 0xB7, 0xA1, 0xCC, 0x24, 0x57, 0x5E, 0x4B, 0x9C, 0x0E, 0xE9, 0xEA, 0x50,
+    0x2A, 0xBE, 0xB4, 0x1B, 0xB6, 0xB0, 0x5D, 0xF1, 0xE6, 0x9A, 0xE3, 0x45, 0xFD, 0x2C, 0x53, 0x18,
+    0x0C, 0xCA, 0xC9, 0xFB, 0x49, 0x37, 0xE5, 0xA8, 0x51, 0x3B, 0x2F, 0x61, 0xAA, 0x72, 0x18, 0x84,
+    0x02, 0x23, 0x23, 0xAB, 0x63, 0x89, 0x51, 0xB3, 0xE7, 0x8B, 0x72, 0x90, 0x4C, 0xE8, 0xFB, 0xC1,
 ];
 
 fn check(data: &[u8]) -> u16 {
@@ -89,8 +90,19 @@ fn parse(bytes: &[u8; FRAME_BYTES], pn9: bool) -> Option<Frame> {
 
 fn pos_of(place: (u32, f64, f64, f64)) -> Option<GpsPos> {
     let (_, lat, lon, alt) = place;
-    let ok = (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) && (-500.0..60_000.0).contains(&alt) && (lat != 0.0 || lon != 0.0);
-    ok.then_some(GpsPos { lat, lon, alt_m: alt, speed_ms: 0.0, course_deg: 0.0, climb_ms: 0.0, num_sv: 0 })
+    let ok = (-90.0..=90.0).contains(&lat)
+        && (-180.0..=180.0).contains(&lon)
+        && (-500.0..60_000.0).contains(&alt)
+        && (lat != 0.0 || lon != 0.0);
+    ok.then_some(GpsPos {
+        lat,
+        lon,
+        alt_m: alt,
+        speed_ms: 0.0,
+        course_deg: 0.0,
+        climb_ms: 0.0,
+        num_sv: 0,
+    })
 }
 
 struct Collect {
@@ -235,7 +247,11 @@ mod tests {
             assert_eq!((f.serial, f.counter, f.id), (12_345_678, 4400, 2));
             let (secs, lat, lon, alt) = f.place.unwrap();
             assert_eq!(secs, 12 * 3600 + 20 * 60 + 37);
-            assert!((lat - 2.6785).abs() < 1e-9 && (lon - 101.5827).abs() < 1e-9 && (alt - 12_616.6).abs() < 1e-9);
+            assert!(
+                (lat - 2.6785).abs() < 1e-9
+                    && (lon - 101.5827).abs() < 1e-9
+                    && (alt - 12_616.6).abs() < 1e-9
+            );
         }
     }
 
@@ -285,7 +301,11 @@ mod tests {
                     for chunk in iq.chunks(1000) {
                         fixes.extend(d.process(chunk));
                     }
-                    assert!(fixes.len() >= 2, "{} fixes, pn9 {pn9} at {rate}, invert {invert}", fixes.len());
+                    assert!(
+                        fixes.len() >= 2,
+                        "{} fixes, pn9 {pn9} at {rate}, invert {invert}",
+                        fixes.len()
+                    );
                     assert_eq!(fixes[0].serial, "WXR-12345678");
                     assert!((fixes[0].pos.as_ref().unwrap().alt_m - 12_616.6).abs() < 1e-9);
                 }

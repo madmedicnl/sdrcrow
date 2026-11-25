@@ -9948,6 +9948,8 @@ settings-ui-level-normal = Normal
 
 settings-ui-level-top = Davor
 
-settings-ui-level-fixed = Unter Wayland bestimmt der Compositor die Stapelung
+settings-ui-level-fixed = Unter Wayland bestimmt der Compositor die Stapelung; ein kachelnder hat keine Ebenen zur Auswahl.
 
 settings-ui-main-window = Hauptfenster
+
+settings-ui-level-undock-first = Koppel dieses Modul los, um es zu nutzen

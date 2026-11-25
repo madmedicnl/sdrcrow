@@ -24,9 +24,9 @@
 //! provider's **answer** (`good`, `nochg`, `KO`, an HTTP status), which is the
 //! only part that is not a secret.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
-use std::sync::Arc;
 
 /// The provider's answer, as the operator reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]

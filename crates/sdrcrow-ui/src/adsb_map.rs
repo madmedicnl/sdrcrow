@@ -748,9 +748,7 @@ fn airport_card_text_with(
     let near = live
         .iter()
         .filter_map(|ac| ac.lat.zip(ac.lon))
-        .filter(|&(la, lo)| {
-            sdrcrow_types::distance_km((a.lat, a.lon), (la, lo)) <= AIRPORT_NEAR_KM
-        })
+        .filter(|&(la, lo)| sdrcrow_types::distance_km((a.lat, a.lon), (la, lo)) <= AIRPORT_NEAR_KM)
         .count();
     if near > 0 {
         text.push_str(&format!(

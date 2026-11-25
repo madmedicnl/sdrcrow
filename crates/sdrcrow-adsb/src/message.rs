@@ -589,11 +589,7 @@ mod tests {
     #[test]
     fn a_target_state_squitter_reads_back_what_the_autopilot_is_set_to() {
         let Es::TargetState {
-            selected_altitude_ft,
-            selected_heading_deg,
-            qnh_hpa,
-            nav_modes,
-            ..
+            selected_altitude_ft, selected_heading_deg, qnh_hpa, nav_modes, ..
         } = es_of("8DA05629EA21485CBF3F8CADAEEB")
         else {
             panic!("not a target state");

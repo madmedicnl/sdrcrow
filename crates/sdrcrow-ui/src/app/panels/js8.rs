@@ -1076,12 +1076,7 @@ impl SdrcrowApp {
 
     /// Aim the composer at a station, optionally with a draft in it, and put
     /// them on the map as the preview marker.
-    fn js8_select(
-        &mut self,
-        call: &str,
-        draft: Option<String>,
-        heard: &[sdrcrow_types::Js8Heard],
-    ) {
+    fn js8_select(&mut self, call: &str, draft: Option<String>, heard: &[sdrcrow_types::Js8Heard]) {
         self.js8_target = call.to_string();
         if let Some(d) = draft {
             self.text_tx = d;

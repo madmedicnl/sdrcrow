@@ -14,8 +14,10 @@ fn main() {
         let out_dir = std::env::var("OUT_DIR").unwrap().replace('\\', "/");
         let status = std::process::Command::new("windres")
             .arg("resource.rc")
-            .arg("-O").arg("coff")
-            .arg("-o").arg(format!("{}/resource.o", out_dir))
+            .arg("-O")
+            .arg("coff")
+            .arg("-o")
+            .arg(format!("{}/resource.o", out_dir))
             .status()
             .expect("run windres");
         assert!(status.success(), "windres failed to compile resource.rc");

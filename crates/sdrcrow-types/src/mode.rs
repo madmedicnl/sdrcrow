@@ -3341,7 +3341,9 @@ mod auto_notch_tests {
             assert_eq!(Mode::sideband_for(hz), Mode::Lsb, "{hz} Hz");
         }
         // 60 m and 30 m are not in the phone table: USB, like 11 m and above.
-        for hz in [5_357_000.0, 10_120_000.0, 14_200_000.0, 21_200_000.0, 27_185_000.0, 28_500_000.0] {
+        for hz in
+            [5_357_000.0, 10_120_000.0, 14_200_000.0, 21_200_000.0, 27_185_000.0, 28_500_000.0]
+        {
             assert_eq!(Mode::sideband_for(hz), Mode::Usb, "{hz} Hz");
         }
     }
@@ -3353,5 +3355,4 @@ mod auto_notch_tests {
             assert!(!mode.is_sideband(), "{mode:?}");
         }
     }
-
 }

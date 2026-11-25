@@ -92,7 +92,8 @@ impl Decimator {
                 } else {
                     (2.0 * std::f64::consts::PI * cutoff * x).sin() / (std::f64::consts::PI * x)
                 };
-                let w = 0.54 - 0.46 * (2.0 * std::f64::consts::PI * i as f64 / (n - 1) as f64).cos();
+                let w =
+                    0.54 - 0.46 * (2.0 * std::f64::consts::PI * i as f64 / (n - 1) as f64).cos();
                 (sinc * w) as f32
             })
             .collect();
@@ -242,7 +243,8 @@ impl Rx {
                     // bandwidth: the chirp's edges (half the bandwidth either
                     // side of the carrier) stay in the flat part, and the
                     // stop band starts about where the new Nyquist is.
-                    let cutoff = f64::from(p.bw_hz) * 0.75 / f64::from(AUTO_LANE_BW_HZ * LANE_OVERSAMPLE);
+                    let cutoff =
+                        f64::from(p.bw_hz) * 0.75 / f64::from(AUTO_LANE_BW_HZ * LANE_OVERSAMPLE);
                     Decimator::new(factor, cutoff)
                 });
                 chains.push((decoder_for(p)?, decim));
@@ -698,7 +700,9 @@ mod tests {
                 })
                 .collect()
         };
-        let power = |v: &[Complex32]| v[v.len() / 2..].iter().map(|c| c.norm_sqr()).sum::<f32>() / (v.len() / 2) as f32;
+        let power = |v: &[Complex32]| {
+            v[v.len() / 2..].iter().map(|c| c.norm_sqr()).sum::<f32>() / (v.len() / 2) as f32
+        };
         // 125 kHz channel: its edge is at 62.5 kHz, the new Nyquist at 125 kHz.
         let mut d = Decimator::new(f, 125_000.0 * 0.75 / 1e6);
         let mut inside = Vec::new();

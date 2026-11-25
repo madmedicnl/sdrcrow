@@ -22,7 +22,6 @@ mod adsb_map;
 mod airdata;
 mod ais_map;
 mod app;
-mod splash;
 mod aprs_icons;
 mod aprs_map;
 /// The world the flat maps are drawn from — the globe's own land raster,
@@ -42,13 +41,8 @@ mod fuzzy;
 mod hell;
 mod help;
 mod hfdl_map;
-mod sonde_map;
-mod sonde_online;
 mod i18n;
 mod input;
-mod operator_ptt;
-#[cfg(target_arch = "wasm32")]
-mod operator_ptt_web;
 /// Which layout the window wears — desktop strip, tablet menus, or the compact
 /// phone strip — and the metrics that follow from it.
 pub mod layout;
@@ -57,6 +51,9 @@ mod login_globe;
 /// Multi-radio shell: one window, one radio per tab. Native-only — the
 /// browser client drives a single (remote) radio.
 mod multi;
+mod operator_ptt;
+#[cfg(target_arch = "wasm32")]
+mod operator_ptt_web;
 mod prop_map;
 /// The PUBLIC SDRS window's map view: the receivers where they stand.
 mod publicsdr_map;
@@ -74,8 +71,11 @@ pub mod screenshot;
 /// Solar-system 3D view. A second OS window natively, a second browser tab on
 /// the web; the sole consumer of depth/MSAA/vertex buffers either way.
 mod solar3d;
+mod sonde_map;
+mod sonde_online;
 mod sound_welcome;
 pub mod spectrum_fill;
+mod splash;
 mod sstv;
 mod sstv_composer;
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -707,9 +707,15 @@ mod old_amd_tests {
     /// A current AMD driver, and other makers, keep DirectX 12.
     #[test]
     fn current_drivers_and_other_makers_are_left_alone() {
-        assert!(old_amd_dx12(&[dx12("AMD Radeon RX 7800 XT", "32.0.21013.1000", 0x1002, true)]).is_none());
+        assert!(
+            old_amd_dx12(&[dx12("AMD Radeon RX 7800 XT", "32.0.21013.1000", 0x1002, true)])
+                .is_none()
+        );
         assert!(old_amd_dx12(&[dx12("AMD Radeon R5", "21.19.137.514", 0x1002, true)]).is_none());
-        assert!(old_amd_dx12(&[dx12("Intel(R) HD Graphics 4000", "8.15.10.2342", 0x8086, true)]).is_none());
+        assert!(
+            old_amd_dx12(&[dx12("Intel(R) HD Graphics 4000", "8.15.10.2342", 0x8086, true)])
+                .is_none()
+        );
         assert!(old_amd_dx12(&[]).is_none());
     }
 

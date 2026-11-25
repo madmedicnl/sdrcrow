@@ -274,10 +274,8 @@ pub(crate) fn seen_card(info: &Info, now: i64) -> Option<SeenCard> {
     if info.status != InfoStatus::Ok {
         return None;
     }
-    let place = |p: &sdrcrow_aircraft_online::Airport| Place {
-        code: p.code.clone(),
-        name: p.name.clone(),
-    };
+    let place =
+        |p: &sdrcrow_aircraft_online::Airport| Place { code: p.code.clone(), name: p.name.clone() };
     let air = info.aircraft.as_ref();
     let card = SeenCard {
         at: info.fetched_at.unwrap_or(now),

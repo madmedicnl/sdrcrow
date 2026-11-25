@@ -108,7 +108,8 @@ impl Assembler {
             // DFM-06: `6 dddddd`, the six digits are decimal.
             6 => {
                 if n[1..7].iter().all(|&d| d <= 9) {
-                    self.serial_dfm06 = Some(n[1..7].iter().fold(0u32, |a, &d| a * 10 + u32::from(d)));
+                    self.serial_dfm06 =
+                        Some(n[1..7].iter().fold(0u32, |a, &d| a * 10 + u32::from(d)));
                 }
             }
             _ => {}
@@ -136,7 +137,9 @@ impl Assembler {
             }
             4 => {
                 if self.fresh == 3 {
-                    if let (Some(serial), Some(lat), Some(lon)) = (self.serial(), self.lat, self.lon) {
+                    if let (Some(serial), Some(lat), Some(lon)) =
+                        (self.serial(), self.lat, self.lon)
+                    {
                         out.push(SondeFix {
                             model: SondeModel::Dfm,
                             serial: format!("DFM-{serial}"),
@@ -223,8 +226,11 @@ impl DfmDecoder {
         }
         let w = self.sr[q] & 0xFFFF;
         if w == HEADER || w == HEADER_INV {
-            self.frames[q] =
-                Some(Frame { bits: Vec::with_capacity(BODY_BITS), invert: w == HEADER_INV, violations: 0 });
+            self.frames[q] = Some(Frame {
+                bits: Vec::with_capacity(BODY_BITS),
+                invert: w == HEADER_INV,
+                violations: 0,
+            });
         }
     }
 
@@ -335,7 +341,8 @@ mod tests {
             // CFG: channel 0, 1, 2 then A (low and high halves alternating).
             let cfg: Vec<u8> = match k % 4 {
                 3 => {
-                    let (half, b) = if k % 8 == 3 { (serial & 0xFFFF, 1u8) } else { (serial >> 16, 0u8) };
+                    let (half, b) =
+                        if k % 8 == 3 { (serial & 0xFFFF, 1u8) } else { (serial >> 16, 0u8) };
                     let mut v = vec![0xA, 0xC];
                     v.extend(nibbles_of(u64::from(half), 4));
                     v.push(b);
@@ -363,7 +370,11 @@ mod tests {
             for b in 0..8 {
                 assert_eq!(nibble_of(w ^ (1 << b)), Some(n), "one flipped bit is corrected");
             }
-            assert_eq!(nibble_of(w ^ 0b11), None, "two flipped bits are detected, not mis-corrected");
+            assert_eq!(
+                nibble_of(w ^ 0b11),
+                None,
+                "two flipped bits are detected, not mis-corrected"
+            );
         }
     }
 
@@ -371,7 +382,8 @@ mod tests {
     fn the_codewords_are_the_ones_heard_on_a_real_sonde() {
         // Seen in a real DFM-09 recording: all 16, nothing else.
         let heard: [u8; 16] = [
-            0x00, 0x87, 0x2D, 0x99, 0x55, 0x66, 0x4B, 0xAA, 0xE1, 0xCC, 0xB4, 0x78, 0x1E, 0xFF, 0x33, 0xD2,
+            0x00, 0x87, 0x2D, 0x99, 0x55, 0x66, 0x4B, 0xAA, 0xE1, 0xCC, 0xB4, 0x78, 0x1E, 0xFF,
+            0x33, 0xD2,
         ];
         let mut mine: Vec<u8> = (0..16).map(codeword).collect();
         mine.sort_unstable();

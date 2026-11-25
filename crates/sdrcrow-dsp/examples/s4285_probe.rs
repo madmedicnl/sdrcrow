@@ -229,10 +229,7 @@ fn main() {
     );
     if !frames.is_empty() {
         let mean = |i: usize| {
-            frames
-                .iter()
-                .map(|f: &sdrcrow_dsp::stanag4285::S4285Frame| f.reference[i])
-                .sum::<f32>()
+            frames.iter().map(|f: &sdrcrow_dsp::stanag4285::S4285Frame| f.reference[i]).sum::<f32>()
                 / frames.len() as f32
         };
         println!(

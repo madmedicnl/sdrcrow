@@ -254,9 +254,10 @@ impl SdrcrowApp {
         } else {
             0
         };
-        let stale = self.log_index_cache.as_ref().map_or(true, |(l, ix)| {
-            *l != len || ix.recall_after_s() != recall
-        });
+        let stale = self
+            .log_index_cache
+            .as_ref()
+            .map_or(true, |(l, ix)| *l != len || ix.recall_after_s() != recall);
         if stale {
             self.log_index_cache = Some((
                 len,
@@ -484,8 +485,7 @@ mod auto_session_tests {
     }
 
     fn app() -> SdrcrowApp {
-        let dir =
-            std::env::temp_dir().join(format!("sdrcrow-auto-session-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sdrcrow-auto-session-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         unsafe { std::env::set_var("SDRCROW_CONFIG_DIR", &dir) };
@@ -592,10 +592,7 @@ mod auto_session_tests {
         app.qso_log.push(logged(3600));
         app.log_index_cache = None; // the log changed length-for-length: the app drops it too
         app.begin_auto_session(1.0, auto::AutoRole::Rx);
-        assert!(
-            app.auto_target("MM0ABC", "JO22").is_none(),
-            "worked an hour ago: not again"
-        );
+        assert!(app.auto_target("MM0ABC", "JO22").is_none(), "worked an hour ago: not again");
 
         // The same old QSO on 20 m changes nothing: that log can name its band,
         // and the all-time rule is right there.
@@ -605,10 +602,7 @@ mod auto_session_tests {
         app.qso_log.push(logged(40 * 24 * 3600));
         app.log_index_cache = None;
         app.begin_auto_session(2.0, auto::AutoRole::Rx);
-        assert!(
-            app.auto_target("MM0ABC", "JO22").is_none(),
-            "20 m keeps the all-time rule"
-        );
+        assert!(app.auto_target("MM0ABC", "JO22").is_none(), "20 m keeps the all-time rule");
     }
 
     /// The reported fault: a station auto called once — and did not answer, or

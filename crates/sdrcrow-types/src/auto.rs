@@ -15,7 +15,7 @@
 use std::collections::HashSet;
 
 use crate::awards::LogIndex;
-use crate::digi::{cq_is_for_us, Decode, QsoStep, TranscriptLine};
+use crate::digi::{Decode, QsoStep, TranscriptLine, cq_is_for_us};
 use crate::{Band, Mode};
 
 /// How long the app may go without a single input event before auto mode
@@ -395,11 +395,7 @@ pub fn after_call(record: RetryRecord, budget: u8, now: f64) -> RetryRecord {
         return (1, 0.0);
     }
     let calls = calls.saturating_add(1);
-    if calls >= budget {
-        (calls, now + AUTO_RETRY_DELAY_S)
-    } else {
-        (calls, until)
-    }
+    if calls >= budget { (calls, now + AUTO_RETRY_DELAY_S) } else { (calls, until) }
 }
 
 /// The station auto mode has chosen to answer.
@@ -726,8 +722,8 @@ mod tests {
         let got = pick_cq(&d, &month_ago, "19DCG373", "", &HashSet::new(), now, |_| false);
         assert_eq!(got.map(|t| t.call).as_deref(), Some("26AT715"), "over a month: call it");
 
-        let yesterday = log_worked_ago(&["26AT715"], 24 * 3600, now)
-            .with_recall_after(CB_RECALL_AFTER_S);
+        let yesterday =
+            log_worked_ago(&["26AT715"], 24 * 3600, now).with_recall_after(CB_RECALL_AFTER_S);
         assert!(
             pick_cq(&d, &yesterday, "19DCG373", "", &HashSet::new(), now, |_| false).is_none(),
             "worked yesterday: leave it alone"
@@ -753,11 +749,12 @@ mod tests {
 
         let month_ago = log_worked_ago(&["26AT715"], CB_RECALL_AFTER_S + 60, now)
             .with_recall_after(CB_RECALL_AFTER_S);
-        let got = pick_caller(&[d.clone()], "19DCG373", &month_ago, &HashSet::new(), now, |_| false);
+        let got =
+            pick_caller(&[d.clone()], "19DCG373", &month_ago, &HashSet::new(), now, |_| false);
         assert_eq!(got.map(|t| t.call).as_deref(), Some("26AT715"));
 
-        let yesterday = log_worked_ago(&["26AT715"], 3600, now)
-            .with_recall_after(CB_RECALL_AFTER_S);
+        let yesterday =
+            log_worked_ago(&["26AT715"], 3600, now).with_recall_after(CB_RECALL_AFTER_S);
         assert!(
             pick_caller(&[d], "19DCG373", &yesterday, &HashSet::new(), now, |_| false).is_none(),
             "worked an hour ago: not again"
@@ -767,8 +764,8 @@ mod tests {
     #[test]
     fn picks_the_strongest_new_cq() {
         let d = [cq("19LR121", -5, 1), cq("14AT276", 12, 2), cq("30AO010", 3, 3)];
-        let got =
-            pick_cq(&d, &log_with(&[]), "26AT715", "", &HashSet::new(), 4, |_| false).expect("a CQ");
+        let got = pick_cq(&d, &log_with(&[]), "26AT715", "", &HashSet::new(), 4, |_| false)
+            .expect("a CQ");
         assert_eq!(got.call, "14AT276");
         assert_eq!(got.snr_db, 12);
     }
@@ -803,8 +800,10 @@ mod tests {
         // is counted, so clock skew between the decoder and the tick cannot drop
         // a decode that just arrived.
         let ahead = cq("30AO010", 0, now + 1);
-        assert!(pick_cq(&[ahead], &log_with(&[]), "26AT715", "", &HashSet::new(), now, |_| false)
-            .is_some());
+        assert!(
+            pick_cq(&[ahead], &log_with(&[]), "26AT715", "", &HashSet::new(), now, |_| false)
+                .is_some()
+        );
     }
 
     /// The same rule for a station calling **us**: somebody who called ten
@@ -822,15 +821,18 @@ mod tests {
         );
         d.slot_utc = now - 30;
         assert!(
-            pick_caller(&[d], "19DCG373", &log_with(&[]), &HashSet::new(), now, |_| false).is_some()
+            pick_caller(&[d], "19DCG373", &log_with(&[]), &HashSet::new(), now, |_| false)
+                .is_some()
         );
     }
 
     #[test]
     fn never_answers_a_call_already_in_the_log() {
         let d = [cq("19LR121", 20, 1)];
-        assert!(pick_cq(&d, &log_with(&["19LR121"]), "26AT715", "", &HashSet::new(), 4, |_| false)
-            .is_none());
+        assert!(
+            pick_cq(&d, &log_with(&["19LR121"]), "26AT715", "", &HashSet::new(), 4, |_| false)
+                .is_none()
+        );
     }
 
     #[test]
@@ -860,14 +862,18 @@ mod tests {
         let mut d = cq("JA1ABC", 20, 1);
         d.cq_to = Some("JA".to_string());
         // Not a Japanese station: "CQ JA" is not ours to answer.
-        assert!(pick_cq(&[d], &log_with(&[]), "26AT715", "", &HashSet::new(), 4, |_| false).is_none());
+        assert!(
+            pick_cq(&[d], &log_with(&[]), "26AT715", "", &HashSet::new(), 4, |_| false).is_none()
+        );
     }
 
     #[test]
     fn ignores_non_cq_traffic() {
         let mut d = cq("19LR121", 20, 1);
         d.is_cq = false;
-        assert!(pick_cq(&[d], &log_with(&[]), "26AT715", "", &HashSet::new(), 4, |_| false).is_none());
+        assert!(
+            pick_cq(&[d], &log_with(&[]), "26AT715", "", &HashSet::new(), 4, |_| false).is_none()
+        );
     }
 
     #[test]
@@ -912,11 +918,18 @@ mod tests {
     fn a_pluto_or_a_sound_card_rig_may_run_up_to_six_hours_or_never_stop() {
         assert!(has_long_idle_stop(crate::Backend::Pluto));
         assert!(has_long_idle_stop(crate::Backend::UsbAudio), "the rig that keys gets the reach");
-        assert!(!has_long_idle_stop(crate::Backend::SdrPlay), "a receiver cannot key: 45 is enough");
+        assert!(
+            !has_long_idle_stop(crate::Backend::SdrPlay),
+            "a receiver cannot key: 45 is enough"
+        );
         assert!(!has_long_idle_stop(crate::Backend::RtlSdr), "a dongle still stops at 45");
         assert_eq!(auto_idle_stop_s(0, true), Some(AUTO_IDLE_STOP_S), "zero means the default");
         for m in [60, 120, 240, 360] {
-            assert_eq!(auto_idle_stop_s(m, true), Some(f64::from(m) * 60.0), "{m} min on a radio with the long stop");
+            assert_eq!(
+                auto_idle_stop_s(m, true),
+                Some(f64::from(m) * 60.0),
+                "{m} min on a radio with the long stop"
+            );
         }
         assert_eq!(auto_idle_stop_s(AUTO_IDLE_STOP_NEVER, true), None, "DISABLE never stops");
         assert_eq!(AUTO_IDLE_STOP_LONG_CHOICES[0], (AUTO_IDLE_STOP_S / 60.0) as u32);
@@ -1029,7 +1042,8 @@ mod tests {
             // Addressed to another station.
             caller("DL1ABC", "F4NRM", -2, 16),
         ];
-        let t = pick_caller(&d, "19DCG373", &empty, &none, 4, |_| false).expect("IU5HIU is calling");
+        let t =
+            pick_caller(&d, "19DCG373", &empty, &none, 4, |_| false).expect("IU5HIU is calling");
         assert_eq!(t.call, "IU5HIU");
     }
 

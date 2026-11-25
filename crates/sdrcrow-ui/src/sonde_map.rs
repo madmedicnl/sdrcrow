@@ -161,7 +161,10 @@ pub fn type_matches(filter: &str, model: &str) -> bool {
     };
     let m = norm(model);
     !m.is_empty()
-        && filter.split('/').map(norm).any(|f| !f.is_empty() && (m.starts_with(&f) || f.starts_with(&m)))
+        && filter
+            .split('/')
+            .map(norm)
+            .any(|f| !f.is_empty() && (m.starts_with(&f) || f.starts_with(&m)))
 }
 
 impl SondeMapState {
@@ -624,7 +627,8 @@ mod tests {
         ] {
             assert!(type_matches(filter, model), "{filter} / {model}");
         }
-        for (filter, model) in [("RS41", "M10"), ("M10", "M20"), ("DFM", ""), ("iMet-54", "iMet-4")] {
+        for (filter, model) in [("RS41", "M10"), ("M10", "M20"), ("DFM", ""), ("iMet-54", "iMet-4")]
+        {
             assert!(!type_matches(filter, model), "{filter} / {model}");
         }
     }

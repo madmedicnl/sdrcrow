@@ -38,7 +38,9 @@ const SYNC_BITS: usize = 24;
 const MARKER_NO_VALUE: u32 = 0x4E6E_6B28;
 
 /// The extended Hamming [8,4] words, by nibble.
-const HAM: [u8; 16] = [0x00, 0x87, 0x99, 0x1E, 0xAA, 0x2D, 0x33, 0xB4, 0x4B, 0xCC, 0xD2, 0x55, 0xE1, 0x66, 0x78, 0xFF];
+const HAM: [u8; 16] = [
+    0x00, 0x87, 0x99, 0x1E, 0xAA, 0x2D, 0x33, 0xB4, 0x4B, 0xCC, 0xD2, 0x55, 0xE1, 0x66, 0x78, 0xFF,
+];
 
 fn header_bits() -> u64 {
     HEADER.bytes().fold(0u64, |a, c| (a << 1) | u64::from(c - b'0'))
@@ -159,17 +161,21 @@ fn fix_of(b: &[u8; FRAME_BYTES]) -> Option<SondeFix> {
     }
     let frame_num = (t / 10_000_000 * 3600 + t / 100_000 % 100 * 60 + t / 1000 % 100) as u32;
     let status = u16::from_be_bytes([b[0x2A], b[0x2B]]);
-    let (lat, lon, alt) = (degrees(be_i32(b, 0x08)), degrees(be_i32(b, 0x0C)), f64::from(be_i32(b, 0x10)) / 10.0);
-    let place_ok = (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) && (-400.0..60_000.0).contains(&alt);
-    let pos = (place_ok && status & 0x30 == 0x30 && !(lat == 0.0 && lon == 0.0)).then_some(GpsPos {
-        lat,
-        lon,
-        alt_m: alt,
-        speed_ms: 0.0,
-        course_deg: 0.0,
-        climb_ms: 0.0,
-        num_sv: 0,
-    });
+    let (lat, lon, alt) =
+        (degrees(be_i32(b, 0x08)), degrees(be_i32(b, 0x0C)), f64::from(be_i32(b, 0x10)) / 10.0);
+    let place_ok = (-90.0..=90.0).contains(&lat)
+        && (-180.0..=180.0).contains(&lon)
+        && (-400.0..60_000.0).contains(&alt);
+    let pos =
+        (place_ok && status & 0x30 == 0x30 && !(lat == 0.0 && lon == 0.0)).then_some(GpsPos {
+            lat,
+            lon,
+            alt_m: alt,
+            speed_ms: 0.0,
+            course_deg: 0.0,
+            climb_ms: 0.0,
+            num_sv: 0,
+        });
     let raw_t = u32::from_be_bytes([b[0x1C], b[0x1D], b[0x1E], b[0x1F]]);
     let temp = f32::from_bits(raw_t);
     let temp_c = (raw_t != MARKER_NO_VALUE && temp > -120.0 && temp < 80.0).then_some(temp);
@@ -254,7 +260,9 @@ mod tests {
     const REAL: &str = "034835fe0e0e05c0fe7a431e01ae4fda00003b4a00000000000000004184c41742c80000c23cb2145c08003eb40073f06800093f000008355c0002cf1300084d120000001600000019000000a40000009b00f806c3a0000000000042060a010000ff738cc2ee075b400016f9";
 
     fn unhex(s: &str) -> [u8; FRAME_BYTES] {
-        let v: Vec<u8> = (0..s.len() / 2).map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap()).collect();
+        let v: Vec<u8> = (0..s.len() / 2)
+            .map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap())
+            .collect();
         v.try_into().unwrap()
     }
 
@@ -273,7 +281,12 @@ mod tests {
         assert_eq!(f.frame_num, 23 * 3600 + 58 * 60);
         let p = f.pos.expect("a place");
         // 25 degrees 54.1858 minutes south, 28 degrees 20.0922 minutes east.
-        assert!((p.lat + 25.903097).abs() < 1e-5 && (p.lon - 28.334870).abs() < 1e-5, "{} {}", p.lat, p.lon);
+        assert!(
+            (p.lat + 25.903097).abs() < 1e-5 && (p.lon - 28.334870).abs() < 1e-5,
+            "{} {}",
+            p.lat,
+            p.lon
+        );
         assert!((p.alt_m - 1517.8).abs() < 1e-6);
         assert!((f.meteo.temp_c.unwrap() - 16.5957).abs() < 1e-3);
     }

@@ -666,10 +666,8 @@ fn get_info(
             req.call().ok()?
         }
         Some(body) => {
-            let mut req = agent
-                .post(url)
-                .header("content-type", "application/json")
-                .header("x-sdrcrow", "1");
+            let mut req =
+                agent.post(url).header("content-type", "application/json").header("x-sdrcrow", "1");
             if let Some(c) = cookie {
                 req = req.header("Cookie", c);
             }

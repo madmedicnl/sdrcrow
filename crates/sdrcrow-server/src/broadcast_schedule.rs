@@ -65,11 +65,8 @@ pub(crate) async fn post_import_route(
         return json(StatusCode::BAD_REQUEST, String::new());
     }
 
-    let tmp = std::env::temp_dir().join(format!(
-        "sdrcrow-import-{}-{}",
-        std::process::id(),
-        body.len()
-    ));
+    let tmp =
+        std::env::temp_dir().join(format!("sdrcrow-import-{}-{}", std::process::id(), body.len()));
     if let Err(_) = fs::write(&tmp, &body) {
         return json(StatusCode::INTERNAL_SERVER_ERROR, String::new());
     }
@@ -90,10 +87,7 @@ pub(crate) async fn post_import_route(
             "stations": n,
         }),
         Err(e) => {
-            return json(
-                StatusCode::BAD_REQUEST,
-                serde_json::json!({ "error": e }).to_string(),
-            );
+            return json(StatusCode::BAD_REQUEST, serde_json::json!({ "error": e }).to_string());
         }
     };
     json(StatusCode::OK, result.to_string())

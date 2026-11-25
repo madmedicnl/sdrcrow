@@ -984,7 +984,9 @@ mod tests {
             self.usable
         }
         fn current_gains(&self) -> Vec<(String, f64)> {
-            self.kiwi_zoom.map(|z| vec![(KiwiConfig::WF_ZOOM_ELEMENT.to_string(), z)]).unwrap_or_default()
+            self.kiwi_zoom
+                .map(|z| vec![(KiwiConfig::WF_ZOOM_ELEMENT.to_string(), z)])
+                .unwrap_or_default()
         }
     }
 

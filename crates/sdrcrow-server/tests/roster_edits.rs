@@ -253,11 +253,7 @@ async fn a_client_adds_renames_switches_and_closes_the_stations_radios() {
     // The name is recorded where it lives — on the station, in its roster file
     // — rather than only on the screen of whoever typed it.
     assert_eq!(
-        sdrcrow_config::load_radios()
-            .radios
-            .iter()
-            .find(|r| r.id == added)
-            .map(|r| r.name.clone()),
+        sdrcrow_config::load_radios().radios.iter().find(|r| r.id == added).map(|r| r.name.clone()),
         Some("The Pluto".to_string())
     );
 

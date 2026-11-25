@@ -131,17 +131,16 @@ fn accept_loop(listener: TcpListener, shared: Arc<Shared>, req_tx: Sender<Server
                 }
                 let shared = Arc::clone(&shared);
                 let req_tx = req_tx.clone();
-                if let Ok(h) = std::thread::Builder::new()
-                    .name("sdrcrow-rigctld-cli".into())
-                    .spawn(move || {
+                if let Ok(h) = std::thread::Builder::new().name("sdrcrow-rigctld-cli".into()).spawn(
+                    move || {
                         shared.clients.fetch_add(1, Ordering::Relaxed);
                         let _ = req_tx
                             .send(ServerRequest::Clients(shared.clients.load(Ordering::Relaxed)));
                         client(stream, &shared, &req_tx);
                         let left = shared.clients.fetch_sub(1, Ordering::Relaxed) - 1;
                         let _ = req_tx.send(ServerRequest::Clients(left));
-                    })
-                {
+                    },
+                ) {
                     clients.push(h);
                 }
             }

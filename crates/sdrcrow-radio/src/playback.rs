@@ -541,11 +541,7 @@ mod tests {
         assert_eq!(reader.rate(), 48_000);
         let got = reader.read_all_mono();
         let want = (rate * seconds) as usize;
-        assert!(
-            got.len().abs_diff(want) < 512,
-            "read {} samples, wrote {want}",
-            got.len()
-        );
+        assert!(got.len().abs_diff(want) < 512, "read {} samples, wrote {want}", got.len());
         // And it is the tone, not silence: count zero crossings at the tone's rate.
         let crossings = got.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count();
         let expected = 2.0 * 1024.0 * seconds;

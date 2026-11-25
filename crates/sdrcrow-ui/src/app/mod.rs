@@ -32,7 +32,6 @@ pub(in crate::app) mod aircraft_search;
 pub(in crate::app) mod aircraft_share;
 pub(in crate::app) mod aircraft_stats;
 pub(in crate::app) mod aircraft_watch;
-pub(in crate::app) mod programs_sync;
 pub(in crate::app) mod alerts;
 pub(in crate::app) mod antenna;
 pub(in crate::app) mod auto_mode;
@@ -55,22 +54,19 @@ pub(in crate::app) mod frame;
 pub(in crate::app) mod grid_tracker;
 pub(in crate::app) mod hd;
 pub(in crate::app) mod hfdl;
-pub(in crate::app) mod sonde;
-mod vor;
-mod sonde_card;
-mod wxsat;
-pub(in crate::app) mod meshtastic;
 pub(in crate::app) mod ignore;
 pub(in crate::app) mod ism;
 pub(in crate::app) mod known_calls;
 pub(in crate::app) mod konami;
 pub(in crate::app) mod listen;
 pub(in crate::app) mod logbook;
+pub(in crate::app) mod meshtastic;
 pub(in crate::app) mod morse;
 pub(in crate::app) mod net;
 pub(in crate::app) mod panels;
 pub(crate) mod persist;
 pub(in crate::app) mod playback;
+pub(in crate::app) mod programs_sync;
 pub(in crate::app) mod publicsdr;
 pub(in crate::app) mod qo100;
 pub(in crate::app) mod rds;
@@ -85,6 +81,8 @@ pub(in crate::app) mod session_qsos;
 pub(in crate::app) mod settings;
 pub(in crate::app) mod signal_id;
 pub(in crate::app) mod solar;
+pub(in crate::app) mod sonde;
+mod sonde_card;
 pub(crate) mod spectrum;
 pub(in crate::app) mod speech;
 pub(in crate::app) mod spots;
@@ -96,9 +94,11 @@ mod unbv;
 #[cfg(not(target_arch = "wasm32"))]
 pub(in crate::app) mod update;
 pub(crate) mod util;
+mod vor;
 mod weather;
 pub(in crate::app) mod windows;
 pub(in crate::app) mod winlink;
+mod wxsat;
 
 use crate::i18n::tr;
 use std::sync::{Arc, Mutex};
@@ -275,11 +275,7 @@ impl ImportCandidate {
 /// operator's real files.
 #[cfg(not(target_arch = "wasm32"))]
 fn initial_config_offer(asked: bool) -> Vec<ImportCandidate> {
-    if cfg!(not(test)) && !asked {
-        sdrcrow_config::import_candidates()
-    } else {
-        Vec::new()
-    }
+    if cfg!(not(test)) && !asked { sdrcrow_config::import_candidates() } else { Vec::new() }
 }
 
 /// A browser has no configuration directory to look beside.
@@ -561,8 +557,7 @@ pub struct SdrcrowApp {
     /// The theme and chrome styles last written into the egui context, so the
     /// top-of-frame check in `frame.rs` can re-apply the visuals the moment
     /// the settings dialog changes any of them — no restart.
-    applied_look:
-        (sdrcrow_types::UiTheme, sdrcrow_types::ChromeStyle, sdrcrow_types::ChromeStyle),
+    applied_look: (sdrcrow_types::UiTheme, sdrcrow_types::ChromeStyle, sdrcrow_types::ChromeStyle),
     /// The file theme last put in force, so a change is noticed exactly once.
     applied_theme_file: Option<String>,
     /// The opening picture, shown over the window while the radios come up.
@@ -1514,8 +1509,7 @@ pub struct SdrcrowApp {
     /// first fetch lands, or when there is no cached copy and no network.
     band_conditions: Option<sdrcrow_solar::BandConditions>,
     /// The in-flight fetch, if there is one.
-    band_conditions_fetch:
-        Option<std::sync::mpsc::Receiver<Option<sdrcrow_solar::BandConditions>>>,
+    band_conditions_fetch: Option<std::sync::mpsc::Receiver<Option<sdrcrow_solar::BandConditions>>>,
     /// Frame clock reading after which another fetch is due. The worker decides
     /// whether that turns into a request or a cache read; this only decides
     /// when to ask it.
@@ -1532,8 +1526,7 @@ pub struct SdrcrowApp {
     /// of `band_activity`, from the same fetch pattern.
     psk_activity: Option<sdrcrow_solar::BandActivityTable>,
     /// The in-flight PSK activity fetch, if there is one.
-    psk_activity_fetch:
-        Option<std::sync::mpsc::Receiver<Option<sdrcrow_solar::BandActivityTable>>>,
+    psk_activity_fetch: Option<std::sync::mpsc::Receiver<Option<sdrcrow_solar::BandActivityTable>>>,
     /// Frame clock reading after which another PSK activity fetch is due.
     psk_activity_due: f64,
     /// Whether the Sun is up at the operator's own locator, recomputed a few
@@ -1666,7 +1659,11 @@ pub struct SdrcrowApp {
     broadcast_checked_day: i64,
     /// Browser-only: an in-flight GET of the station's broadcast schedule.
     #[cfg(target_arch = "wasm32")]
-    broadcast_load: Option<std::sync::Arc<std::sync::Mutex<Option<Result<Vec<sdrcrow_types::BroadcastStation>, String>>>>>,
+    broadcast_load: Option<
+        std::sync::Arc<
+            std::sync::Mutex<Option<Result<Vec<sdrcrow_types::BroadcastStation>, String>>>,
+        >,
+    >,
     #[cfg(target_arch = "wasm32")]
     broadcast_load_done: bool,
     /// UI-owned editable copy of the network config (edited in the Settings
@@ -4047,8 +4044,7 @@ mod tests {
             let controller: Box<dyn RadioController> = Box::new(RecordingController::default());
             let ctx = egui::Context::default();
             let app = SdrcrowApp::new_tab(&ctx, None, None, controller, 0, true);
-            let mut radio_edit =
-                Some(sdrcrow_types::RadioConfig { backend, ..Default::default() });
+            let mut radio_edit = Some(sdrcrow_types::RadioConfig { backend, ..Default::default() });
             let mut audio_pick = None;
             let mut routing_pick = None;
             let mut rescan = false;
@@ -4229,7 +4225,10 @@ mod tests {
         // and it is written out at once so a restart puts it back where it was.
         one.ui_settings.band_dock_left = true;
         crate::app::persist::persist_ui_settings(&one.ui_settings);
-        assert!(crate::app::persist::load_ui_settings(None).band_dock_left, "the side is remembered");
+        assert!(
+            crate::app::persist::load_ui_settings(None).band_dock_left,
+            "the side is remembered"
+        );
     }
 
     /// A CW spot is tuned the **operator's own** sidetone pitch below its
@@ -4365,8 +4364,7 @@ mod tests {
             }
         }
         let _guard = crate::multi::frame_test_lock();
-        let dir =
-            std::env::temp_dir().join(format!("sdrcrow-cert-preview-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sdrcrow-cert-preview-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         unsafe { std::env::set_var("SDRCROW_CONFIG_DIR", &dir) };
         let ctx = egui::Context::default();
@@ -4720,8 +4718,7 @@ mod tests {
     fn the_console_band_area_stays_inside_its_window() {
         use crate::multi::frame_test_lock;
         let _guard = frame_test_lock();
-        let dir =
-            std::env::temp_dir().join(format!("sdrcrow-console-band-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sdrcrow-console-band-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         unsafe { std::env::set_var("SDRCROW_CONFIG_DIR", &dir) };
@@ -5127,8 +5124,7 @@ mod tests {
         // settings itself, so this is the saved tab doing the work.
         let rebound: Box<dyn RadioController> = Box::new(RecordingController::default());
         let mut again = SdrcrowApp::new_tab(&ctx, None, None, rebound, 0, true);
-        again.radio_cfg =
-            Some(sdrcrow_types::RadioConfig { hide_tx: false, ..Default::default() });
+        again.radio_cfg = Some(sdrcrow_types::RadioConfig { hide_tx: false, ..Default::default() });
         assert!(again.swl_mode(), "a station left on the LISTEN tab must come back listening");
         again.band_menu_tab = top_bar::BandMenuTab::Operate;
         assert!(!again.swl_mode(), "and OPERATE must bring the transmit controls back");
@@ -5759,8 +5755,11 @@ mod tests {
         let controller: Box<dyn RadioController> = Box::new(RecordingController::default());
         let mut app = SdrcrowApp::new_tab(&ctx, None, None, controller, 0, true);
         app.show_aircraft = true;
-        app.ui_settings.aircraft_window =
-            Some(DetachedWindow { size: [ww, wh], pos: Some([8.0, 8.0]), level: Default::default() });
+        app.ui_settings.aircraft_window = Some(DetachedWindow {
+            size: [ww, wh],
+            pos: Some([8.0, 8.0]),
+            level: Default::default(),
+        });
         app.state.rx[0].mode = Mode::Adsb;
         app.aircraft_view = match view.as_str() {
             "vdl2" => Mode::Vdl2,
@@ -5829,8 +5828,7 @@ mod tests {
     fn the_extras_window_returns_where_it_was_left() {
         use crate::multi::frame_test_lock;
         let _guard = frame_test_lock();
-        let dir =
-            std::env::temp_dir().join(format!("sdrcrow-extras-place-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sdrcrow-extras-place-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         unsafe { std::env::set_var("SDRCROW_CONFIG_DIR", &dir) };
@@ -5862,8 +5860,11 @@ mod tests {
         let (r, bar) = open_rect(None);
         assert!(r.top() >= bar && r.top() < bar + 12.0, "under the top bar: {r:?} vs {bar}");
         assert!(r.right() > w - 12.0, "at the right of the frame: {r:?}");
-        let saved =
-            sdrcrow_types::DetachedWindow { size: [900.0, 230.0], pos: Some([200.0, 300.0]), level: Default::default() };
+        let saved = sdrcrow_types::DetachedWindow {
+            size: [900.0, 230.0],
+            pos: Some([200.0, 300.0]),
+            level: Default::default(),
+        };
         let (r, _) = open_rect(Some(saved));
         assert!((r.min.x - 200.0).abs() < 2.0 && (r.min.y - 300.0).abs() < 2.0, "place: {r:?}");
         assert!((r.width() - 900.0).abs() < 2.0, "size: {r:?}");
@@ -6027,8 +6028,11 @@ mod tests {
         };
         let (r, bar) = open_rect(None);
         assert!(r.top() >= bar && r.top() < bar + 12.0, "under the top bar: {r:?} vs {bar}");
-        let saved =
-            sdrcrow_types::DetachedWindow { size: [900.0, 500.0], pos: Some([150.0, 250.0]), level: Default::default() };
+        let saved = sdrcrow_types::DetachedWindow {
+            size: [900.0, 500.0],
+            pos: Some([150.0, 250.0]),
+            level: Default::default(),
+        };
         let (r, _) = open_rect(Some(saved));
         assert!((r.min.x - 150.0).abs() < 2.0 && (r.min.y - 250.0).abs() < 2.0, "place: {r:?}");
         assert!((r.width() - 900.0).abs() < 2.0, "size: {r:?}");
@@ -7892,7 +7896,12 @@ mod tests {
         assert!(app.tx_band_msg.is_none(), "80 m is enabled: no banner");
         // Four refused bands in turn: the banner shows for three of them.
         let mut shown = 0;
-        for (hz, ok) in [(14_074_000.0, 7_074_000.0), (21_074_000.0, 7_074_000.0), (28_074_000.0, 7_074_000.0), (18_100_000.0, 7_074_000.0)] {
+        for (hz, ok) in [
+            (14_074_000.0, 7_074_000.0),
+            (21_074_000.0, 7_074_000.0),
+            (28_074_000.0, 7_074_000.0),
+            (18_100_000.0, 7_074_000.0),
+        ] {
             tune(&mut app, hz);
             assert_eq!(app.state.vfo_a_hz, hz, "the dial is never moved");
             if app.tx_band_msg.is_some() {

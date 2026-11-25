@@ -137,7 +137,8 @@ pub(in crate::app) fn worked_before_line(
     band: &str,
     worked_ago: Option<i64>,
 ) -> (String, egui::Color32) {
-    let band_label = if band.is_empty() { tr!("widgets-band").to_string() } else { band.to_string() };
+    let band_label =
+        if band.is_empty() { tr!("widgets-band").to_string() } else { band.to_string() };
     // "Worked before" says which band and, now, when: the age is the difference
     // between a regular and somebody not heard in years.
     // Two messages rather than one plural with a zero case: Fluent's variants

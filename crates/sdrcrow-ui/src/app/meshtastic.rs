@@ -18,8 +18,7 @@ use sdrcrow_meshtastic::protocol::{
     PRESETS, Preset, REGIONS, Region, lookup_preset, lookup_region, port_name,
 };
 use sdrcrow_types::{
-    Command, MESH_BAND_HZ, MeshTxRefusal, MeshtasticSettings, MeshtasticStatus, Mode, RxBlock,
-    RxId,
+    Command, MESH_BAND_HZ, MeshTxRefusal, MeshtasticSettings, MeshtasticStatus, Mode, RxBlock, RxId,
 };
 
 const WINDOW_SIZE: [f32; 2] = [780.0, 600.0];
@@ -138,7 +137,10 @@ pub(in crate::app) fn estimated_airtime_s(cfg: &MeshtasticSettings, text: &str) 
         &sdrcrow_meshtastic::protocol::DEFAULT_PSK,
     )
     .map_or(0.0, |f| {
-        sdrcrow_meshtastic::tx::airtime_s(f.len(), &sdrcrow_meshtastic::tx::tx_params(preset, region))
+        sdrcrow_meshtastic::tx::airtime_s(
+            f.len(),
+            &sdrcrow_meshtastic::tx::tx_params(preset, region),
+        )
     })
 }
 
@@ -154,11 +156,9 @@ fn tx_band_name(b: sdrcrow_types::Band) -> String {
 pub(in crate::app) fn tx_refusal_text(why: MeshTxRefusal, hz: f64) -> String {
     use sdrcrow_types::TxBlock;
     match why {
-        MeshTxRefusal::Band(TxBlock::BandOff(b)) => tr!(
-            "meshtastic-tx-band-off",
-            freq = format!("{:.3}", hz / 1e6),
-            band = tx_band_name(b)
-        ),
+        MeshTxRefusal::Band(TxBlock::BandOff(b)) => {
+            tr!("meshtastic-tx-band-off", freq = format!("{:.3}", hz / 1e6), band = tx_band_name(b))
+        }
         MeshTxRefusal::Band(TxBlock::CbOff) => tr!("tx-off-cb"),
         MeshTxRefusal::Band(TxBlock::Unconfirmed) => tr!("meshtastic-tx-unconfirmed"),
         MeshTxRefusal::DutyCycle(s) => tr!("meshtastic-tx-duty", s = s),
@@ -588,80 +588,85 @@ impl super::SdrcrowApp {
             .auto_shrink([false, false])
             .max_height(half)
             .show(ui, |ui| {
-            egui::Grid::new("meshtastic-node-grid").striped(true).num_columns(7).show(ui, |ui| {
-                for h in [
-                    tr!("meshtastic-col-id"),
-                    tr!("meshtastic-col-name"),
-                    tr!("meshtastic-col-heard"),
-                    tr!("meshtastic-col-snr"),
-                    tr!("meshtastic-col-hops"),
-                    tr!("meshtastic-col-position"),
-                    tr!("meshtastic-col-battery"),
-                ] {
-                    ui.label(RichText::new(h).size(11.0).color(crate::theme::gray(160)));
-                }
-                ui.end_row();
-                for n in &st.nodes {
-                    ui.label(node_label(n.id));
-                    let name = match (n.short_name.is_empty(), n.long_name.is_empty()) {
-                        (true, true) => String::new(),
-                        (false, true) => n.short_name.clone(),
-                        (true, false) => n.long_name.clone(),
-                        (false, false) => format!("{} · {}", n.short_name, n.long_name),
-                    };
-                    ui.label(name);
-                    ui.label(clock(n.last_heard));
-                    ui.label(format!("{:.1} dB", n.snr_db));
-                    ui.label(n.hops.map_or_else(String::new, |h| h.to_string()));
-                    ui.label(match (n.lat_deg, n.lon_deg) {
-                        (Some(la), Some(lo)) => format!("{la:.4}, {lo:.4}"),
-                        _ => String::new(),
-                    });
-                    ui.label(match (n.battery_pct, n.voltage) {
-                        (Some(b), _) => format!("{b} %"),
-                        (None, Some(v)) => format!("{v:.2} V"),
-                        _ => String::new(),
-                    });
-                    ui.end_row();
-                }
+                egui::Grid::new("meshtastic-node-grid").striped(true).num_columns(7).show(
+                    ui,
+                    |ui| {
+                        for h in [
+                            tr!("meshtastic-col-id"),
+                            tr!("meshtastic-col-name"),
+                            tr!("meshtastic-col-heard"),
+                            tr!("meshtastic-col-snr"),
+                            tr!("meshtastic-col-hops"),
+                            tr!("meshtastic-col-position"),
+                            tr!("meshtastic-col-battery"),
+                        ] {
+                            ui.label(RichText::new(h).size(11.0).color(crate::theme::gray(160)));
+                        }
+                        ui.end_row();
+                        for n in &st.nodes {
+                            ui.label(node_label(n.id));
+                            let name = match (n.short_name.is_empty(), n.long_name.is_empty()) {
+                                (true, true) => String::new(),
+                                (false, true) => n.short_name.clone(),
+                                (true, false) => n.long_name.clone(),
+                                (false, false) => format!("{} · {}", n.short_name, n.long_name),
+                            };
+                            ui.label(name);
+                            ui.label(clock(n.last_heard));
+                            ui.label(format!("{:.1} dB", n.snr_db));
+                            ui.label(n.hops.map_or_else(String::new, |h| h.to_string()));
+                            ui.label(match (n.lat_deg, n.lon_deg) {
+                                (Some(la), Some(lo)) => format!("{la:.4}, {lo:.4}"),
+                                _ => String::new(),
+                            });
+                            ui.label(match (n.battery_pct, n.voltage) {
+                                (Some(b), _) => format!("{b} %"),
+                                (None, Some(v)) => format!("{v:.2} V"),
+                                _ => String::new(),
+                            });
+                            ui.end_row();
+                        }
+                    },
+                );
             });
-        });
         ui.add_space(6.0);
         ui.label(RichText::new(tr!("meshtastic-log", n = st.log.len())).strong());
-        egui::ScrollArea::vertical()
-            .id_salt("meshtastic-log")
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-            for e in &st.log {
-                let what = match (&e.text, e.encrypted) {
-                    (Some(t), _) => t.clone(),
-                    (None, true) => tr!("meshtastic-encrypted"),
-                    (None, false) => port_name(e.port).to_string(),
-                };
-                let mqtt = if e.via_mqtt {
-                    format!(" · {}", tr!("meshtastic-via-mqtt"))
-                } else {
-                    String::new()
-                };
-                // Wrapped, not one long line: a message is free text of up to
-                // a couple of hundred characters, and a label that never wraps
-                // asks for a window that is two screens wide.
-                ui.add(egui::Label::new(format!(
-                    "{}  {} → {}  {:.1} dB  {}{}",
-                    clock(e.time),
-                    node_label(e.from),
-                    if e.to == sdrcrow_meshtastic::protocol::BROADCAST_NODE {
-                        "*".to_string()
+        egui::ScrollArea::vertical().id_salt("meshtastic-log").auto_shrink([false, false]).show(
+            ui,
+            |ui| {
+                for e in &st.log {
+                    let what = match (&e.text, e.encrypted) {
+                        (Some(t), _) => t.clone(),
+                        (None, true) => tr!("meshtastic-encrypted"),
+                        (None, false) => port_name(e.port).to_string(),
+                    };
+                    let mqtt = if e.via_mqtt {
+                        format!(" · {}", tr!("meshtastic-via-mqtt"))
                     } else {
-                        node_label(e.to)
-                    },
-                    e.snr_db,
-                    what,
-                    mqtt
-                ))
-                .wrap());
-            }
-        });
+                        String::new()
+                    };
+                    // Wrapped, not one long line: a message is free text of up to
+                    // a couple of hundred characters, and a label that never wraps
+                    // asks for a window that is two screens wide.
+                    ui.add(
+                        egui::Label::new(format!(
+                            "{}  {} → {}  {:.1} dB  {}{}",
+                            clock(e.time),
+                            node_label(e.from),
+                            if e.to == sdrcrow_meshtastic::protocol::BROADCAST_NODE {
+                                "*".to_string()
+                            } else {
+                                node_label(e.to)
+                            },
+                            e.snr_db,
+                            what,
+                            mqtt
+                        ))
+                        .wrap(),
+                    );
+                }
+            },
+        );
     }
 }
 
@@ -715,8 +720,7 @@ mod tests {
             }
         }
         let controller: Box<dyn sdrcrow_types::RadioController> = Box::new(NoRadio);
-        let mut app =
-            crate::SdrcrowApp::new_tab(&ctx, None, None, controller, 0, true);
+        let mut app = crate::SdrcrowApp::new_tab(&ctx, None, None, controller, 0, true);
         app.show_meshtastic = true;
         app.ui_settings.meshtastic_floating = true;
         let mut st = MeshtasticStatus::default();

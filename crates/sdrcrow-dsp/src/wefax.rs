@@ -72,7 +72,7 @@ use std::sync::Arc;
 use num_complex::Complex32;
 use realfft::{RealFftPlanner, RealToComplex};
 
-use crate::fir::{bandpass_taps, ComplexFir};
+use crate::fir::{ComplexFir, bandpass_taps};
 
 /// Subcarrier centre, Hz. Black is 400 Hz below it and white 400 Hz above.
 pub const CENTRE_HZ: f64 = 1900.0;
@@ -1456,7 +1456,10 @@ impl WefaxRx {
 
     /// Samples in one scan line, including the slant trim.
     fn samples_per_line(&self) -> f64 {
-        self.rate * self.lpm.line_secs() * (1.0 + self.slant_ppm * 1e-6) * (1.0 + self.clock_ppm * 1e-6)
+        self.rate
+            * self.lpm.line_secs()
+            * (1.0 + self.slant_ppm * 1e-6)
+            * (1.0 + self.clock_ppm * 1e-6)
     }
 
     fn begin(&mut self, ioc: Ioc, auto: bool, out: &mut Vec<WefaxEvent>) {
@@ -1801,7 +1804,13 @@ impl WefaxRx {
                 }
                 match (l, r, up) {
                     (Some(l), Some(r), Some(u)) => l.max(r.min(u)).min(r.max(l.min(u))),
-                    (Some(l), Some(r), None) => if dl <= dr { l } else { r },
+                    (Some(l), Some(r), None) => {
+                        if dl <= dr {
+                            l
+                        } else {
+                            r
+                        }
+                    }
                     (Some(a), None, Some(u)) | (None, Some(a), Some(u)) => {
                         // One side only: it counts when the line above agrees
                         // with it, and the line above when it does not.
@@ -2218,8 +2227,8 @@ impl WefaxRx {
         // (bench, 2026-11-03, GYA 4608 kHz). A white carrier has no ink in it
         // at all, which is exactly the difference.
         let ink = line.iter().filter(|l| **l < INK_LEVEL).count();
-        let blank = ink < INK_SAMPLES
-            && (mean >= BLANK_MEAN || (std <= FLAT_STD && mean >= FLAT_MEAN));
+        let blank =
+            ink < INK_SAMPLES && (mean >= BLANK_MEAN || (std <= FLAT_STD && mean >= FLAT_MEAN));
         if blank {
             self.blank_gap = 0;
             self.blank_run += 1;
@@ -2344,7 +2353,9 @@ impl WefaxRx {
             Phase::Phasing => {
                 self.phase_samples += line.len() as u64;
                 self.probe_slant(&line);
-                if let Some((mean, pulse)) = self.phasing_stack.push(&line, self.lock_lines as usize) {
+                if let Some((mean, pulse)) =
+                    self.phasing_stack.push(&line, self.lock_lines as usize)
+                {
                     // The pulse sits at the *end* of a phasing line, so the
                     // picture starts just after it.
                     self.calibrate(&line, &line_hz);
@@ -2401,7 +2412,8 @@ impl WefaxRx {
                 // the ones drawn: it is time since the lock that is asked.
                 let lines_since_lock =
                     u32::from(self.line_no) + self.lead_skipped.saturating_sub(self.lead_keep);
-                let since_lock_s = f64::from(lines_since_lock) * self.samples_per_line() / self.rate;
+                let since_lock_s =
+                    f64::from(lines_since_lock) * self.samples_per_line() / self.rate;
                 // The run is maintained whether or not the guard has expired —
                 // `note_phasing_line` is what counts the lines, so skipping the
                 // call would leave the count at zero when the guard lifts.
@@ -2429,9 +2441,11 @@ impl WefaxRx {
                     // The first line after a lock carries the samples between
                     // the cut and the picture's start in front of it: judge the
                     // line proper, the last `spl` samples.
-                    let proper = &line[line.len().saturating_sub(self.samples_per_line().round() as usize)..];
+                    let proper = &line
+                        [line.len().saturating_sub(self.samples_per_line().round() as usize)..];
                     let mean = proper.iter().sum::<f32>() / proper.len().max(1) as f32;
-                    if self.lead_skipped < room && mean <= 0.4 && pulse.stands_out_by(proper, 0.12) {
+                    if self.lead_skipped < room && mean <= 0.4 && pulse.stands_out_by(proper, 0.12)
+                    {
                         self.lead_skipped += 1;
                         if self.lead_skipped > self.lead_keep {
                             return;
@@ -3005,11 +3019,7 @@ mod tests {
         let levels: Vec<f32> = (0..n)
             .map(|i| {
                 let t = i as f64 / RATE;
-                if (t * alt_hz).fract() < 0.5 {
-                    1.0
-                } else {
-                    0.0
-                }
+                if (t * alt_hz).fract() < 0.5 { 1.0 } else { 0.0 }
             })
             .collect();
         modulate(&levels)
@@ -3195,10 +3205,11 @@ mod tests {
             .iter()
             .filter_map(|e| match e {
                 WefaxEvent::Line { gray, .. } => {
-                    let (sum, wsum) = gray.iter().enumerate().fold((0.0, 0.0), |(s, w), (x, &g)| {
-                        let g = g as f64;
-                        (s + g * x as f64, w + g)
-                    });
+                    let (sum, wsum) =
+                        gray.iter().enumerate().fold((0.0, 0.0), |(s, w), (x, &g)| {
+                            let g = g as f64;
+                            (s + g * x as f64, w + g)
+                        });
                     (wsum > 0.0).then(|| sum / wsum)
                 }
                 _ => None,
@@ -3315,7 +3326,8 @@ mod tests {
             // from: the walk carries it across the boundary half way through.
             let per = n * (1.0 + slant * 1e-6);
             let skip = (per + slant.signum() * 20.0).round() as usize;
-            let audio: Vec<f32> = phasing_slanted(Lpm::L120, 21, slant).into_iter().skip(skip).collect();
+            let audio: Vec<f32> =
+                phasing_slanted(Lpm::L120, 21, slant).into_iter().skip(skip).collect();
             let _ = drain(&mut rx, &audio);
             assert!(
                 (rx.slant_ppm() as f64 - slant).abs() < 120.0,
@@ -3432,7 +3444,10 @@ mod tests {
         let (inline, _) = run(false);
         let (threaded, pos) = run(true);
         assert!(inline.abs() > 20.0, "the fixture has nothing to correct ({inline:.1} ppm)");
-        assert!((inline - threaded).abs() < 3.0, "in line {inline:.1} ppm, on a thread {threaded:.1}");
+        assert!(
+            (inline - threaded).abs() < 3.0,
+            "in line {inline:.1} ppm, on a thread {threaded:.1}"
+        );
         let tail = &pos[pos.len() - 100..];
         let walk = tail.last().unwrap() - tail.first().unwrap();
         assert!(walk.abs() < 3.0, "the bar still walks {walk:.1} px over 100 lines");
@@ -3632,10 +3647,8 @@ mod tests {
         let ev = drain(&mut rx, &audio);
 
         let starts = ev.iter().filter(|e| matches!(e, WefaxEvent::Start { .. })).count();
-        let complete = ev
-            .iter()
-            .filter(|e| matches!(e, WefaxEvent::Complete { by_tone: false, .. }))
-            .count();
+        let complete =
+            ev.iter().filter(|e| matches!(e, WefaxEvent::Complete { by_tone: false, .. })).count();
         assert!(
             complete >= 1,
             "the noisy phasing never ended the page: {starts} start(s), no complete"
@@ -3965,11 +3978,7 @@ mod tests {
         let levels: Vec<f32> = (0..n)
             .map(|i| {
                 let t = i as f64 / RATE;
-                if fade && t % 10.0 > 8.5 {
-                    0.0
-                } else {
-                    1.0
-                }
+                if fade && t % 10.0 > 8.5 { 0.0 } else { 1.0 }
             })
             .collect();
         modulate(&levels)
@@ -4060,9 +4069,7 @@ mod tests {
     fn white_carrier_with_a_rule(secs: f64, samples_per_line: f64) -> Vec<f32> {
         let n = (RATE * secs) as usize;
         let step = samples_per_line.round().max(1.0) as usize;
-        let levels: Vec<f32> = (0..n)
-            .map(|i| if i % step < 30 { 0.0 } else { 1.0 })
-            .collect();
+        let levels: Vec<f32> = (0..n).map(|i| if i % step < 30 { 0.0 } else { 1.0 }).collect();
         modulate(&levels)
     }
 
@@ -4075,11 +4082,7 @@ mod tests {
         assert!(rx.receiving(), "the page should be under way: {ev:?}");
         let spl = rx.samples_per_line();
         ev.extend(drain(&mut rx, &white_carrier_with_a_rule(150.0, spl)));
-        assert_eq!(
-            completes(&ev),
-            0,
-            "a ruled footer is ink, not a white carrier: {ev:?}"
-        );
+        assert_eq!(completes(&ev), 0, "a ruled footer is ink, not a white carrier: {ev:?}");
         assert!(rx.receiving(), "the page is still open");
 
         // ...and the carrier that really follows it still closes it.
@@ -5345,10 +5348,16 @@ mod carrier_tests {
         );
         // The same walk, sign flipped every window: the chart's texture.
         let mut rx = WefaxRx::new(RATE);
-        for row in rows(&|y| 0.4 * (y % 56) as f64 * if (y / 56) % 2 == 0 { 1.0 } else { -1.0 }, 400) {
+        for row in
+            rows(&|y| 0.4 * (y % 56) as f64 * if (y / 56) % 2 == 0 { 1.0 } else { -1.0 }, 400)
+        {
             rx.image_slant(&row);
         }
-        assert!(rx.slant_ppm().abs() < 1.0, "a walk that changes sign was followed: {}", rx.slant_ppm());
+        assert!(
+            rx.slant_ppm().abs() < 1.0,
+            "a walk that changes sign was followed: {}",
+            rx.slant_ppm()
+        );
         // The operator's revert keeps it off.
         let mut rx = WefaxRx::new(RATE);
         rx.revert_slant();
@@ -5366,9 +5375,8 @@ mod carrier_tests {
         rx.pic_mag = 1.0;
         let width = rx.ioc.width() as usize;
         let weight = rx.samples_per_line() as f32 / width as f32;
-        let step = |hz: f64, m: f32| {
-            Complex32::from_polar(m, ((hz - CENTRE_HZ) * TAU / RATE) as f32)
-        };
+        let step =
+            |hz: f64, m: f32| Complex32::from_polar(m, ((hz - CENTRE_HZ) * TAU / RATE) as f32);
         let mut sums = vec![(step(WHITE_HZ, weight), weight); width];
         sums[30] = (step(BLACK_HZ, weight), weight);
         for s in &mut sums[31..46] {
@@ -5531,39 +5539,38 @@ mod carrier_tests {
         );
     }
 
-/// A thick black bar whose bright patch is narrow but wider than a real
-/// phasing pulse must not be read as phasing, even though it carries only
-/// one bright region (so `bright_outside` does not catch it). The pulse
-/// width cap is what closes this (#444).
-#[test]
-fn a_thick_black_bar_with_a_narrow_border_is_not_phasing() {
-    let n = 6000;
-    let pulse = n / 20; // 5 %, the standard phasing pulse width
-    // A real phasing line still passes.
-    let mut phasing = vec![0.0f32; n];
-    for v in phasing.iter_mut().skip(n - pulse) {
-        *v = 1.0;
-    }
-    assert!(
-        phasing_skew_strict(&phasing).is_some(),
-        "a real phasing line must still pass the strict test"
-    );
+    /// A thick black bar whose bright patch is narrow but wider than a real
+    /// phasing pulse must not be read as phasing, even though it carries only
+    /// one bright region (so `bright_outside` does not catch it). The pulse
+    /// width cap is what closes this (#444).
+    #[test]
+    fn a_thick_black_bar_with_a_narrow_border_is_not_phasing() {
+        let n = 6000;
+        let pulse = n / 20; // 5 %, the standard phasing pulse width
+        // A real phasing line still passes.
+        let mut phasing = vec![0.0f32; n];
+        for v in phasing.iter_mut().skip(n - pulse) {
+            *v = 1.0;
+        }
+        assert!(
+            phasing_skew_strict(&phasing).is_some(),
+            "a real phasing line must still pass the strict test"
+        );
 
-    // A thick black bar with a single bright border ~15 % wide: one bright
-    // region, so bright_outside is zero, but the patch is three times the
-    // standard pulse width.
-    let border = pulse * 3;
-    let mut bar = vec![0.0f32; n];
-    for v in bar.iter_mut().skip(n - border) {
-        *v = 1.0;
+        // A thick black bar with a single bright border ~15 % wide: one bright
+        // region, so bright_outside is zero, but the patch is three times the
+        // standard pulse width.
+        let border = pulse * 3;
+        let mut bar = vec![0.0f32; n];
+        for v in bar.iter_mut().skip(n - border) {
+            *v = 1.0;
+        }
+        assert_eq!(
+            phasing_skew_strict(&bar),
+            None,
+            "a thick black bar with a narrow border must not be read as phasing"
+        );
     }
-    assert_eq!(
-        phasing_skew_strict(&bar),
-        None,
-        "a thick black bar with a narrow border must not be read as phasing"
-    );
-}
-
 
     /// A page of vertical rules, a frame and some text-like blocks, cut on a
     /// clock `lean_ppm` out: every row's content has walked `lean_ppm * width`

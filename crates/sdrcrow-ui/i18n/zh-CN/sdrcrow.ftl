@@ -9893,6 +9893,8 @@ settings-ui-level-normal = 正常
 
 settings-ui-level-top = 置于前方
 
-settings-ui-level-fixed = 在 Wayland 上由合成器决定层叠顺序
+settings-ui-level-fixed = 在 Wayland 上由合成器决定层叠顺序；平铺式合成器没有可选的层级。
 
 settings-ui-main-window = 主窗口
+
+settings-ui-level-undock-first = 取消停靠此模块即可使用

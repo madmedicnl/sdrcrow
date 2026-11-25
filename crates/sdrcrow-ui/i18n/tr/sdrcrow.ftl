@@ -9956,6 +9956,8 @@ settings-ui-level-normal = Normal
 
 settings-ui-level-top = Önde
 
-settings-ui-level-fixed = Wayland'de pencere sırasını compositor belirler
+settings-ui-level-fixed = Wayland'de pencere sırasını compositor belirler; döşemeli bir compositor'un seçebileceği katman yoktur.
 
 settings-ui-main-window = Ana pencere
+
+settings-ui-level-undock-first = Kullanmak için bu modülü ayırın

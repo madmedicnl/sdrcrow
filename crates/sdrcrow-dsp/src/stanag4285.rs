@@ -3270,7 +3270,8 @@ mod tests {
         eprintln!("pair order swapped: best {} {} of 32 at {}", b2.0, b2.2, b2.1);
         if b2.2 > a.2 {
             let text: String = swapped.iter().map(|b| if *b == 1 { '1' } else { '0' }).collect();
-            std::fs::write(std::env::temp_dir().join("s4285_bits_swapped.txt"), &text).expect("write");
+            std::fs::write(std::env::temp_dir().join("s4285_bits_swapped.txt"), &text)
+                .expect("write");
         }
         let text: String = bits.iter().map(|b| if *b == 1 { '1' } else { '0' }).collect();
         std::fs::write(std::env::temp_dir().join("s4285_bits.txt"), &text).expect("write");
@@ -3384,10 +3385,12 @@ mod tests {
     #[test]
     #[ignore]
     fn the_reference_soft_decisions_through_our_chain() {
-        let soft_path = std::env::var("SDRCROW_S4285_REF_SOFT")
-            .unwrap_or_else(|_| std::env::temp_dir().join("ref_soft.bin").to_string_lossy().into_owned());
-        let bits_path = std::env::var("SDRCROW_S4285_REF_BITS")
-            .unwrap_or_else(|_| std::env::temp_dir().join("ref_bits_clean.txt").to_string_lossy().into_owned());
+        let soft_path = std::env::var("SDRCROW_S4285_REF_SOFT").unwrap_or_else(|_| {
+            std::env::temp_dir().join("ref_soft.bin").to_string_lossy().into_owned()
+        });
+        let bits_path = std::env::var("SDRCROW_S4285_REF_BITS").unwrap_or_else(|_| {
+            std::env::temp_dir().join("ref_bits_clean.txt").to_string_lossy().into_owned()
+        });
         let raw = std::fs::read(&soft_path).expect("ref soft");
         let theirs = std::fs::read_to_string(&bits_path).expect("ref bits");
         let theirs: Vec<u8> =
@@ -3595,10 +3598,12 @@ mod tests {
     #[test]
     #[ignore]
     fn which_interleaver_wiring_matches_the_reference() {
-        let soft_path = std::env::var("SDRCROW_S4285_REF_SOFT")
-            .unwrap_or_else(|_| std::env::temp_dir().join("ref_soft.bin").to_string_lossy().into_owned());
-        let bits_path = std::env::var("SDRCROW_S4285_REF_BITS")
-            .unwrap_or_else(|_| std::env::temp_dir().join("ref_bits_clean.txt").to_string_lossy().into_owned());
+        let soft_path = std::env::var("SDRCROW_S4285_REF_SOFT").unwrap_or_else(|_| {
+            std::env::temp_dir().join("ref_soft.bin").to_string_lossy().into_owned()
+        });
+        let bits_path = std::env::var("SDRCROW_S4285_REF_BITS").unwrap_or_else(|_| {
+            std::env::temp_dir().join("ref_bits_clean.txt").to_string_lossy().into_owned()
+        });
         let raw = std::fs::read(&soft_path).expect("ref soft");
         let theirs_txt = std::fs::read_to_string(&bits_path).expect("ref bits");
         let theirs: Vec<u8> =

@@ -117,10 +117,7 @@ impl Request {
 
 /// The `User-Agent` both services ask for: the application and a contact.
 pub fn user_agent() -> String {
-    format!(
-        "SDRCrow/{} (+https://github.com/madmedicnl/sdrcrow)",
-        env!("CARGO_PKG_VERSION")
-    )
+    format!("SDRCrow/{} (+https://github.com/madmedicnl/sdrcrow)", env!("CARGO_PKG_VERSION"))
 }
 
 /// Whether an address is one Planespotters hands out for a picture or a photo

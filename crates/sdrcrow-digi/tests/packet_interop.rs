@@ -304,8 +304,7 @@ fn direwolf_reads_our_9600_baud_transmission() {
         return;
     }
     let audio = our_g3ruh_transmission();
-    let path =
-        std::env::temp_dir().join(format!("sdrcrow-packet-9600-{}.wav", std::process::id()));
+    let path = std::env::temp_dir().join(format!("sdrcrow-packet-9600-{}.wav", std::process::id()));
     let spec = hound::WavSpec {
         channels: 1,
         sample_rate: 48_000,
@@ -477,10 +476,7 @@ fn carrier_detect_follows_the_channel() {
 /// in 480-sample blocks. A modem test cannot catch a TXDELAY that is too short
 /// or a tail that truncates the closing flag; those show up here, and otherwise
 /// only as a gateway that never answers.
-fn controller_beacon_audio(
-    baud: sdrcrow_types::PacketBaud,
-    mode: sdrcrow_types::Mode,
-) -> Vec<f32> {
+fn controller_beacon_audio(baud: sdrcrow_types::PacketBaud, mode: sdrcrow_types::Mode) -> Vec<f32> {
     let cfg = sdrcrow_types::DigiConfig {
         packet_baud: baud,
         packet_mycall: "OE3JJS-10".into(),
@@ -543,8 +539,7 @@ fn atest_reads(audio: &[f32], baud: u32, want: &str) {
         eprintln!("atest not installed — skipping the Direwolf check at {baud} baud");
         return;
     }
-    let path =
-        std::env::temp_dir().join(format!("sdrcrow-ctrl-{baud}-{}.wav", std::process::id()));
+    let path = std::env::temp_dir().join(format!("sdrcrow-ctrl-{baud}-{}.wav", std::process::id()));
     let spec = hound::WavSpec {
         channels: 1,
         sample_rate: 48_000,

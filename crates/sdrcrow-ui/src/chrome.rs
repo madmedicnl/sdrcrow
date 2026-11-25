@@ -1,11 +1,11 @@
 //! Cyberpunk chrome: cut-corner panel frames, angled chip buttons, and
 //! corner accents — the shapes egui's rounded-rect widgets can't draw.
 
+use crate::i18n::tr;
 use eframe::egui::{
     self, Color32, CornerRadius, FontSelection, Mesh, Painter, Pos2, Rect, Response, RichText,
     Sense, Shape, Stroke, StrokeKind, TextStyle, Ui, WidgetText, layers::ShapeIdx, pos2, vec2,
 };
-use crate::i18n::tr;
 use sdrcrow_types::ChromeStyle;
 
 use crate::theme::{self, ThemedScroll};
@@ -138,12 +138,7 @@ pub fn advisory(
         if !dismissible {
             return;
         }
-        dismiss = ui
-            .small_button("✕")
-            .on_hover_text(
-                tr!("chrome-hide-message-hover"),
-            )
-            .clicked();
+        dismiss = ui.small_button("✕").on_hover_text(tr!("chrome-hide-message-hover")).clicked();
     });
     if dismiss {
         settings.dismiss_advisory(key);
@@ -175,10 +170,8 @@ pub fn ribbon(ui: &mut egui::Ui, text: &str, colour: Color32) -> bool {
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.add(egui::Label::new(egui::RichText::new(text).color(colour).size(11.0)).wrap());
-                dismissed = ui
-                    .small_button("✕")
-                    .on_hover_text(tr!("chrome-close-message-hover"))
-                    .clicked();
+                dismissed =
+                    ui.small_button("✕").on_hover_text(tr!("chrome-close-message-hover")).clicked();
             });
         });
     dismissed
@@ -2439,10 +2432,7 @@ fn paint_window_icon(p: &egui::Painter, r: Rect, ink: Color32, icon: WindowIcon)
         let left = icon == WindowIcon::DockLeft;
         let wide = s * 0.26;
         let bar = if left {
-            Rect::from_min_size(
-                pos2(r.min.x + s * 0.04, r.min.y + s * 0.12),
-                vec2(wide, s * 0.76),
-            )
+            Rect::from_min_size(pos2(r.min.x + s * 0.04, r.min.y + s * 0.12), vec2(wide, s * 0.76))
         } else {
             Rect::from_min_size(
                 pos2(r.max.x - s * 0.04 - wide, r.min.y + s * 0.12),
@@ -2450,10 +2440,8 @@ fn paint_window_icon(p: &egui::Painter, r: Rect, ink: Color32, icon: WindowIcon)
             )
         };
         p.rect_stroke(bar, 1.5, stroke, StrokeKind::Inside);
-        let tip = pos2(
-            if left { bar.max.x + s * 0.14 } else { bar.min.x - s * 0.14 },
-            r.center().y,
-        );
+        let tip =
+            pos2(if left { bar.max.x + s * 0.14 } else { bar.min.x - s * 0.14 }, r.center().y);
         let back = s * 0.20;
         let dir = if left { 1.0 } else { -1.0 };
         p.line_segment([pos2(tip.x + dir * back, tip.y - back), tip], stroke);

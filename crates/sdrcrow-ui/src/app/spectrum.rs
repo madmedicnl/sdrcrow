@@ -2044,10 +2044,7 @@ mod focus_tests {
             focus_hz(Mode::Navtex, dial, sdrcrow_types::NAVTEX_TONE_HZ, false, true),
             518_000.0
         );
-        assert_eq!(
-            focus_hz(Mode::Navtex, dial, sdrcrow_types::NAVTEX_TONE_HZ, false, false),
-            dial
-        );
+        assert_eq!(focus_hz(Mode::Navtex, dial, sdrcrow_types::NAVTEX_TONE_HZ, false, false), dial);
     }
 
     /// DSC's channel frequencies are the centre of *its* tone pair too, so the
@@ -2056,10 +2053,7 @@ mod focus_tests {
     #[test]
     fn dsc_anchors_on_its_tone_only_on_a_sound_card() {
         let dial = 2_187_500.0 - f64::from(sdrcrow_types::DSC_TONE_HZ);
-        assert_eq!(
-            focus_hz(Mode::Dsc, dial, sdrcrow_types::DSC_TONE_HZ, false, true),
-            2_187_500.0
-        );
+        assert_eq!(focus_hz(Mode::Dsc, dial, sdrcrow_types::DSC_TONE_HZ, false, true), 2_187_500.0);
         assert_eq!(focus_hz(Mode::Dsc, dial, sdrcrow_types::DSC_TONE_HZ, false, false), dial);
     }
 
@@ -2117,10 +2111,7 @@ mod focus_tests {
     #[test]
     fn carrier_centred_rtty_stays_on_its_carrier() {
         let dial = 145_500_000.0;
-        assert_eq!(
-            focus_hz(Mode::RttyFm, dial, sdrcrow_types::RTTY_CENTER_HZ, false, false),
-            dial
-        );
+        assert_eq!(focus_hz(Mode::RttyFm, dial, sdrcrow_types::RTTY_CENTER_HZ, false, false), dial);
     }
 
     /// **The band on screen is the front end's usable span, not its sample

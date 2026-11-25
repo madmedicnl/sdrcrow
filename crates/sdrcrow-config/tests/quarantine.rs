@@ -21,8 +21,7 @@ use sdrcrow_types::Backend;
 /// The fix is not to guess better. It is to open nothing and say so.
 #[test]
 fn a_quarantined_radio_config_selects_no_interface_at_all() {
-    let root =
-        std::env::temp_dir().join(format!("sdrcrow-quarantine-test-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("sdrcrow-quarantine-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("scratch dir");
     // SAFETY: this is the only test in this binary; nothing races the setter.

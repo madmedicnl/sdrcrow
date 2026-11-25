@@ -187,8 +187,8 @@ fn qrz_lookup(
                 .map(|n| n.tag_name().name())
                 .collect();
             tracing::debug!("QRZ card {call}: fields {}", tags.join(","));
-            let xml_image =
-                tag_text(&doc, "image").filter(|u| u.starts_with("https://") || u.starts_with("http://"));
+            let xml_image = tag_text(&doc, "image")
+                .filter(|u| u.starts_with("https://") || u.starts_with("http://"));
             // The text first, so the card is not held up by the picture or the
             // translation; the whole record follows. The picture is not known
             // yet when the XML has none: the public page may still carry it.
@@ -196,7 +196,10 @@ fn qrz_lookup(
             interim(info.clone());
             translate_card(&mut info);
             let image = xml_image.or_else(|| {
-                page_photo(call).map_err(|e| tracing::debug!("QRZ page of {call}: {e}")).ok().flatten()
+                page_photo(call)
+                    .map_err(|e| tracing::debug!("QRZ page of {call}: {e}"))
+                    .ok()
+                    .flatten()
             });
             info.photo_pending = false;
             if let Some(url) = image {
@@ -307,9 +310,7 @@ fn thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
     let img = image::load_from_memory(bytes).ok()?;
     let small = img.thumbnail(PHOTO_SIDE, PHOTO_SIDE).to_rgb8();
     let mut out = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 80)
-        .encode_image(&small)
-        .ok()?;
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 80).encode_image(&small).ok()?;
     Some(out)
 }
 
@@ -340,7 +341,8 @@ fn parse_qrz(doc: &roxmltree::Document, call: &str, today: (i32, u32, u32)) -> C
     info.qsl_via = tag_text(doc, "qslmgr").filter(|s| !s.is_empty());
     // QRZ's own remark, e.g. that the complete record needs a subscription.
     info.note = tag_text(doc, "Message");
-    info.limited = info.note.as_deref().is_some_and(|m| m.to_ascii_lowercase().contains("subscription"));
+    info.limited =
+        info.note.as_deref().is_some_and(|m| m.to_ascii_lowercase().contains("subscription"));
     info
 }
 
@@ -350,7 +352,9 @@ fn parse_qrz(doc: &roxmltree::Document, call: &str, today: (i32, u32, u32)) -> C
 /// Korean, Cyrillic, Greek, Arabic, Thai…): what an English-reading operator
 /// cannot read. Accented Latin, Vietnamese included, is left alone.
 fn needs_translation(s: &str) -> bool {
-    s.chars().any(|c| c.is_alphabetic() && (c as u32) > 0x24F && !(0x1E00..=0x1EFF).contains(&(c as u32)))
+    s.chars().any(|c| {
+        c.is_alphabetic() && (c as u32) > 0x24F && !(0x1E00..=0x1EFF).contains(&(c as u32))
+    })
 }
 
 /// English for `text`, from the free MyMemory service (no account, no key; the
@@ -564,7 +568,10 @@ mod tests {
 <Session><Message>A subscription is required to access the complete record.</Message></Session></QRZDatabase>"#;
         let doc = roxmltree::Document::parse(xml).unwrap();
         let i = parse_qrz(&doc, "F4ABC", (2026, 11, 8));
-        assert_eq!(i.note.as_deref(), Some("A subscription is required to access the complete record."));
+        assert_eq!(
+            i.note.as_deref(),
+            Some("A subscription is required to access the complete record.")
+        );
         let img = image::RgbImage::new(200, 300);
         let mut png = Vec::new();
         image::DynamicImage::ImageRgb8(img)

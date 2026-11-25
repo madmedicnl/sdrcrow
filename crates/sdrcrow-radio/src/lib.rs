@@ -4,21 +4,21 @@
 //! dependency of any wasm-targeted crate.
 
 pub mod audio_wav;
-mod dyndns;
 #[cfg(feature = "soapy")]
 mod device;
+mod dyndns;
 pub mod engine;
 mod error;
 mod image_store;
 pub mod iq_wav;
 pub mod playback;
+pub mod ptt_inputs;
 mod recorder;
 pub mod scanner;
 mod source;
-pub mod ptt_inputs;
-pub mod unbv;
 mod tr_switch;
 mod tx_gate;
+pub mod unbv;
 mod voice;
 
 #[cfg(feature = "soapy")]

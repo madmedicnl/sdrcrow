@@ -311,8 +311,13 @@ fn a_position_report_goes_from_the_air_to_typed_values() {
     put_varint(&mut pos, 35);
 
     let p = TxParams::meshtastic(11, 5, 250_000);
-    let header =
-        Header { to: BROADCAST_NODE, from: 0xCAFE_F00D, packet_id: 9, flags: 0x07, ..Header::default() };
+    let header = Header {
+        to: BROADCAST_NODE,
+        from: 0xCAFE_F00D,
+        packet_id: 9,
+        flags: 0x07,
+        ..Header::default()
+    };
     let data = Data { portnum: port::POSITION, payload: pos, ..Data::default() };
     let frame = build_frame(header, "LongFast", &DEFAULT_PSK, &data).unwrap();
 

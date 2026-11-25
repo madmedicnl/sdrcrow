@@ -175,11 +175,11 @@ async fn arq_recovers_from_lost_blocks() {
     // -> BLOCK2 and BLOCK5 are lost; BULK_END arrives intact -> B requests the misses.
     let core =
         ChannelCore::spawn(ChannelConfig { corrupt_burst_nums: vec![6, 9], ..Default::default() });
-    let b = station(&core, "TA2DEF", sdrcrow_atchat::netproto::Mode::Qpsk, quiet_cfg(dir.path()))
-        .await;
+    let b =
+        station(&core, "TA2DEF", sdrcrow_atchat::netproto::Mode::Qpsk, quiet_cfg(dir.path())).await;
     tokio::time::sleep(Duration::from_secs(1)).await;
-    let a = station(&core, "TA1ABC", sdrcrow_atchat::netproto::Mode::Qpsk, quiet_cfg(dir.path()))
-        .await;
+    let a =
+        station(&core, "TA1ABC", sdrcrow_atchat::netproto::Mode::Qpsk, quiet_cfg(dir.path())).await;
     let mut b_ev = b.subscribe();
     tokio::time::sleep(Duration::from_secs(1)).await;
 

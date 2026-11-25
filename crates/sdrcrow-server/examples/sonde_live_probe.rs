@@ -17,8 +17,7 @@ fn main() -> Result<(), String> {
     // What the station logs, so a refused connection says why.
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -36,13 +35,13 @@ fn main() -> Result<(), String> {
             let heard = sdrcrow_server::sonde_live_probe::held(&live);
             println!("{:>2}s  sondes held: {heard}", started.elapsed().as_secs());
             if heard > 0 {
-                for (name, lat, lon) in
-                    [("52N 4E (NL)", 52.0, 4.0), ("45N 8E (IT)", 45.0, 8.0), ("40N 75W (US)", 40.0, -75.0)]
-                {
+                for (name, lat, lon) in [
+                    ("52N 4E (NL)", 52.0, 4.0),
+                    ("45N 8E (IT)", 45.0, 8.0),
+                    ("40N 75W (US)", 40.0, -75.0),
+                ] {
                     let near = live.answer(lat, lon, Instant::now());
-                    let count = near
-                        .map(|b| b.matches("\"serial\"").count())
-                        .unwrap_or(0);
+                    let count = near.map(|b| b.matches("\"serial\"").count()).unwrap_or(0);
                     println!("      near {name}: {count} sonde(s)");
                 }
             }

@@ -141,7 +141,8 @@ fn decode_frame(f: &[u8]) -> Option<SondeFix> {
     if f.len() < FRAME_BYTES || f[0] != 0x24 || f[1] != 0x54 {
         return None;
     }
-    if crc16(&f[..FRAME_BYTES - 2]) != u16::from_be_bytes([f[FRAME_BYTES - 2], f[FRAME_BYTES - 1]]) {
+    if crc16(&f[..FRAME_BYTES - 2]) != u16::from_be_bytes([f[FRAME_BYTES - 2], f[FRAME_BYTES - 1]])
+    {
         return None;
     }
     let serial = (u32::from(f[5]) << 16) | (u32::from(f[6]) << 8) | u32::from(f[7]);
@@ -465,7 +466,10 @@ mod tests {
         let (without, _) = run(false);
         let (with, repaired) = run(true);
         assert_eq!(with, 2, "both frames come back");
-        assert!(repaired > 0 && without < with, "without repair {without}, repaired {repaired} bytes");
+        assert!(
+            repaired > 0 && without < with,
+            "without repair {without}, repaired {repaired} bytes"
+        );
     }
 
     #[test]

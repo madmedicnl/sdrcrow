@@ -204,13 +204,7 @@ impl AircraftRegistry {
             put(&mut c.adsb_version, Field::Motion, v, Source::Adsb, a.last_at);
         }
         if a.nac_p.is_some() || a.nac_v.is_some() || a.sil.is_some() {
-            put(
-                &mut c.accuracy,
-                Field::Motion,
-                (a.nac_p, a.nac_v, a.sil),
-                Source::Adsb,
-                a.last_at,
-            );
+            put(&mut c.accuracy, Field::Motion, (a.nac_p, a.nac_v, a.sil), Source::Adsb, a.last_at);
         }
         c.touch(a.last_at);
         trim(&mut self.cards);

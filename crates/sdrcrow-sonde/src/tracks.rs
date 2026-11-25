@@ -1,10 +1,10 @@
 //! The book of sondes heard: one [`SondeTrack`] per serial number, updated
 //! frame by frame. Pure data handling, no threads, so it is tested directly.
 
-use sdrcrow_types::{SONDE_MAX_TRACKS, SONDE_TRACK_DEPTH, SondePoint, SondeTrack};
-use crate::model::SondeFix;
 #[cfg(test)]
 use crate::model::Meteo;
+use crate::model::SondeFix;
+use sdrcrow_types::{SONDE_MAX_TRACKS, SONDE_TRACK_DEPTH, SondePoint, SondeTrack};
 
 /// Every sonde heard since the lane started, most recently heard first.
 #[derive(Debug, Default)]
@@ -61,10 +61,12 @@ impl TrackBook {
         if let Some(t) = f.meteo.temp_c.filter(|t| t.is_finite() && (-120.0..80.0).contains(t)) {
             s.temp_c = Some(t);
         }
-        if let Some(h) = f.meteo.humidity_pct.filter(|h| h.is_finite() && (0.0..=100.0).contains(h)) {
+        if let Some(h) = f.meteo.humidity_pct.filter(|h| h.is_finite() && (0.0..=100.0).contains(h))
+        {
             s.humidity_pct = Some(h);
         }
-        if let Some(p) = f.meteo.pressure_hpa.filter(|p| p.is_finite() && (0.0..1200.0).contains(p)) {
+        if let Some(p) = f.meteo.pressure_hpa.filter(|p| p.is_finite() && (0.0..1200.0).contains(p))
+        {
             s.pressure_hpa = Some(p);
         }
         s.last_unix = unix;
@@ -226,12 +228,16 @@ mod tests {
         b.push(&f, 403e6, 10);
         b.push(&frame("A1", 2, 48.0, 2.0, 110.0), 403e6, 11);
         let s = &b.sondes[0];
-        assert_eq!((s.temp_c, s.humidity_pct, s.pressure_hpa), (Some(12.5), Some(55.0), Some(980.0)));
+        assert_eq!(
+            (s.temp_c, s.humidity_pct, s.pressure_hpa),
+            (Some(12.5), Some(55.0), Some(980.0))
+        );
         // The point kept with a frame carries the readings at that time.
         assert_eq!(s.track.last().unwrap().temp_c, Some(12.5));
         // Nonsense is dropped, the last good value stays.
         let mut g = frame("A1", 3, 48.0, 2.0, 120.0);
-        g.meteo = Meteo { temp_c: Some(900.0), humidity_pct: Some(-4.0), pressure_hpa: Some(f32::NAN) };
+        g.meteo =
+            Meteo { temp_c: Some(900.0), humidity_pct: Some(-4.0), pressure_hpa: Some(f32::NAN) };
         b.push(&g, 403e6, 12);
         assert_eq!(b.sondes[0].temp_c, Some(12.5));
     }

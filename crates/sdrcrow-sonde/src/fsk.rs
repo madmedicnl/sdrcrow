@@ -46,7 +46,12 @@ pub struct FskSlicer {
 impl FskSlicer {
     /// `baud` raw symbols per second; the channel centre is `freq_offset_hz`
     /// from the middle of the input.
-    pub fn new(input_rate: f64, freq_offset_hz: f64, baud: f64, mode: Threshold) -> Result<Self, String> {
+    pub fn new(
+        input_rate: f64,
+        freq_offset_hz: f64,
+        baud: f64,
+        mode: Threshold,
+    ) -> Result<Self, String> {
         if input_rate < 4.0 * baud {
             return Err(format!("input rate {input_rate} too low for {baud} baud"));
         }
@@ -158,7 +163,8 @@ impl FskSlicer {
             let above = self.y > thr;
             if above != self.last_above {
                 self.since_cross = 0;
-                let err = if self.phase < self.spb / 2.0 { self.phase } else { self.phase - self.spb };
+                let err =
+                    if self.phase < self.spb / 2.0 { self.phase } else { self.phase - self.spb };
                 self.phase -= 0.08 * err;
             }
             self.last_above = above;

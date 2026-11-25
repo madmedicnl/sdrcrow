@@ -8,7 +8,7 @@
 //! time) and drops a lane whose carrier has gone, keeping the sondes that lane
 //! heard in the merged list.
 
-use sdrcrow_dsp::{ComplexResampler, Ddc, Complex32};
+use sdrcrow_dsp::{Complex32, ComplexResampler, Ddc};
 use sdrcrow_types::{SondeSettings, SondeStatus, SondeTrack};
 
 use crate::SONDE_LANE_RATE_HZ;
@@ -130,7 +130,12 @@ impl SondeBank {
             });
         } else {
             self.scanner = None;
-            self.lanes.push(Lane::new(self.in_rate, self.center_hz, self.cfg.frequency_hz, self.cfg));
+            self.lanes.push(Lane::new(
+                self.in_rate,
+                self.center_hz,
+                self.cfg.frequency_hz,
+                self.cfg,
+            ));
         }
     }
 
@@ -312,7 +317,11 @@ mod tests {
         }
     }
 
-    fn wait_for(b: &mut SondeBank, now: i64, pred: impl Fn(&SondeStatus) -> bool) -> Option<SondeStatus> {
+    fn wait_for(
+        b: &mut SondeBank,
+        now: i64,
+        pred: impl Fn(&SondeStatus) -> bool,
+    ) -> Option<SondeStatus> {
         let mut last = None;
         for _ in 0..500 {
             if let Some(s) = b.poll(now) {

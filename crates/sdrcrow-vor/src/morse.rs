@@ -156,9 +156,7 @@ mod tests {
 
     #[test]
     fn rejects_an_unknown_pattern_and_a_wrong_length() {
-        let seven_dots: Vec<Run> = (0..13)
-            .map(|i| Run { on: i % 2 == 0, len: 6 })
-            .collect();
+        let seven_dots: Vec<Run> = (0..13).map(|i| Run { on: i % 2 == 0, len: 6 }).collect();
         assert_eq!(decode_runs(&seven_dots, 0.02), None);
         assert_eq!(decode_runs(&keyed("EPLEPL", 6), 0.02), None);
         assert_eq!(decode_runs(&[], 0.02), None);

@@ -593,10 +593,9 @@ mod band_plans;
 mod publicsdr;
 pub use band_plans::{
     BAND_PLAN_MAX_BYTES, BAND_PLANS_DIR, SHIPPED as SHIPPED_BAND_PLANS, band_plan_selection,
-    band_plans_dir, delete_band_plan, export_band_plan_text, import_band_plan, is_shipped as is_shipped_band_plan,
-    list_band_plans, load_band_plan, plan_key as band_plan_key, read_band_plan,
-    restore_shipped_band_plans,
-    save_current_band_plan, select_band_plan,
+    band_plans_dir, delete_band_plan, export_band_plan_text, import_band_plan,
+    is_shipped as is_shipped_band_plan, list_band_plans, load_band_plan, plan_key as band_plan_key,
+    read_band_plan, restore_shipped_band_plans, save_current_band_plan, select_band_plan,
 };
 pub use publicsdr::public_sdr_directory;
 
@@ -732,8 +731,6 @@ pub fn config_dir() -> Result<PathBuf, ConfigError> {
     }
     sdrcrow_config_dir()
 }
-
-
 
 /// A configuration scope: the station's root config directory, or one radio's
 /// subdirectory under it.
@@ -1197,10 +1194,8 @@ pub fn create_radio(name: &str) -> Result<RadioSlot, ConfigError> {
     let store = Store::radio(id);
     // Seed with *no* interface: the defaults would open the first device
     // found, which is whatever the station's first radio already holds.
-    let cfg = sdrcrow_types::RadioConfig {
-        backend: sdrcrow_types::Backend::None,
-        ..Default::default()
-    };
+    let cfg =
+        sdrcrow_types::RadioConfig { backend: sdrcrow_types::Backend::None, ..Default::default() };
     store.save_radio_config(&cfg)?;
     let tci = sdrcrow_types::TciServerConfig { enabled: false, ..Default::default() };
     store.save_tci_server_config(&tci)?;
@@ -2306,9 +2301,7 @@ pub fn load_meshtastic_config() -> sdrcrow_types::MeshtasticSettings {
     cfg
 }
 
-pub fn save_meshtastic_config(
-    cfg: &sdrcrow_types::MeshtasticSettings,
-) -> Result<(), ConfigError> {
+pub fn save_meshtastic_config(cfg: &sdrcrow_types::MeshtasticSettings) -> Result<(), ConfigError> {
     save_json("meshtastic.json", cfg)
 }
 
@@ -2571,9 +2564,7 @@ pub fn load_sstv_templates() -> Vec<sdrcrow_types::LayoutTemplate> {
     load_json("sstv_templates.json")
 }
 
-pub fn save_sstv_templates(
-    templates: &[sdrcrow_types::LayoutTemplate],
-) -> Result<(), ConfigError> {
+pub fn save_sstv_templates(templates: &[sdrcrow_types::LayoutTemplate]) -> Result<(), ConfigError> {
     save_json("sstv_templates.json", &templates)
 }
 
@@ -2652,9 +2643,7 @@ pub fn load_operator_ptt_config() -> sdrcrow_types::PttInputsConfig {
     load_json("operator_ptt.json")
 }
 
-pub fn save_operator_ptt_config(
-    cfg: &sdrcrow_types::PttInputsConfig,
-) -> Result<(), ConfigError> {
+pub fn save_operator_ptt_config(cfg: &sdrcrow_types::PttInputsConfig) -> Result<(), ConfigError> {
     save_json("operator_ptt.json", cfg)
 }
 
@@ -3177,9 +3166,7 @@ pub fn cached_broadcast_sources() -> Vec<(sdrcrow_types::ScheduleSource, Option<
                         .map(|p| p.exists())
                         .unwrap_or(false)
             } else {
-                broadcast_cache_path_for(&season, source)
-                    .map(|p| p.exists())
-                    .unwrap_or(false)
+                broadcast_cache_path_for(&season, source).map(|p| p.exists()).unwrap_or(false)
             };
             (source, here.then(|| cached_schedule_for(source).map(|v| v.len()).unwrap_or(0)))
         })
@@ -3429,10 +3416,8 @@ fn aoki_season_from_path(path: &std::path::Path) -> Option<String> {
         .collect::<String>()
         .to_ascii_lowercase();
     let named = name.starts_with("xt") || name.starts_with("nc") || name.starts_with('b');
-    let has_season = name.len() >= 3
-        && name.len() <= 8
-        && named
-        && name.chars().any(|c| c.is_ascii_digit());
+    let has_season =
+        name.len() >= 3 && name.len() <= 8 && named && name.chars().any(|c| c.is_ascii_digit());
     has_season.then_some(name)
 }
 
@@ -3963,9 +3948,8 @@ fn a_published_aoki_zip_yields_its_schedule() {
     );
 
     let text = aoki_text_from_zip(&bytes, "b24").expect("the schedule");
-    let stations =
-        sdrcrow_types::broadcast::parse_from(sdrcrow_types::ScheduleSource::Aoki, &text)
-            .expect("a schedule");
+    let stations = sdrcrow_types::broadcast::parse_from(sdrcrow_types::ScheduleSource::Aoki, &text)
+        .expect("a schedule");
     println!("{} stations from {} chars", stations.len(), text.chars().count());
     for s in stations.iter().take(5) {
         println!("  {:8.0} kHz  {:<30} {}", s.freq_khz, s.name, s.country);

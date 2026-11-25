@@ -11,9 +11,9 @@
 //! frames, a picture, or anything about who was looking.
 
 pub mod export;
-pub mod kml;
 #[cfg(feature = "gzip")]
 pub mod gz;
+pub mod kml;
 pub mod watch;
 
 use std::collections::HashMap;

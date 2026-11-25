@@ -3,9 +3,9 @@ mod adc;
 pub mod afsk;
 mod agc;
 pub mod ale;
-mod audio_bands;
 mod ale_tables;
 pub mod ardop;
+mod audio_bands;
 mod binaural;
 mod cessb;
 pub mod cis11;
@@ -65,9 +65,9 @@ mod spectrum_paint;
 mod sstv;
 mod sstv_slant;
 pub mod stanag4285;
-pub mod unbv;
 pub mod stanag4285_fec;
 mod tonegen;
+pub mod unbv;
 pub mod vad;
 mod wbddc;
 mod wbspectrum;
@@ -75,9 +75,9 @@ pub mod wefax;
 mod window;
 
 pub use adc::AdcMeter;
-pub use audio_bands::{AUDIO_LEVEL_INTERVAL, AudioBands, AudioMeter};
 pub use afsk::{AFSK_TX_PEAK, AfskProfile, AfskRx, AfskTx};
 pub use agc::Agc;
+pub use audio_bands::{AUDIO_LEVEL_INTERVAL, AudioBands, AudioMeter};
 pub use binaural::Binaural;
 pub use cessb::Cessb;
 pub use ctcss::{SubToneDetect, golay23_decode, golay23_encode};
@@ -150,7 +150,9 @@ pub use tonegen::{BURST_LEVEL, SUB_TONE_LEVEL, SubToneGen, ToneBurst};
 pub use vad::SpeechDetector;
 pub use wbddc::{WbDdc, clamp_center_hz, reachable_range_hz};
 pub use wbspectrum::WideSpectrum;
-pub use wefax::{Ioc as WefaxIoc, Lpm as WefaxLpm, Straightened, WefaxEvent, WefaxRx, straighten_page};
+pub use wefax::{
+    Ioc as WefaxIoc, Lpm as WefaxLpm, Straightened, WefaxEvent, WefaxRx, straighten_page,
+};
 pub use window::blackman_harris;
 
 pub type Complex32 = num_complex::Complex<f32>;

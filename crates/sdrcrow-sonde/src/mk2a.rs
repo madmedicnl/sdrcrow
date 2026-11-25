@@ -90,7 +90,9 @@ fn parse(frame: &[u8], full_id: Option<(u16, u32)>) -> Option<Sub> {
     let ve = f64::from(be24(&frame[30..33])) / 1000.0;
     let vn = f64::from(be24(&frame[33..36])) / 1000.0;
     let vu = f64::from(be24(&frame[36..39])) / 1000.0;
-    let ok = (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) && (-500.0..60_000.0).contains(&alt);
+    let ok = (-90.0..=90.0).contains(&lat)
+        && (-180.0..=180.0).contains(&lon)
+        && (-500.0..60_000.0).contains(&alt);
     let pos = ok.then(|| GpsPos {
         lat,
         lon,
@@ -221,7 +223,12 @@ mod tests {
         assert_eq!(f.serial, "Mk2a-60516");
         assert_eq!(f.frame_num, 1495);
         let p = f.pos.expect("a place");
-        assert!((p.lat - 46.765379).abs() < 1e-6 && (p.lon + 100.767403).abs() < 1e-6, "{} {}", p.lat, p.lon);
+        assert!(
+            (p.lat - 46.765379).abs() < 1e-6 && (p.lon + 100.767403).abs() < 1e-6,
+            "{} {}",
+            p.lat,
+            p.lon
+        );
         assert!((p.alt_m - 1834.302).abs() < 1e-9);
         assert!(p.speed_ms > 0.0 && (0.0..360.0).contains(&p.course_deg));
     }
@@ -242,7 +249,9 @@ mod tests {
     fn symbols(bytes: &[u8]) -> Vec<u8> {
         bytes
             .iter()
-            .flat_map(|&b| std::iter::once(0).chain((0..8).map(move |k| b >> k & 1)).chain(std::iter::once(1)))
+            .flat_map(|&b| {
+                std::iter::once(0).chain((0..8).map(move |k| b >> k & 1)).chain(std::iter::once(1))
+            })
             .collect()
     }
 

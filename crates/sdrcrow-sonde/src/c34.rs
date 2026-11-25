@@ -194,7 +194,10 @@ impl C34Decoder {
         let scale = if kind == Kind::C34 { 10_000 } else { 100_000 };
         match p[0] {
             0x14 => self.state.date = Some(now),
-            0x15 => self.state.time = Some((now, (val / 10_000) * 3600 + (val / 100 % 100) * 60 + val % 100)),
+            0x15 => {
+                self.state.time =
+                    Some((now, (val / 10_000) * 3600 + (val / 100 % 100) * 60 + val % 100))
+            }
             0x16 => self.state.lat = Some((now, nmea(val as i32, scale))),
             0x17 => self.state.lon = Some((now, nmea(val as i32, scale))),
             0x64 => self.state.serial = Some(val & 0xFFFF),
@@ -208,9 +211,13 @@ impl C34Decoder {
             }
             0x18 => {
                 let fresh = |t: u64| now.saturating_sub(t) < self.rate as u64;
-                let (Some(d), Some((t, sec)), Some((la, lat)), Some((lo, lon)), Some(sn)) =
-                    (self.state.date, self.state.time, self.state.lat, self.state.lon, self.state.serial)
-                else {
+                let (Some(d), Some((t, sec)), Some((la, lat)), Some((lo, lon)), Some(sn)) = (
+                    self.state.date,
+                    self.state.time,
+                    self.state.lat,
+                    self.state.lon,
+                    self.state.serial,
+                ) else {
                     return;
                 };
                 let alt = f64::from(val as i32) / 10.0;
@@ -228,8 +235,20 @@ impl C34Decoder {
                     serial: format!("{prefix}-{sn}"),
                     frame_num: sec,
                     battery_v: None,
-                    meteo: Meteo { temp_c: self.state.temp, humidity_pct: self.state.humidity, ..Meteo::default() },
-                    pos: Some(GpsPos { lat, lon, alt_m: alt, speed_ms: 0.0, course_deg: 0.0, climb_ms: 0.0, num_sv: 0 }),
+                    meteo: Meteo {
+                        temp_c: self.state.temp,
+                        humidity_pct: self.state.humidity,
+                        ..Meteo::default()
+                    },
+                    pos: Some(GpsPos {
+                        lat,
+                        lon,
+                        alt_m: alt,
+                        speed_ms: 0.0,
+                        course_deg: 0.0,
+                        climb_ms: 0.0,
+                        num_sv: 0,
+                    }),
                 });
             }
             _ => {}
@@ -329,7 +348,8 @@ mod tests {
     }
 
     fn run(kind: Kind, rate: f64) -> Vec<SondeFix> {
-        let (lat, lon) = if kind == Kind::C34 { (47_422_619, 7_124_483) } else { (465_659_787, 64_311_199) };
+        let (lat, lon) =
+            if kind == Kind::C34 { (47_422_619, 7_124_483) } else { (465_659_787, 64_311_199) };
         let packets = vec![
             packet(0x64, 1234),
             packet(0x03, (-45.5f32).to_bits()),

@@ -24,8 +24,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AirspyDevice, AirspyHfDevice, EladDevice, FobosDevice, HackRfDevice, HpsdrDevice,
     HydraSdrDevice, IcomNetConfig, LimeDevice, PerseusDevice, PlutoDevice, PublicSdrDirectory,
-    PublicSdrNetwork, RtlSdrDevice,
-    Rx888Device, SdrPlayDevice, SmartSdrDevice, SoapyDeviceInfo,
+    PublicSdrNetwork, RtlSdrDevice, Rx888Device, SdrPlayDevice, SmartSdrDevice, SoapyDeviceInfo,
 };
 
 /// A question about the machine the radio is attached to.
@@ -274,7 +273,11 @@ pub enum ProbeAnswer {
     Fobos(Vec<FobosDevice>),
     /// The answer to [`DeviceProbe::PublicSdrCheck`]: the receiver asked about,
     /// and `Ok` with what answered or `Err` with why nothing did.
-    PublicSdrCheck { network: PublicSdrNetwork, address: String, result: Result<String, String> },
+    PublicSdrCheck {
+        network: PublicSdrNetwork,
+        address: String,
+        result: Result<String, String>,
+    },
     /// A connection test that failed at the TCP connect, as data rather than
     /// as English text, so the interface can say it in the operator's own
     /// language. Appended last, like every variant.

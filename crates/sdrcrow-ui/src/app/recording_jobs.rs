@@ -14,8 +14,8 @@
 
 use eframe::egui::{self, RichText};
 use sdrcrow_types::recording::{
-    clock_text, is_date, parse_clock, JobRadio, JobRepeat, RecordingJob, RecordingKind,
-    MINUTES_PER_DAY,
+    JobRadio, JobRepeat, MINUTES_PER_DAY, RecordingJob, RecordingKind, clock_text, is_date,
+    parse_clock,
 };
 use sdrcrow_types::{Command, Mode, WefaxIoc};
 
@@ -93,7 +93,13 @@ pub(in crate::app) struct JobsUi {
 
 impl Default for JobsUi {
     fn default() -> Self {
-        JobsUi { show: false, edit: None, date: String::new(), start: String::new(), stop: String::new() }
+        JobsUi {
+            show: false,
+            edit: None,
+            date: String::new(),
+            start: String::new(),
+            stop: String::new(),
+        }
     }
 }
 
@@ -111,7 +117,11 @@ impl SdrcrowApp {
     }
 
     /// The RECORDINGS window: the plan and its form.
-    pub(in crate::app) fn recordings_window(&mut self, ctx: &egui::Context, cmds: &mut Vec<Command>) {
+    pub(in crate::app) fn recordings_window(
+        &mut self,
+        ctx: &egui::Context,
+        cmds: &mut Vec<Command>,
+    ) {
         let mut new_job = false;
         let mut save = false;
         let mut cancel = false;
@@ -217,51 +227,63 @@ impl SdrcrowApp {
             self.job_form(ui, save, cancel);
         }
         ui.separator();
-        egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("jobs-list").show(ui, |ui| {
-            if rows.is_empty() {
-                ui.label(RichText::new(tr!("recjobs-none")).color(crate::theme::gray(150)));
-            }
-            let running = self.state.plan_running.as_ref().map(|r| r.id);
-            for j in &rows {
-                ui.horizontal(|ui| {
-                    // The row on the air, marked in the list it came from.
-                    if running == Some(j.id) {
-                        ui.label(RichText::new("●").size(9.0).color(crate::theme::ALERT()));
-                    }
-                    // When it runs: the day, or "every day".
-                    let when = match j.repeat {
-                        JobRepeat::Daily => tr!("recjobs-daily").to_string(),
-                        JobRepeat::Once => j.date.clone(),
-                    };
-                    ui.label(RichText::new(when).monospace().size(11.0));
-                    ui.label(
-                        RichText::new(format!("{}-{}", j.start_text(), j.stop_text()))
-                            .monospace()
-                            .size(11.0),
-                    );
-                    ui.label(
-                        RichText::new(format!("{:>6} kHz", j.freq_hz.round() as i64)).monospace(),
-                    );
-                    ui.label(RichText::new(PlanMode::of(j).text()).size(11.0));
-                    ui.label(RichText::new(truncate(&j.name, 24)).strong());
-                    ui.label(RichText::new(kind_label(j.kind)).size(11.0).color(crate::theme::gray(160)));
-                    ui.label(RichText::new(radio_text(&radios, &tr!("recjobs-radio-any"), j.radio)).size(11.0).color(crate::theme::gray(160)));
-                    if j.problem(&today).is_some() {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("jobs-list").show(
+            ui,
+            |ui| {
+                if rows.is_empty() {
+                    ui.label(RichText::new(tr!("recjobs-none")).color(crate::theme::gray(150)));
+                }
+                let running = self.state.plan_running.as_ref().map(|r| r.id);
+                for j in &rows {
+                    ui.horizontal(|ui| {
+                        // The row on the air, marked in the list it came from.
+                        if running == Some(j.id) {
+                            ui.label(RichText::new("●").size(9.0).color(crate::theme::ALERT()));
+                        }
+                        // When it runs: the day, or "every day".
+                        let when = match j.repeat {
+                            JobRepeat::Daily => tr!("recjobs-daily").to_string(),
+                            JobRepeat::Once => j.date.clone(),
+                        };
+                        ui.label(RichText::new(when).monospace().size(11.0));
                         ui.label(
-                            RichText::new(tr!("recjobs-incomplete"))
-                                .size(10.5)
-                                .color(crate::theme::ALERT()),
+                            RichText::new(format!("{}-{}", j.start_text(), j.stop_text()))
+                                .monospace()
+                                .size(11.0),
                         );
-                    }
-                    if ui.small_button(tr!("recjobs-edit")).clicked() {
-                        *edit = Some(j.id);
-                    }
-                    if ui.small_button(tr!("recjobs-del")).clicked() {
-                        *delete = Some(j.id);
-                    }
-                });
-            }
-        });
+                        ui.label(
+                            RichText::new(format!("{:>6} kHz", j.freq_hz.round() as i64))
+                                .monospace(),
+                        );
+                        ui.label(RichText::new(PlanMode::of(j).text()).size(11.0));
+                        ui.label(RichText::new(truncate(&j.name, 24)).strong());
+                        ui.label(
+                            RichText::new(kind_label(j.kind))
+                                .size(11.0)
+                                .color(crate::theme::gray(160)),
+                        );
+                        ui.label(
+                            RichText::new(radio_text(&radios, &tr!("recjobs-radio-any"), j.radio))
+                                .size(11.0)
+                                .color(crate::theme::gray(160)),
+                        );
+                        if j.problem(&today).is_some() {
+                            ui.label(
+                                RichText::new(tr!("recjobs-incomplete"))
+                                    .size(10.5)
+                                    .color(crate::theme::ALERT()),
+                            );
+                        }
+                        if ui.small_button(tr!("recjobs-edit")).clicked() {
+                            *edit = Some(j.id);
+                        }
+                        if ui.small_button(tr!("recjobs-del")).clicked() {
+                            *delete = Some(j.id);
+                        }
+                    });
+                }
+            },
+        );
     }
 
     fn job_form(&mut self, ui: &mut egui::Ui, save: &mut bool, cancel: &mut bool) {
@@ -368,16 +390,12 @@ impl SdrcrowApp {
                 });
                 ui.add_space(4.0);
                 ui.add(
-                    egui::Label::new(
-                        RichText::new(tr!("recjobs-times-note")).size(10.5).weak(),
-                    )
-                    .wrap(),
+                    egui::Label::new(RichText::new(tr!("recjobs-times-note")).size(10.5).weak())
+                        .wrap(),
                 );
                 ui.add(
-                    egui::Label::new(
-                        RichText::new(tr!("recjobs-decode-note")).size(10.5).weak(),
-                    )
-                    .wrap(),
+                    egui::Label::new(RichText::new(tr!("recjobs-decode-note")).size(10.5).weak())
+                        .wrap(),
                 );
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
@@ -409,13 +427,7 @@ fn radio_text(radios: &[(u32, String)], any: &str, radio: JobRadio) -> String {
         JobRadio::Id(id) => radios
             .iter()
             .find(|(i, _)| *i == id)
-            .map(|(_, n)| {
-                if n.is_empty() {
-                    format!("Radio {}", id + 1)
-                } else {
-                    n.clone()
-                }
-            })
+            .map(|(_, n)| if n.is_empty() { format!("Radio {}", id + 1) } else { n.clone() })
             .unwrap_or_else(|| format!("Radio {}", id + 1)),
     }
 }

@@ -26,8 +26,7 @@ use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
     SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW, SetupDiGetDeviceInterfaceDetailW,
 };
 use windows_sys::Win32::Foundation::{
-    CloseHandle, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE,
-    WAIT_OBJECT_0,
+    CloseHandle, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE, WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_OVERLAPPED, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, ReadFile,
@@ -257,7 +256,13 @@ impl HidDev for WinHidIn {
         ov.hEvent = self.event.0;
         unsafe { ResetEvent(self.event.0) };
         let ok = unsafe {
-            ReadFile(self.handle.0, buf.as_mut_ptr(), buf.len() as u32, std::ptr::null_mut(), &mut ov)
+            ReadFile(
+                self.handle.0,
+                buf.as_mut_ptr(),
+                buf.len() as u32,
+                std::ptr::null_mut(),
+                &mut ov,
+            )
         };
         if ok == 0 {
             if unsafe { GetLastError() } != ERROR_IO_PENDING {

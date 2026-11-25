@@ -40,7 +40,14 @@ enum Ctl {
 
 /// What a worker runs.
 enum Work {
-    Apt { demod: AptDemod, dec: AptDecoder, px: Vec<f32>, lines: Vec<AptLine>, quality: f32, total: u32 },
+    Apt {
+        demod: AptDemod,
+        dec: AptDecoder,
+        px: Vec<f32>,
+        lines: Vec<AptLine>,
+        quality: f32,
+        total: u32,
+    },
     Lrpt {
         rx: Box<LrptRx>,
         pic: LrptPicture,
@@ -95,7 +102,8 @@ impl Work {
                     *last_segment = Some(Instant::now());
                 }
                 segs.iter().for_each(|s| pic.push(s));
-                let quiet = last_segment.is_some_and(|t| t.elapsed() > Duration::from_secs_f64(QUIET_S));
+                let quiet =
+                    last_segment.is_some_and(|t| t.elapsed() > Duration::from_secs_f64(QUIET_S));
                 pending.extend(pic.take_finished(quiet));
                 !pending.is_empty()
             }
@@ -118,7 +126,8 @@ impl Work {
                 if let Some(l) = lines.last() {
                     *quality = l.quality;
                 }
-                let new_lines: Vec<Vec<u8>> = lines.drain(..).skip(skip).map(|l| l.pixels).collect();
+                let new_lines: Vec<Vec<u8>> =
+                    lines.drain(..).skip(skip).map(|l| l.pixels).collect();
                 *total = first + new_lines.len() as u32;
                 *first_apt = first;
                 WxsatStatus {
@@ -141,7 +150,10 @@ impl Work {
                     .map(|f| WxsatRow { apid: f.apid, row: f.row, lines: f.lines })
                     .collect();
                 let (carrier, evm) = rx.demod_figures();
-                debug_assert_eq!(PICTURE_WIDTH * ROW_LINES, sdrcrow_types::WXSAT_LRPT_WIDTH * sdrcrow_types::WXSAT_LRPT_ROW_LINES);
+                debug_assert_eq!(
+                    PICTURE_WIDTH * ROW_LINES,
+                    sdrcrow_types::WXSAT_LRPT_WIDTH * sdrcrow_types::WXSAT_LRPT_ROW_LINES
+                );
                 WxsatStatus {
                     running: enabled,
                     level_dbfs: 10.0 * power.max(1e-12).log10(),
@@ -393,7 +405,8 @@ mod tests {
                 ph += w;
             }
         }
-        let cfg = WxsatSettings { enabled: true, frequency_hz: 137_100_000.0, ..Default::default() };
+        let cfg =
+            WxsatSettings { enabled: true, frequency_hz: 137_100_000.0, ..Default::default() };
         let mut lane = WxsatLane::new(wide_rate, 137_000_000.0, cfg, 1);
         for chunk in wide.chunks(16_384) {
             lane.on_wide_iq(chunk);
@@ -415,7 +428,11 @@ mod tests {
     /// channel: the lane has to mix, resample, decode and send finished rows.
     #[test]
     fn an_lrpt_lane_turns_a_real_pass_into_rows_of_picture() {
-        let raw = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/testdata/lrpt/meteor_lrpt_137900_3s.wav")).unwrap();
+        let raw = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/testdata/lrpt/meteor_lrpt_137900_3s.wav"
+        ))
+        .unwrap();
         let rate = f64::from(u32::from_le_bytes(raw[24..28].try_into().unwrap()));
         let iq: Vec<Complex32> = raw[44..]
             .chunks(4)
@@ -427,7 +444,8 @@ mod tests {
                 )
             })
             .collect();
-        let cfg = WxsatSettings { enabled: true, frequency_hz: 137_900_000.0, kind: WxsatKind::Lrpt };
+        let cfg =
+            WxsatSettings { enabled: true, frequency_hz: 137_900_000.0, kind: WxsatKind::Lrpt };
         let mut lane = WxsatLane::new(rate, 137_900_000.0, cfg, 3);
         assert_eq!(lane.kind(), WxsatKind::Lrpt);
         let mut got = Vec::new();

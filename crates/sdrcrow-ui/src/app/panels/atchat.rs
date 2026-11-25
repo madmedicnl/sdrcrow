@@ -113,7 +113,16 @@ impl SdrcrowApp {
                     "BACKUP" => theme::YELLOW(),
                     _ => theme::gray(140),
                 };
-                ui.label(RichText::new(match role.as_str() { "MASTER" => tr!("atchat-role-master"), "BACKUP" => tr!("atchat-role-backup"), other => other.to_string() }).size(10.5).strong().color(colour));
+                ui.label(
+                    RichText::new(match role.as_str() {
+                        "MASTER" => tr!("atchat-role-master"),
+                        "BACKUP" => tr!("atchat-role-backup"),
+                        other => other.to_string(),
+                    })
+                    .size(10.5)
+                    .strong()
+                    .color(colour),
+                );
             }
             if let Some(m) = &st.master {
                 ui.label(
@@ -475,7 +484,10 @@ impl SdrcrowApp {
                 // Native file picker only — the browser client has no
                 // filesystem dialog here, same as the log-import button.
                 #[cfg(not(target_arch = "wasm32"))]
-                if clicked && !cfg!(test) && let Some(path) = rfd::FileDialog::new().pick_file() {
+                if clicked
+                    && !cfg!(test)
+                    && let Some(path) = rfd::FileDialog::new().pick_file()
+                {
                     cmds.push(Command::AtChatSendFile {
                         to: target.clone(),
                         path: path.to_string_lossy().into_owned(),

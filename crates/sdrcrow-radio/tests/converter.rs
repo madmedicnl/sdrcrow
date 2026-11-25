@@ -604,10 +604,7 @@ fn every_call_reaches_the_front_end_underneath() {
     assert_eq!(wide_span, 32_000_000.0, "the span is a width, not a frequency");
     assert_eq!(bins, vec![-90.0]);
     match s.poll_control().as_slice() {
-        [
-            sdrcrow_radio::ControlUpdate::Freq(hz),
-            sdrcrow_radio::ControlUpdate::Mode(Mode::Usb),
-        ] => {
+        [sdrcrow_radio::ControlUpdate::Freq(hz), sdrcrow_radio::ControlUpdate::Mode(Mode::Usb)] => {
             assert!((hz - (DIAL + 1000.0)).abs() < 1.0, "a rig-reported dial comes back translated")
         }
         other => panic!("unexpected control updates: {other:?}"),

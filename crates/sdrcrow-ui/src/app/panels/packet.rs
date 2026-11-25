@@ -66,9 +66,7 @@ pub(super) fn packet_monitor_header(
                 *detach = true;
             }
             if crate::chrome::chip(ui, setup_open, RichText::new("⚙").size(9.5))
-                .on_hover_text(
-                    tr!("packet-station-callsign-speed-tx-delay"),
-                )
+                .on_hover_text(tr!("packet-station-callsign-speed-tx-delay"))
                 .clicked()
             {
                 setup = true;
@@ -170,10 +168,7 @@ impl SdrcrowApp {
                             .color(colour);
                         let who_resp = ui.add(egui::Label::new(who).sense(egui::Sense::click()));
                         let who_resp = crate::callsign_card::on_hover(who_resp, &h.from);
-                        if who_resp.clicked()
-                            && !h.sent
-                            && !h.from.is_empty()
-                        {
+                        if who_resp.clicked() && !h.sent && !h.from.is_empty() {
                             self.packet_target = h.from.clone();
                             self.packet_via = h.via.join(",");
                         }
@@ -278,9 +273,7 @@ impl SdrcrowApp {
                             .desired_width(120.0)
                             .hint_text(tr!("packet-via-hint")),
                     )
-                    .on_hover_text(
-                        tr!("packet-digipeaters-nearest-first-separated-commas"),
-                    );
+                    .on_hover_text(tr!("packet-digipeaters-nearest-first-separated-commas"));
                     if resp.changed() {
                         self.packet_via = self.packet_via.to_uppercase();
                     }
@@ -297,9 +290,7 @@ impl SdrcrowApp {
                             theme::ALERT(),
                             theme::INK_ON_CYAN(),
                         )
-                        .on_hover_text(
-                            tr!("packet-hang-up-properly-wait-far"),
-                        )
+                        .on_hover_text(tr!("packet-hang-up-properly-wait-far"))
                     })
                     .clicked()
                     {
@@ -330,9 +321,7 @@ impl SdrcrowApp {
 
                 crate::chrome::row_tail(ui, |ui| {
                     if crate::chrome::chip(ui, false, RichText::new(tr!("packet-clear")).size(10.5))
-                        .on_hover_text(
-                            tr!("packet-empty-transcript-link-untouched-connected"),
-                        )
+                        .on_hover_text(tr!("packet-empty-transcript-link-untouched-connected"))
                         .clicked()
                     {
                         cmds.push(Command::PacketTermClear);
@@ -392,7 +381,11 @@ impl SdrcrowApp {
                     let resp = ui.add(
                         egui::TextEdit::singleline(&mut self.packet_draft)
                             .desired_width(room)
-                            .hint_text(if connected { tr!("packet-type-here") } else { tr!("packet-not-connected") }),
+                            .hint_text(if connected {
+                                tr!("packet-type-here")
+                            } else {
+                                tr!("packet-not-connected")
+                            }),
                     );
                     if resp.has_focus() {
                         self.packet_recall(ui, &resp);

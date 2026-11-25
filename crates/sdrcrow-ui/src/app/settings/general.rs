@@ -147,7 +147,12 @@ pub(in crate::app) fn device_field(
 /// does the wrong half.
 pub(in crate::app) fn signed_in_station(ui: &mut egui::Ui, station: &str) {
     let station_key = crate::login::station_key(station);
-    ui.label(RichText::new(tr!("settings-general-signed-in-station")).size(14.0).strong().color(crate::theme::CYAN()));
+    ui.label(
+        RichText::new(tr!("settings-general-signed-in-station"))
+            .size(14.0)
+            .strong()
+            .color(crate::theme::CYAN()),
+    );
     ui.add_space(6.0);
     ui.label(RichText::new(station_key.clone()).size(11.5).weak());
     ui.add_space(8.0);
@@ -168,11 +173,7 @@ pub(in crate::app) fn signed_in_station(ui: &mut egui::Ui, station: &str) {
     let fallback = crate::login::cookie_fallback_stations();
     if fallback.is_empty() {
         ui.add_space(4.0);
-        super::note_at(
-            ui,
-            &tr!("settings-general-sign-out-hint"),
-            Some(11.0),
-        );
+        super::note_at(ui, &tr!("settings-general-sign-out-hint"), Some(11.0));
     } else {
         // The cookie could not be taken, so a password is being kept in the page
         // instead. Said here because the alternative is a browser holding a
@@ -209,11 +210,7 @@ pub(in crate::app) fn remote_access_settings(ui: &mut egui::Ui, access: &mut Rem
             .color(crate::theme::CYAN()),
     );
     ui.add_space(6.0);
-    super::note_at(
-        ui,
-        &tr!("settings-general-what-remote-client-browser-page"),
-        Some(11.5),
-    );
+    super::note_at(ui, &tr!("settings-general-what-remote-client-browser-page"), Some(11.5));
     ui.add_space(8.0);
     egui::Grid::new("remote-access-grid")
         .num_columns(2)
@@ -303,11 +300,9 @@ pub(in crate::app) fn settings_rx_audio_gain(
     // over the paragraph after it, which is what rendering this page showed.
     ui.add(
         egui::Label::new(
-            RichText::new(
-                tr!("settings-general-extra-gain-everything-radio-sends"),
-            )
-            .size(10.5)
-            .color(crate::theme::gray(140)),
+            RichText::new(tr!("settings-general-extra-gain-everything-radio-sends"))
+                .size(10.5)
+                .color(crate::theme::gray(140)),
         )
         .wrap(),
     );
@@ -375,9 +370,9 @@ impl SdrcrowApp {
         let mut choice = running.clone();
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tr!("settings-general-band-plan")).size(10.5).weak());
-            ComboBox::from_id_salt("band-plan-choice")
-                .selected_text(shown(&running))
-                .show_ui(ui, |ui| {
+            ComboBox::from_id_salt("band-plan-choice").selected_text(shown(&running)).show_ui(
+                ui,
+                |ui| {
                     ui.selectable_value(
                         &mut choice,
                         None,
@@ -391,7 +386,8 @@ impl SdrcrowApp {
                         };
                         ui.selectable_value(&mut choice, Some(p.file.clone()), label);
                     }
-                });
+                },
+            );
         })
         .response
         .on_hover_text(tr!("settings-general-band-plan-choose-hint"));
@@ -427,7 +423,11 @@ impl SdrcrowApp {
                             tr!("settings-general-band-plan-radio-follow"),
                         );
                         for p in &self.band_plans {
-                            ui.selectable_value(&mut radio_choice, Some(p.file.clone()), p.name.clone());
+                            ui.selectable_value(
+                                &mut radio_choice,
+                                Some(p.file.clone()),
+                                p.name.clone(),
+                            );
                         }
                     });
             })
@@ -525,7 +525,11 @@ impl SdrcrowApp {
     /// native screen); none of it touches a folder on this machine. A delete
     /// asks for a second click, and the plan that is running can be neither
     /// deleted nor run again.
-    fn settings_band_plan_manager(&self, ui: &mut egui::Ui, cmds: &mut Vec<sdrcrow_types::Command>) {
+    fn settings_band_plan_manager(
+        &self,
+        ui: &mut egui::Ui,
+        cmds: &mut Vec<sdrcrow_types::Command>,
+    ) {
         use sdrcrow_types::Command;
         let running = self.band_plan_name.clone();
         let radio_plan = self.radio_cfg.as_ref().and_then(|c| c.band_plan.clone());
@@ -602,8 +606,10 @@ impl SdrcrowApp {
                                         crate::chrome::chip(
                                             ui,
                                             false,
-                                            RichText::new(tr!("settings-general-band-plan-run-radio"))
-                                                .size(10.0),
+                                            RichText::new(tr!(
+                                                "settings-general-band-plan-run-radio"
+                                            ))
+                                            .size(10.0),
                                         )
                                     })
                                     .inner
@@ -672,7 +678,9 @@ impl SdrcrowApp {
                 )
                 .on_hover_text(tr!("settings-general-band-plan-save-current-hint"));
                 if save.clicked() && !st.save_name.trim().is_empty() {
-                    cmds.push(Command::SaveCurrentBandPlan { name: st.save_name.trim().to_string() });
+                    cmds.push(Command::SaveCurrentBandPlan {
+                        name: st.save_name.trim().to_string(),
+                    });
                 }
                 if crate::chrome::chip(
                     ui,
@@ -809,33 +817,41 @@ impl SdrcrowApp {
     ) {
         if self.ctrl.engine_is_remote() {
             ui.label(
-                RichText::new(
-                    tr!("settings-general-recordings-remote"),
-                )
-                .size(10.5)
-                .color(crate::theme::gray(140)),
+                RichText::new(tr!("settings-general-recordings-remote"))
+                    .size(10.5)
+                    .color(crate::theme::gray(140)),
             );
             return;
         }
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(tr!("settings-general-folder")).size(11.0).color(crate::theme::gray(150)));
+            ui.label(
+                RichText::new(tr!("settings-general-folder"))
+                    .size(11.0)
+                    .color(crate::theme::gray(150)),
+            );
             ui.label(
                 RichText::new(self.recordings_dir.display().to_string())
                     .size(10.5)
                     .monospace()
                     .color(crate::theme::gray(180)),
             );
-            if crate::chrome::chip(ui, false, RichText::new(tr!("settings-general-choose")).size(10.5))
-                .on_hover_text(tr!("settings-general-choose-hint"))
-                .clicked()
+            if crate::chrome::chip(
+                ui,
+                false,
+                RichText::new(tr!("settings-general-choose")).size(10.5),
+            )
+            .on_hover_text(tr!("settings-general-choose-hint"))
+            .clicked()
             {
                 *choose = true;
             }
-            if crate::chrome::chip(ui, false, RichText::new(tr!("settings-general-default")).size(10.5))
-                .on_hover_text(
-                    tr!("settings-general-default-hint"),
-                )
-                .clicked()
+            if crate::chrome::chip(
+                ui,
+                false,
+                RichText::new(tr!("settings-general-default")).size(10.5),
+            )
+            .on_hover_text(tr!("settings-general-default-hint"))
+            .clicked()
             {
                 *reset = true;
             }
@@ -843,11 +859,9 @@ impl SdrcrowApp {
         ui.add_space(4.0);
         ui.add(
             egui::Label::new(
-                RichText::new(
-                    tr!("settings-general-recordings-dir-note"),
-                )
-                .size(10.5)
-                .color(crate::theme::gray(140)),
+                RichText::new(tr!("settings-general-recordings-dir-note"))
+                    .size(10.5)
+                    .color(crate::theme::gray(140)),
             )
             .wrap(),
         );
@@ -1032,12 +1046,7 @@ impl SdrcrowApp {
             }
         });
         ui.add_space(4.0);
-        super::note_rich(
-            ui,
-            &tr!("settings-general-selecting-mode-lays-mode-s"),
-            Some(10.5),
-            None,
-        );
+        super::note_rich(ui, &tr!("settings-general-selecting-mode-lays-mode-s"), Some(10.5), None);
     }
 }
 

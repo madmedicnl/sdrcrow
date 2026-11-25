@@ -35,8 +35,7 @@ use sdrcrow_types::{Command, ContestMode, DeviceCaps, DigiConfig, Mode, RadioEve
 fn isolate_config() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let root =
-            std::env::temp_dir().join(format!("sdrcrow-contest-cfg-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("sdrcrow-contest-cfg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         unsafe { std::env::set_var("SDRCROW_CONFIG_DIR", &root) };

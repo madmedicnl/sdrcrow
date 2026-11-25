@@ -395,7 +395,7 @@ impl super::SdrcrowApp {
                                 if b.clicked() {
                                     self.aircraft_view = m.mode;
                                     self.aircraft_sonde = false;
-                        self.aircraft_vor = false;
+                                    self.aircraft_vor = false;
                                     self.aircraft_cards = false;
                                     self.aircraft_watch_view = false;
                                     self.aircraft_stats_view = false;
@@ -453,7 +453,7 @@ impl super::SdrcrowApp {
                             if b.clicked() {
                                 self.aircraft_cards = !self.aircraft_cards;
                                 self.aircraft_sonde = false;
-                        self.aircraft_vor = false;
+                                self.aircraft_vor = false;
                                 self.aircraft_watch_view = false;
                                 self.aircraft_stats_view = false;
                             }
@@ -473,7 +473,7 @@ impl super::SdrcrowApp {
                             if b.clicked() {
                                 self.aircraft_watch_view = !self.aircraft_watch_view;
                                 self.aircraft_sonde = false;
-                        self.aircraft_vor = false;
+                                self.aircraft_vor = false;
                                 self.aircraft_cards = false;
                             }
                             let b = crate::chrome::chip_sized(
@@ -486,7 +486,7 @@ impl super::SdrcrowApp {
                             if b.clicked() {
                                 self.aircraft_stats_view = !self.aircraft_stats_view;
                                 self.aircraft_sonde = false;
-                        self.aircraft_vor = false;
+                                self.aircraft_vor = false;
                                 self.aircraft_cards = false;
                             }
                             ui.add_space(6.0);
@@ -909,8 +909,7 @@ impl super::SdrcrowApp {
                                         .on_hover_text(tr!("aircraft-track-kml-hover"))
                                         .clicked()
                                     {
-                                        let name =
-                                            sdrcrow_aircraft_history::kml::file_name(j, now);
+                                        let name = sdrcrow_aircraft_history::kml::file_name(j, now);
                                         crate::download::save(&name, kml.as_bytes());
                                         kml_saved =
                                             Some(tr!("aircraft-track-kml-saved", name = name));

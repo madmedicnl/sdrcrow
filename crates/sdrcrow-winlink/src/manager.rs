@@ -235,13 +235,12 @@ impl WinlinkManager {
         };
         self.status.last_error = None;
 
-        let spawned =
-            std::thread::Builder::new().name("sdrcrow-winlink".into()).spawn(move || {
-                let mut guard = SessionGuard { busy, done_tx, outcome: None };
-                let mut outcome = SessionOutcome::default();
-                let err = run_session(&route, port, &cancel, &cfg, &outbound, &mut outcome);
-                guard.outcome = Some((Box::new(outcome), err));
-            });
+        let spawned = std::thread::Builder::new().name("sdrcrow-winlink".into()).spawn(move || {
+            let mut guard = SessionGuard { busy, done_tx, outcome: None };
+            let mut outcome = SessionOutcome::default();
+            let err = run_session(&route, port, &cancel, &cfg, &outbound, &mut outcome);
+            guard.outcome = Some((Box::new(outcome), err));
+        });
 
         if let Err(e) = spawned {
             self.busy.store(false, Ordering::SeqCst);

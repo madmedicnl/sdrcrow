@@ -319,8 +319,8 @@ fn run_serial(cfg: &PttInputConfig, stop: &AtomicBool, shared: &Mutex<Shared>) {
                     SenseLine::Off => None,
                 };
                 let now_ms = t0.elapsed().as_millis() as u64;
-                let edge = level
-                    .and_then(|l| deb.feed(cfg, sdrcrow_types::level_pressed(cfg, l), now_ms));
+                let edge =
+                    level.and_then(|l| deb.feed(cfg, sdrcrow_types::level_pressed(cfg, l), now_ms));
                 let pressed = level.is_some() && deb.pressed();
                 publish(shared, edge, |s| {
                     s.cts = cts;

@@ -203,7 +203,8 @@ impl Config {
             return None;
         }
         let f = 1.0 / (f - 1.0);
-        let res = self.value[c0] + self.value[c0 + 1] * f + self.value[c0 + 2] * f * f - self.value[c0 + 3];
+        let res = self.value[c0] + self.value[c0 + 1] * f + self.value[c0 + 2] * f * f
+            - self.value[c0 + 3];
         let temp = if res <= r[0] {
             t[0]
         } else if res >= r[n - 1] {
@@ -221,7 +222,10 @@ impl Config {
             return None;
         }
         let f = f32::from(raw) / f32::from(self.f_ref) * 4.0;
-        let rh = self.value[49] + self.value[50] * f + self.value[51] * f * f + self.value[52] * f * f * f;
+        let rh = self.value[49]
+            + self.value[50] * f
+            + self.value[51] * f * f
+            + self.value[52] * f * f * f;
         rh.is_finite().then(|| rh.clamp(0.0, 100.0))
     }
 }
@@ -268,7 +272,15 @@ fn position(v: Variant, b: &[u16; 12]) -> Option<GpsPos> {
         && (-500.0..60_000.0).contains(&alt)
         && (0.0..=360.0).contains(&course)
         && (lat != 0.0 || lon != 0.0);
-    ok.then_some(GpsPos { lat, lon, alt_m: alt, speed_ms: speed, course_deg: course, climb_ms: climb, num_sv: 0 })
+    ok.then_some(GpsPos {
+        lat,
+        lon,
+        alt_m: alt,
+        speed_ms: speed,
+        course_deg: course,
+        climb_ms: climb,
+        num_sv: 0,
+    })
 }
 
 // ---- Decoder --------------------------------------------------------------
@@ -360,7 +372,8 @@ impl MeiseiDecoder {
         let v = first.variant;
         if v == Variant::Ims100 {
             // The checksum of the position block.
-            let sum = first.words[10..12].iter().chain(&w[..11]).fold(0u16, |a, &x| a.wrapping_add(x));
+            let sum =
+                first.words[10..12].iter().chain(&w[..11]).fold(0u16, |a, &x| a.wrapping_add(x));
             if sum != w[11] {
                 return;
             }
@@ -412,7 +425,8 @@ mod tests {
     use super::*;
 
     fn arr(s: &str) -> [u16; 12] {
-        let v: Vec<u16> = s.split_whitespace().map(|x| u16::from_str_radix(x, 16).unwrap()).collect();
+        let v: Vec<u16> =
+            s.split_whitespace().map(|x| u16::from_str_radix(x, 16).unwrap()).collect();
         v.try_into().unwrap()
     }
 
@@ -424,18 +438,18 @@ mod tests {
     /// A real iMS-100 flight (Indonesia, 2019), the words of the sub-frames:
     /// first, second, first, second of each second.
     const IMS: &[&str] = &[
-    "241E 800A 0000 0000 0000 28D1 6111 30C1 0000 0000 55F0 0018",
-    "2F25 FF7E FDED 06DB B388 1AB2 1A1C C462 2480 3F8E 0789 A1C2",
-    "241F 2D78 0000 0000 0000 28CF 8F37 31C1 0000 0000 5515 0800",
-    "0700 006C 0300 0103 080B 0E10 1216 171A 1B1F 20C1 C2C3 A672",
-    "2420 8F37 F386 4AD5 0000 28D3 6111 30C1 0000 0044 59D8 0018",
-    "2F25 FF7E FDC5 06DB B390 1AB4 721C C462 2480 402E 06FE FDA1",
-    "2421 0000 AFF7 3F2C 0000 28DF 6111 31C1 F526 0000 5915 0800",
-    "0700 006E 0301 161A 4626 260B 2821 1F02 351A 1232 1F2E 9B6C",
-    "2422 800B 0A13 3FA5 0000 28E3 6110 30C1 0000 0000 5DC0 0018",
-    "2F25 FF7E FD9B 06DB B3A8 1AB6 841C C462 2480 3FB6 068F 1292",
-    "2423 2D7F 9DF1 3FC4 0000 28E1 8F37 31C1 0000 0000 5D15 0800",
-    "0700 006C 0302 657A 8C67 4703 5B6E 9F0F 0327 484E 0D12 FB6B",
+        "241E 800A 0000 0000 0000 28D1 6111 30C1 0000 0000 55F0 0018",
+        "2F25 FF7E FDED 06DB B388 1AB2 1A1C C462 2480 3F8E 0789 A1C2",
+        "241F 2D78 0000 0000 0000 28CF 8F37 31C1 0000 0000 5515 0800",
+        "0700 006C 0300 0103 080B 0E10 1216 171A 1B1F 20C1 C2C3 A672",
+        "2420 8F37 F386 4AD5 0000 28D3 6111 30C1 0000 0044 59D8 0018",
+        "2F25 FF7E FDC5 06DB B390 1AB4 721C C462 2480 402E 06FE FDA1",
+        "2421 0000 AFF7 3F2C 0000 28DF 6111 31C1 F526 0000 5915 0800",
+        "0700 006E 0301 161A 4626 260B 2821 1F02 351A 1232 1F2E 9B6C",
+        "2422 800B 0A13 3FA5 0000 28E3 6110 30C1 0000 0000 5DC0 0018",
+        "2F25 FF7E FD9B 06DB B3A8 1AB6 841C C462 2480 3FB6 068F 1292",
+        "2423 2D7F 9DF1 3FC4 0000 28E1 8F37 31C1 0000 0000 5D15 0800",
+        "0700 006C 0302 657A 8C67 4703 5B6E 9F0F 0327 484E 0D12 FB6B",
     ];
 
     fn ims(i: usize) -> [u16; 12] {
@@ -446,7 +460,10 @@ mod tests {
     fn the_generator_is_the_product_of_the_two_factors() {
         // (x^6+x^4+x^2+x+1)(x^6+x+1)
         let (a, b) = (0b101_0111u32, 0b100_0011u32);
-        assert_eq!(GEN, (0..7).fold(0, |acc, i| if b >> i & 1 == 1 { acc ^ (a << i) } else { acc }));
+        assert_eq!(
+            GEN,
+            (0..7).fold(0, |acc, i| if b >> i & 1 == 1 { acc ^ (a << i) } else { acc })
+        );
     }
 
     #[test]
@@ -474,7 +491,11 @@ mod tests {
         let p = position(Variant::Rs11g, &arr(RS_B0)).expect("a place");
         assert!((p.lat - 52.4).abs() < 0.1 && (p.lon - 14.5).abs() < 0.1, "{} {}", p.lat, p.lon);
         assert!((p.alt_m - 10_404.13).abs() < 1.0, "{}", p.alt_m);
-        assert!((p.speed_ms - 31.16).abs() < 0.01 && (p.course_deg - 77.97).abs() < 0.01 && (p.climb_ms - 5.92).abs() < 0.01);
+        assert!(
+            (p.speed_ms - 31.16).abs() < 0.01
+                && (p.course_deg - 77.97).abs() < 0.01
+                && (p.climb_ms - 5.92).abs() < 0.01
+        );
     }
 
     #[test]
@@ -495,9 +516,19 @@ mod tests {
     #[test]
     fn a_real_ims100_position_block_gives_a_flight_over_bali() {
         let p = position(Variant::Ims100, &ims(1)).expect("a place");
-        assert!((p.lat + 8.7578).abs() < 0.001 && (p.lon - 115.2).abs() < 1.0, "{} {}", p.lat, p.lon);
+        assert!(
+            (p.lat + 8.7578).abs() < 0.001 && (p.lon - 115.2).abs() < 1.0,
+            "{} {}",
+            p.lat,
+            p.lon
+        );
         assert!((p.alt_m - 17_495.3).abs() < 1.0, "{}", p.alt_m);
-        assert!((p.course_deg - 162.7).abs() < 0.01 && (p.speed_ms - 9.92).abs() < 0.1, "{} {}", p.course_deg, p.speed_ms);
+        assert!(
+            (p.course_deg - 162.7).abs() < 0.01 && (p.speed_ms - 9.92).abs() < 0.1,
+            "{} {}",
+            p.course_deg,
+            p.speed_ms
+        );
     }
 
     /// The serial of the real flight, in the float of the counter 0x2420.
@@ -513,8 +544,12 @@ mod tests {
     #[test]
     fn the_real_ims100_calibration_gives_a_stratospheric_temperature() {
         let mut c = Config::new();
-        let t = [60.0, 40.04, 35.05, 29.98, 20.07, 0.0, -10.06, -20.03, -29.99, -39.98, -64.96, -84.92];
-        let r = [0.67456, 1.28937, 1.53607, 1.84266, 2.67276, 6.07194, 9.52729, 15.33, 25.3537, 43.5006, 195.855, 727.169];
+        let t =
+            [60.0, 40.04, 35.05, 29.98, 20.07, 0.0, -10.06, -20.03, -29.99, -39.98, -64.96, -84.92];
+        let r = [
+            0.67456, 1.28937, 1.53607, 1.84266, 2.67276, 6.07194, 9.52729, 15.33, 25.3537, 43.5006,
+            195.855, 727.169,
+        ];
         let k = [-2029.53, 3581.07, -1750.91, 260.8, -36.49026, 99.65264, 0.757661, -2.908408];
         c.value[17..29].copy_from_slice(&t);
         c.value[33..45].copy_from_slice(&r);
@@ -571,7 +606,12 @@ mod tests {
         out
     }
 
-    fn run(d: &mut MeiseiDecoder, subframes: &[([u16; 12], bool)], rate: f64, invert: bool) -> Vec<SondeFix> {
+    fn run(
+        d: &mut MeiseiDecoder,
+        subframes: &[([u16; 12], bool)],
+        rate: f64,
+        invert: bool,
+    ) -> Vec<SondeFix> {
         let mut sym: Vec<u8> = (0..400).map(|k| (k % 2) as u8).collect();
         let mut level = 0;
         for (w, second) in subframes {

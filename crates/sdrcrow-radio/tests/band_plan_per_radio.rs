@@ -158,7 +158,11 @@ fn a_radio_on_its_own_plan_does_not_touch_another_and_is_not_touched() {
     );
     b.drain();
     assert!(b.confirmed() || b.seen.radio_cfg.is_none(), "B was not asked to withdraw anything");
-    assert_eq!(b.tune(14_074_000.0), 14_074_000.0, "B's plan is the station's: 20 m is still there");
+    assert_eq!(
+        b.tune(14_074_000.0),
+        14_074_000.0,
+        "B's plan is the station's: 20 m is still there"
+    );
     assert_eq!(b.tune(7_074_000.0), 7_074_000.0);
 
     // Both radios confirm lists with 40 m ticked and 20 m not. A frequency in
@@ -171,12 +175,20 @@ fn a_radio_on_its_own_plan_does_not_touch_another_and_is_not_touched() {
     assert_eq!(a.tune(7_074_000.0), 7_074_000.0, "40 m is YES on A");
     assert_eq!(b.tune(7_074_000.0), 7_074_000.0, "40 m is YES on B");
     assert_eq!(a.tune(14_074_000.0), 14_074_000.0, "no 20 m on A's own plan: in no band, open");
-    assert_eq!(b.tune(14_074_000.0), 7_074_000.0, "20 m is on B's (the station's) plan and off its list");
+    assert_eq!(
+        b.tune(14_074_000.0),
+        7_074_000.0,
+        "20 m is on B's (the station's) plan and off its list"
+    );
 
     // The choice is in A's radio.json and in no other.
     let a_json = std::fs::read_to_string(root.join("radio-1").join("radio.json")).unwrap();
-    assert!(a_json.contains("\"band_plan\": \"no-20m\"") || a_json.contains("\"band_plan\":\"no-20m\""), "{a_json}");
-    let b_json = std::fs::read_to_string(root.join("radio-2").join("radio.json")).unwrap_or_default();
+    assert!(
+        a_json.contains("\"band_plan\": \"no-20m\"") || a_json.contains("\"band_plan\":\"no-20m\""),
+        "{a_json}"
+    );
+    let b_json =
+        std::fs::read_to_string(root.join("radio-2").join("radio.json")).unwrap_or_default();
     assert!(!b_json.contains("no-20m"), "B's file knows nothing of A's plan: {b_json}");
 
     // A plan some radio runs cannot be deleted from under it.

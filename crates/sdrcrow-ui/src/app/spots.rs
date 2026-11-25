@@ -125,7 +125,10 @@ fn spot_row(ui: &mut egui::Ui, s: &Spot, now_utc: i64, needed: bool) -> egui::Re
                         ui,
                         36.0,
                         egui::Label::new(
-                            RichText::new(tr!("decodes-new")).size(10.0).strong().color(crate::theme::GREEN()),
+                            RichText::new(tr!("decodes-new"))
+                                .size(10.0)
+                                .strong()
+                                .color(crate::theme::GREEN()),
                         ),
                     );
                 }
@@ -216,7 +219,9 @@ fn opening_row(ui: &mut egui::Ui, o: &sdrcrow_types::BandOpening, now: i64) {
                     ui,
                     74.0,
                     egui::Label::new(
-                        RichText::new(tr!("spots-n-calls", n = o.short_calls)).size(10.5).color(gray),
+                        RichText::new(tr!("spots-n-calls", n = o.short_calls))
+                            .size(10.5)
+                            .color(gray),
                     ),
                 );
                 col(
@@ -500,11 +505,7 @@ impl SdrcrowApp {
 
         // Take a finished result.
         if let Some(inbox) = &self.broadcast_load {
-            let done = if let Ok(mut g) = inbox.lock() {
-                g.take()
-            } else {
-                None
-            };
+            let done = if let Ok(mut g) = inbox.lock() { g.take() } else { None };
             if let Some(res) = done {
                 self.broadcast_load = None;
                 self.broadcast_load_done = true;
@@ -585,35 +586,37 @@ impl SdrcrowApp {
         self.spots.iter().chain(self.broadcast_spots.iter())
     }
 
-#[cfg(target_arch = "wasm32")]
-fn broadcast_url(peer_url: &str) -> Option<String> {
-    let base = crate::login::http_base(&crate::login::station_key(peer_url))?;
-    Some(format!("{base}/broadcast-schedule"))
-}
-
-#[cfg(target_arch = "wasm32")]
-async fn fetch_broadcast(url: &str) -> Result<Vec<sdrcrow_types::BroadcastStation>, String> {
-    use wasm_bindgen::JsCast;
-    let window = web_sys::window().ok_or_else(|| "no window".to_string())?;
-    let init = web_sys::RequestInit::new();
-    init.set_method("GET");
-    init.set_mode(web_sys::RequestMode::SameOrigin);
-    let request = web_sys::Request::new_with_str_and_init(url, &init).map_err(|_| "request".to_string())?;
-    let resp = wasm_bindgen_futures::JsFuture::from(window.fetch_with_request(&request))
-        .await
-        .map_err(|_| "fetch".to_string())?
-        .dyn_into::<web_sys::Response>()
-        .map_err(|_| "response".to_string())?;
-    if resp.status() != 200 {
-        return Err(format!("HTTP {}", resp.status()));
+    #[cfg(target_arch = "wasm32")]
+    fn broadcast_url(peer_url: &str) -> Option<String> {
+        let base = crate::login::http_base(&crate::login::station_key(peer_url))?;
+        Some(format!("{base}/broadcast-schedule"))
     }
-    let text = wasm_bindgen_futures::JsFuture::from(resp.text().map_err(|_| "text".to_string())?)
-        .await
-        .map_err(|_| "text".to_string())?
-        .as_string()
-        .ok_or_else(|| "text".to_string())?;
-    serde_json::from_str(&text).map_err(|e| e.to_string())
-}
+
+    #[cfg(target_arch = "wasm32")]
+    async fn fetch_broadcast(url: &str) -> Result<Vec<sdrcrow_types::BroadcastStation>, String> {
+        use wasm_bindgen::JsCast;
+        let window = web_sys::window().ok_or_else(|| "no window".to_string())?;
+        let init = web_sys::RequestInit::new();
+        init.set_method("GET");
+        init.set_mode(web_sys::RequestMode::SameOrigin);
+        let request = web_sys::Request::new_with_str_and_init(url, &init)
+            .map_err(|_| "request".to_string())?;
+        let resp = wasm_bindgen_futures::JsFuture::from(window.fetch_with_request(&request))
+            .await
+            .map_err(|_| "fetch".to_string())?
+            .dyn_into::<web_sys::Response>()
+            .map_err(|_| "response".to_string())?;
+        if resp.status() != 200 {
+            return Err(format!("HTTP {}", resp.status()));
+        }
+        let text =
+            wasm_bindgen_futures::JsFuture::from(resp.text().map_err(|_| "text".to_string())?)
+                .await
+                .map_err(|_| "text".to_string())?
+                .as_string()
+                .ok_or_else(|| "text".to_string())?;
+        serde_json::from_str(&text).map_err(|e| e.to_string())
+    }
 
     /// The "who heard me" reporters to draw, when the overlay is on: the
     /// [`SpotKind::HeardMe`] spots from the snapshot, cloned out. Empty when
@@ -688,10 +691,14 @@ async fn fetch_broadcast(url: &str) -> Result<Vec<sdrcrow_types::BroadcastStatio
     pub(in crate::app) fn spots_window(&mut self, ctx: &egui::Context, cmds: &mut Vec<Command>) {
         let mut clicked: Option<Spot> = None;
         let mut open_setup = false;
-        let open =
-            self.tool_window(ctx, "spots", &tr!("spots-spots"), [580.0, 480.0], self.show_spots, |me, ui| {
-                me.spots_body(ui, &mut clicked, &mut open_setup)
-            });
+        let open = self.tool_window(
+            ctx,
+            "spots",
+            &tr!("spots-spots"),
+            [580.0, 480.0],
+            self.show_spots,
+            |me, ui| me.spots_body(ui, &mut clicked, &mut open_setup),
+        );
         self.show_spots = open;
         if open_setup {
             // Open the main Settings dialog on the Spots tab.
@@ -755,18 +762,14 @@ async fn fetch_broadcast(url: &str) -> Result<Vec<sdrcrow_types::BroadcastStatio
                 self.spot_in_view_only = !self.spot_in_view_only;
             }
             if crate::chrome::chip(ui, self.view.spots_openings, tr!("spots-openings"))
-                .on_hover_text(
-                    tr!("spots-band-opening-detections-paths"),
-                )
+                .on_hover_text(tr!("spots-band-opening-detections-paths"))
                 .clicked()
             {
                 self.view.spots_openings = !self.view.spots_openings;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if crate::chrome::chip(ui, false, "KML")
-                    .on_hover_text(
-                        tr!("spots-save-the-spots-you-can-see-as-a"),
-                    )
+                    .on_hover_text(tr!("spots-save-the-spots-you-can-see-as-a"))
                     .clicked()
                 {
                     // What is on screen, not the whole buffer: exporting all
@@ -847,9 +850,7 @@ async fn fetch_broadcast(url: &str) -> Result<Vec<sdrcrow_types::BroadcastStatio
                 let all = self.ui_settings.broadcast_labels_all;
                 let label = if all { tr!("spots-bc-all") } else { tr!("spots-bc-tuned") };
                 if crate::chrome::chip(ui, all, label)
-                    .on_hover_text(
-                        tr!("spots-which-broadcasters-the-waterfall"),
-                    )
+                    .on_hover_text(tr!("spots-which-broadcasters-the-waterfall"))
                     .clicked()
                 {
                     self.ui_settings.broadcast_labels_all = !all;

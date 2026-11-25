@@ -285,8 +285,13 @@ impl super::SdrcrowApp {
                 self.show_meshtastic = !self.show_meshtastic;
             }
             let rc_active = self.radio_classic_active();
-            let rc = crate::chrome::chip_sized(ui, rc_active, tr!("topbar-radio"), egui::vec2(SLOT_W, SLOT_H))
-                .on_hover_text(tr!("extras-radio-hint"));
+            let rc = crate::chrome::chip_sized(
+                ui,
+                rc_active,
+                tr!("topbar-radio"),
+                egui::vec2(SLOT_W, SLOT_H),
+            )
+            .on_hover_text(tr!("extras-radio-hint"));
             if rc.clicked() {
                 self.toggle_radio_classic();
             }
@@ -361,12 +366,11 @@ mod tests {
 
     #[test]
     fn a_place_saved_on_a_bigger_screen_is_pulled_back() {
-        let g =
-            sdrcrow_types::DetachedWindow {
-                size: [700.0, 200.0],
-                pos: Some([5000.0, 4000.0]),
-                level: Default::default(),
-            };
+        let g = sdrcrow_types::DetachedWindow {
+            size: [700.0, 200.0],
+            pos: Some([5000.0, 4000.0]),
+            level: Default::default(),
+        };
         let (pos, size) = extras_place(Some(g), screen(), screen());
         assert!(screen().contains_rect(egui::Rect::from_min_size(pos, egui::vec2(size.x, 40.0))));
     }

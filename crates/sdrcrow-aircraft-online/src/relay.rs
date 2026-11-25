@@ -257,8 +257,10 @@ impl<U: Upstream> Relay<U> {
         let mut got = self.obtain(now, &req);
         // adsbdb answers 404 "unknown callsign" for a flight it has no route for,
         // even when it knows the airframe: ask again for the airframe alone.
-        if let (Request::Adsbdb { icao, callsign: Some(_) }, Got::Reply(Reply::Adsbdb(Lookup::NotFound), ..)) =
-            (&req, &got)
+        if let (
+            Request::Adsbdb { icao, callsign: Some(_) },
+            Got::Reply(Reply::Adsbdb(Lookup::NotFound), ..),
+        ) = (&req, &got)
         {
             got = self.obtain(now, &Request::Adsbdb { icao: *icao, callsign: None });
         }
@@ -515,7 +517,10 @@ mod tests {
         let up = Fake::new(|r| match r {
             Request::Adsbdb { callsign: Some(_), .. } => Reply::Adsbdb(Lookup::NotFound),
             Request::Adsbdb { callsign: None, .. } => Reply::Adsbdb(Lookup::Found(Adsbdb {
-                aircraft: Some(AircraftInfo { type_name: Some("R44".into()), ..Default::default() }),
+                aircraft: Some(AircraftInfo {
+                    type_name: Some("R44".into()),
+                    ..Default::default()
+                }),
                 route: None,
             })),
             Request::Photo { .. } => Reply::Photo(Lookup::NotFound),

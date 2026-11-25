@@ -160,14 +160,14 @@ fn accept_loop(
 
                 let (stop, clients, req_tx) =
                     (Arc::clone(&stop), Arc::clone(&clients), req_tx.clone());
-                let spawned = std::thread::Builder::new()
-                    .name("sdrcrow-kiss-client".into())
-                    .spawn(move || {
+                let spawned = std::thread::Builder::new().name("sdrcrow-kiss-client".into()).spawn(
+                    move || {
                         client_loop(reader, &stop, &req_tx);
                         let n = clients.fetch_sub(1, Ordering::SeqCst).saturating_sub(1);
                         let _ = req_tx.send(KissRequest::Clients(n));
                         info!("KISS client gone");
-                    });
+                    },
+                );
                 if let Err(e) = spawned {
                     warn!("starting a KISS client thread: {e}");
                 }

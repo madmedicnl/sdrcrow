@@ -101,12 +101,22 @@ impl LrptPicture {
     /// rather than each time one more of its 14 segments arrives.
     pub fn take_finished(&mut self, flush: bool) -> Vec<FinishedRow> {
         let Some(first) = self.first_row else { return Vec::new() };
-        let newest = self.channels.values().filter_map(|c| c.rows.keys().next_back()).max().copied().unwrap_or(first);
+        let newest = self
+            .channels
+            .values()
+            .filter_map(|c| c.rows.keys().next_back())
+            .max()
+            .copied()
+            .unwrap_or(first);
         let mut out = Vec::new();
         for (&apid, ch) in &self.channels {
             for (&r, lines) in &ch.rows {
                 if (r < newest || flush) && self.sent.insert((apid, r)) {
-                    out.push(FinishedRow { apid, row: (r - first).max(0) as u32, lines: lines.clone() });
+                    out.push(FinishedRow {
+                        apid,
+                        row: (r - first).max(0) as u32,
+                        lines: lines.clone(),
+                    });
                 }
             }
         }
@@ -208,7 +218,10 @@ mod tests {
         assert!(p.take_finished(false).is_empty(), "the only row may still grow");
         p.push(&seg(64, 1_001_231, 0, 12));
         let done = p.take_finished(false);
-        assert_eq!(done.iter().map(|f| (f.apid, f.row)).collect::<Vec<_>>(), vec![(64, 0), (65, 0)]);
+        assert_eq!(
+            done.iter().map(|f| (f.apid, f.row)).collect::<Vec<_>>(),
+            vec![(64, 0), (65, 0)]
+        );
         assert_eq!(done[0].lines.len(), PICTURE_WIDTH * ROW_LINES);
         assert_eq!(done[0].lines[0], 10);
         assert!(p.take_finished(false).is_empty(), "each row once");

@@ -9973,6 +9973,8 @@ settings-ui-level-normal = Обычно
 
 settings-ui-level-top = Спереди
 
-settings-ui-level-fixed = В Wayland порядок окон определяет композитор
+settings-ui-level-fixed = В Wayland порядок окон определяет композитор; у мозаичного композитора слоёв для выбора нет.
 
 settings-ui-main-window = Главное окно
+
+settings-ui-level-undock-first = Открепите этот модуль, чтобы использовать это

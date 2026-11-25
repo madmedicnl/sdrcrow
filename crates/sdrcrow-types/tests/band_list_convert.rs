@@ -35,7 +35,8 @@ fn the_french_list_becomes_a_plan_for_region_1_and_leaves_the_lockout_alone() {
     let segs = plan.region(Region::R1).segments();
     assert!(segs.len() > 60, "{} segments", segs.len());
     assert!(
-        segs.iter().any(|s| s.lo == 7_000_000.0 && s.hi == 7_200_000.0
+        segs.iter().any(|s| s.lo == 7_000_000.0
+            && s.hi == 7_200_000.0
             && s.label == Some("40m - Radioamateur")),
         "the 40 m row"
     );

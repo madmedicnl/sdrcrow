@@ -9,6 +9,8 @@
 //! and the per-serial track book.
 
 pub mod bank;
+pub mod c34;
+pub mod cf06;
 pub mod controller;
 pub mod dfm;
 pub mod fsk;
@@ -17,18 +19,16 @@ pub mod imet54;
 pub mod lms6;
 pub mod m10;
 pub mod m20;
+pub mod meisei;
+pub mod mk2a;
+pub mod model;
 pub mod mrz;
 pub mod mts01;
-pub mod mk2a;
-pub mod meisei;
-pub mod c34;
-pub mod weathex;
-pub mod cf06;
-pub mod model;
-pub mod rs41meteo;
 pub mod rs255;
+pub mod rs41meteo;
 pub mod scan;
 pub mod tracks;
+pub mod weathex;
 
 pub use bank::SondeBank;
 pub use controller::SondeController;

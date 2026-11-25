@@ -5570,7 +5570,11 @@ pub(in crate::app) fn settings_perseus_tab(
                 .on_hover_text(tr!("settings-radio-dither-hover"))
                 .changed()
             {
-                push_gain(cmds, PerseusConfig::DITHER_ELEMENT, f64::from(u8::from(cfg.perseus.dither)));
+                push_gain(
+                    cmds,
+                    PerseusConfig::DITHER_ELEMENT,
+                    f64::from(u8::from(cfg.perseus.dither)),
+                );
             }
             ui.end_row();
 
@@ -5580,7 +5584,11 @@ pub(in crate::app) fn settings_perseus_tab(
                 .on_hover_text(tr!("settings-radio-preamp-hover"))
                 .changed()
             {
-                push_gain(cmds, PerseusConfig::PREAMP_ELEMENT, f64::from(u8::from(cfg.perseus.preamp)));
+                push_gain(
+                    cmds,
+                    PerseusConfig::PREAMP_ELEMENT,
+                    f64::from(u8::from(cfg.perseus.preamp)),
+                );
             }
             ui.end_row();
         });

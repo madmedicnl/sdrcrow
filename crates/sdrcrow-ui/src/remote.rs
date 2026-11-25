@@ -620,9 +620,7 @@ impl RemoteController {
                 self.transmitting = s.tx.ptt || s.tx.tune;
                 self.watch_frames(matches!(
                     s.rx[0].mode,
-                    sdrcrow_types::Mode::Ft8
-                        | sdrcrow_types::Mode::Ft4
-                        | sdrcrow_types::Mode::Ft2
+                    sdrcrow_types::Mode::Ft8 | sdrcrow_types::Mode::Ft4 | sdrcrow_types::Mode::Ft2
                 ));
                 self.pending.push_back(RadioEvent::State(s));
             }
@@ -646,8 +644,7 @@ impl RemoteController {
             ServerMsg::Recordings(l) => self.pending.push_back(RadioEvent::Recordings(l)),
             // The station's receive plan, the same answer an engine gives
             // locally: pushed as the event so both paths reach one handler.
-            ServerMsg::RecordingJobs(j) =>
-                self.pending.push_back(RadioEvent::RecordingJobs(j)),
+            ServerMsg::RecordingJobs(j) => self.pending.push_back(RadioEvent::RecordingJobs(j)),
             ServerMsg::DabSlide(s) => self.pending.push_back(RadioEvent::DabSlide(s)),
             ServerMsg::AudioLevel(l) => self.pending.push_back(RadioEvent::AudioLevel(l)),
             ServerMsg::TxRefused(why, hz) => {
@@ -700,9 +697,9 @@ impl RemoteController {
             )),
             ServerMsg::Error(e) => self.pending.push_back(RadioEvent::ConnectionLost(e)),
             ServerMsg::Notice(n) => self.pending.push_back(RadioEvent::Notice(n)),
-            ServerMsg::DyndnsAnswer { at_unix, ok, text } => self
-                .pending
-                .push_back(RadioEvent::DyndnsAnswer { at_unix, ok, text }),
+            ServerMsg::DyndnsAnswer { at_unix, ok, text } => {
+                self.pending.push_back(RadioEvent::DyndnsAnswer { at_unix, ok, text })
+            }
             ServerMsg::BandPlanExport { file, json } => {
                 self.pending.push_back(RadioEvent::BandPlanExport { file, json })
             }
@@ -759,9 +756,7 @@ impl RemoteController {
                 self.voice_recording = v.recording.is_some();
                 self.pending.push_back(RadioEvent::VoiceStatus(v));
             }
-            ServerMsg::UnbvStatus(s) => {
-                self.pending.push_back(RadioEvent::UnbvStatus(s))
-            }
+            ServerMsg::UnbvStatus(s) => self.pending.push_back(RadioEvent::UnbvStatus(s)),
             ServerMsg::Spots(s) => self.pending.push_back(RadioEvent::Spots(s)),
             ServerMsg::BandOpenings(o) => self.pending.push_back(RadioEvent::BandOpenings(o)),
             ServerMsg::NetStatus(s) => self.pending.push_back(RadioEvent::NetStatus(s)),

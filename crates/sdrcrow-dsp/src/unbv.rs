@@ -53,19 +53,15 @@ impl UnbvSettings {
     pub fn sane(self) -> Self {
         Self {
             factor: self.factor.clamp(MIN_FACTOR, MAX_FACTOR),
-            centre_hz: self.centre_hz.clamp(
-                sdrcrow_types::unbv::MIN_CENTRE_HZ,
-                sdrcrow_types::unbv::MAX_CENTRE_HZ,
-            ),
+            centre_hz: self
+                .centre_hz
+                .clamp(sdrcrow_types::unbv::MIN_CENTRE_HZ, sdrcrow_types::unbv::MAX_CENTRE_HZ),
         }
     }
 
     /// The slice the encoded signal occupies, in Hz — 1002–1048 at the default.
     pub fn band_hz(&self) -> (f64, f64) {
-        (
-            self.centre_hz + SPEECH_LO_HZ / self.factor,
-            self.centre_hz + SPEECH_HI_HZ / self.factor,
-        )
+        (self.centre_hz + SPEECH_LO_HZ / self.factor, self.centre_hz + SPEECH_HI_HZ / self.factor)
     }
 }
 
@@ -202,12 +198,7 @@ impl Unbv {
         let settings = settings.sane();
         // A message that drifted *up* needs a shift that goes down further as it
         // goes on, and `shift` counts positive as down — hence the minus.
-        let back = shift_ramped(
-            narrow,
-            -settings.centre_hz - fine_hz,
-            -drift_hz,
-            self.rate,
-        );
+        let back = shift_ramped(narrow, -settings.centre_hz - fine_hz, -drift_hz, self.rate);
         let fast = compress(&back, settings.factor);
         let band = band_limit(&fast, SPEECH_LO_HZ, SPEECH_HI_HZ, self.rate);
         normalise(band)
@@ -415,8 +406,7 @@ mod tests {
             s2 = s1;
             s1 = s0;
         }
-        ((s1 * s1 + s2 * s2 - 2.0 * k.cos() * s1 * s2).max(0.0)).sqrt()
-            / signal.len().max(1) as f64
+        ((s1 * s1 + s2 * s2 - 2.0 * k.cos() * s1 * s2).max(0.0)).sqrt() / signal.len().max(1) as f64
     }
 
     /// The strongest frequency in a range, and how strong it is.
@@ -522,7 +512,10 @@ mod tests {
         // negative one.
         let received = shift(&narrow, -3.0, RATE);
         let (rec_hz, _) = peak_in(&received, 1000.0, 1050.0, 0.2);
-        assert!((rec_hz - 1017.0).abs() < 1.0, "the arrival should be at 1017 Hz, it is {rec_hz:.1}");
+        assert!(
+            (rec_hz - 1017.0).abs() < 1.0,
+            "the arrival should be at 1017 Hz, it is {rec_hz:.1}"
+        );
         let back = unbv.decode_tuned(&received, settings, 3.0, 0.0);
         let (hz, _) = peak_in(&back, 650.0, 750.0, 0.5);
         assert!((hz - 700.0).abs() < 3.0, "fine-tuned back to {hz:.1} Hz, wanted 700");

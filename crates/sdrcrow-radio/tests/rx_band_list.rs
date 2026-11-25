@@ -129,7 +129,6 @@ fn receive_and_transmit_lists_are_independent() {
     assert_eq!(dial[1], 1_850_000.0, "20 m is TX YES but RX NO: no tuning");
 }
 
-
 /// A source that sends a steady carrier 1 kHz above the centre: in USB, a 1 kHz
 /// tone in the speakers.
 struct ToneRx {

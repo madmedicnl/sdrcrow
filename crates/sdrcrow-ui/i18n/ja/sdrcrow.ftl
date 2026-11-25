@@ -9903,6 +9903,8 @@ settings-ui-level-normal = 通常
 
 settings-ui-level-top = 前面
 
-settings-ui-level-fixed = Wayland ではコンポジタが重なり順を決めます
+settings-ui-level-fixed = Wayland ではコンポジタが重なり順を決めます。タイル型には選べる層がありません。
 
 settings-ui-main-window = メインウィンドウ
+
+settings-ui-level-undock-first = このモジュールを切り離すと使えます

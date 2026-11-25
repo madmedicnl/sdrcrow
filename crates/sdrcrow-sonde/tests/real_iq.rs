@@ -77,7 +77,14 @@ fn real_f32_sample_decodes() {
             if let Some(p) = f.pos.as_ref() {
                 println!(
                     "[{:3}] lat {:.6} lon {:.6} alt {:.1} vH {:.2} D {:.1} vV {:.2} sv {}",
-                    f.frame_num, p.lat, p.lon, p.alt_m, p.speed_ms, p.course_deg, p.climb_ms, p.num_sv
+                    f.frame_num,
+                    p.lat,
+                    p.lon,
+                    p.alt_m,
+                    p.speed_ms,
+                    p.course_deg,
+                    p.climb_ms,
+                    p.num_sv
                 );
             }
         }
@@ -91,7 +98,10 @@ fn real_f32_sample_decodes() {
     if std::env::var("SONDE_VERBOSE").is_ok() {
         for f in &all {
             let m = f.meteo;
-            println!("[{:3}] T {:?} RH {:?} P {:?}", f.frame_num, m.temp_c, m.humidity_pct, m.pressure_hpa);
+            println!(
+                "[{:3}] T {:?} RH {:?} P {:?}",
+                f.frame_num, m.temp_c, m.humidity_pct, m.pressure_hpa
+            );
         }
     }
     println!(
@@ -108,7 +118,10 @@ fn real_f32_sample_decodes() {
 #[ignore]
 fn real_recording_sweep() {
     let path = std::env::var("SONDE_IQ_WAV").expect("SONDE_IQ_WAV");
-    let (rate0, iq0) = read_wav(&path, std::env::var("SONDE_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(60.0));
+    let (rate0, iq0) = read_wav(
+        &path,
+        std::env::var("SONDE_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(60.0),
+    );
     // The decoder wants at least 48 kS/s: upsample x3 with linear interpolation.
     let rate = rate0 * 3.0;
     let mut iq = Vec::with_capacity(iq0.len() * 3);
@@ -135,7 +148,10 @@ fn real_recording_sweep() {
                 n += 1;
                 all.push((d.serial.clone(), d.frame_num, d.pos.as_ref().map(|p| p.alt_m)));
                 if first.is_none() {
-                    first = Some(format!("{} #{} {:?} pos={:?}", d.serial, d.frame_num, d.battery_v, d.pos));
+                    first = Some(format!(
+                        "{} #{} {:?} pos={:?}",
+                        d.serial, d.frame_num, d.battery_v, d.pos
+                    ));
                 }
             }
         }

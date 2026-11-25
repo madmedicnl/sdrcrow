@@ -447,8 +447,7 @@ impl SdrcrowApp {
             // here, so this is where an operator looks for it. Same button and same
             // code as Settings > Spots (any file: EiBi, Aoki, HFCC or an own list).
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if let Some(result) =
-                    crate::app::settings::net::import_button(ui, peer.as_deref())
+                if let Some(result) = crate::app::settings::net::import_button(ui, peer.as_deref())
                 {
                     imported = Some(result);
                 }
@@ -1244,12 +1243,11 @@ mod preview {
             crate::i18n::set_language(sdrcrow_types::UiLanguage::from_tag(tag).unwrap());
             app.schedule.show = true;
             app.schedule.local_time = local;
-            app.ui_settings.schedule_window =
-                Some(DetachedWindow {
-                    size: [width, 600.0],
-                    pos: Some([4.0, 4.0]),
-                    level: Default::default(),
-                });
+            app.ui_settings.schedule_window = Some(DetachedWindow {
+                size: [width, 600.0],
+                pos: Some([4.0, 4.0]),
+                level: Default::default(),
+            });
             let mut tex = crate::test_raster::Textures::default();
             let mut last = None;
             for i in 0..6 {

@@ -568,7 +568,10 @@ mod tests {
         assert_eq!(RecordingKind::Nothing.label(), "None");
         let text = serde_json::to_string(&j).unwrap();
         assert!(text.contains("nothing"), "the wire name is the serde one: {text}");
-        assert_eq!(serde_json::from_str::<RecordingJob>(&text).unwrap().kind, RecordingKind::Nothing);
+        assert_eq!(
+            serde_json::from_str::<RecordingJob>(&text).unwrap().kind,
+            RecordingKind::Nothing
+        );
         // A decoding appointment with no file is still a valid row.
         j.repeat = JobRepeat::Daily;
         j.start_min = 600;

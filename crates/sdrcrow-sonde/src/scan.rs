@@ -111,9 +111,8 @@ impl Accumulator {
             .collect();
         let freq = |k: usize| center_hz + (k as f64 - (n / 2) as f64) * bin_hz;
         // Which bins are inside the sonde band.
-        let inside: Vec<usize> = (0..n)
-            .filter(|&k| (SONDE_BAND_HZ.0..=SONDE_BAND_HZ.1).contains(&freq(k)))
-            .collect();
+        let inside: Vec<usize> =
+            (0..n).filter(|&k| (SONDE_BAND_HZ.0..=SONDE_BAND_HZ.1).contains(&freq(k))).collect();
         if inside.len() < 8 {
             return Vec::new();
         }

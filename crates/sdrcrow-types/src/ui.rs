@@ -2229,11 +2229,9 @@ impl UiSettings {
             // reach it, so a seed is made with no size — `detached_geometry`
             // reads that as "use the module's own" — and Normal, which is what
             // every window did before #748, keeps the `None`.
-            None if slot.level != WindowLevel::Normal => Some(DetachedWindow {
-                size: [0.0, 0.0],
-                pos: None,
-                level: slot.level,
-            }),
+            None if slot.level != WindowLevel::Normal => {
+                Some(DetachedWindow { size: [0.0, 0.0], pos: None, level: slot.level })
+            }
             None => None,
         }
     }
@@ -3126,45 +3124,45 @@ mod tests {
     }
 }
 
-    #[test]
-    fn a_window_level_is_normal_until_the_operator_says_otherwise() {
-        use DetachableModule::Panadapter;
+#[test]
+fn a_window_level_is_normal_until_the_operator_says_otherwise() {
+    use DetachableModule::Panadapter;
 
-        let window: DetachedWindow =
-            serde_json::from_str(r#"{"size":[800.0,600.0]}"#).expect("a window without a level");
-        assert_eq!(window.level, WindowLevel::Normal, "old configs load unchanged");
+    let window: DetachedWindow =
+        serde_json::from_str(r#"{"size":[800.0,600.0]}"#).expect("a window without a level");
+    assert_eq!(window.level, WindowLevel::Normal, "old configs load unchanged");
 
-        let mut settings = UiSettings::default();
-        settings.set_detached_level(Panadapter, WindowLevel::Top);
-        assert_eq!(settings.detached_level(Panadapter), WindowLevel::Top);
-        assert_eq!(
-            settings.detached_seed(Panadapter).map(|w| w.level),
-            Some(WindowLevel::Top),
-            "the level travels with the seed even before the window has a size"
-        );
+    let mut settings = UiSettings::default();
+    settings.set_detached_level(Panadapter, WindowLevel::Top);
+    assert_eq!(settings.detached_level(Panadapter), WindowLevel::Top);
+    assert_eq!(
+        settings.detached_seed(Panadapter).map(|w| w.level),
+        Some(WindowLevel::Top),
+        "the level travels with the seed even before the window has a size"
+    );
 
-        // Once the window has been open, the level is carried into the geometry
-        // and the geometry is kept.
-        settings.detached[Panadapter.index()].window =
-            Some(DetachedWindow { size: [640.0, 480.0], pos: None, level: WindowLevel::Normal });
-        settings.set_detached_level(Panadapter, WindowLevel::Bottom);
-        let stored = settings.detached[Panadapter.index()].window.expect("stored");
-        assert_eq!(stored.level, WindowLevel::Bottom);
-        assert_eq!(stored.size, [640.0, 480.0]);
-    }
+    // Once the window has been open, the level is carried into the geometry
+    // and the geometry is kept.
+    settings.detached[Panadapter.index()].window =
+        Some(DetachedWindow { size: [640.0, 480.0], pos: None, level: WindowLevel::Normal });
+    settings.set_detached_level(Panadapter, WindowLevel::Bottom);
+    let stored = settings.detached[Panadapter.index()].window.expect("stored");
+    assert_eq!(stored.level, WindowLevel::Bottom);
+    assert_eq!(stored.size, [640.0, 480.0]);
+}
 
-    #[test]
-    fn a_level_survives_a_config_round_trip() {
-        let mut settings = UiSettings::default();
-        settings.main_level = WindowLevel::Top;
-        settings.set_detached_level(DetachableModule::Controls, WindowLevel::Bottom);
+#[test]
+fn a_level_survives_a_config_round_trip() {
+    let mut settings = UiSettings::default();
+    settings.main_level = WindowLevel::Top;
+    settings.set_detached_level(DetachableModule::Controls, WindowLevel::Bottom);
 
-        let json = serde_json::to_string(&settings).expect("serialise");
-        let back: UiSettings = serde_json::from_str(&json).expect("read back");
+    let json = serde_json::to_string(&settings).expect("serialise");
+    let back: UiSettings = serde_json::from_str(&json).expect("read back");
 
-        assert_eq!(back.main_level, WindowLevel::Top);
-        assert_eq!(back.detached_level(DetachableModule::Controls), WindowLevel::Bottom);
-    }
+    assert_eq!(back.main_level, WindowLevel::Top);
+    assert_eq!(back.detached_level(DetachableModule::Controls), WindowLevel::Bottom);
+}
 
 #[cfg(test)]
 mod advisory_tests {
@@ -3206,5 +3204,4 @@ mod advisory_tests {
             assert_eq!(keys.iter().filter(|k| *k == a).count(), 1, "{a} listed twice");
         }
     }
-
 }

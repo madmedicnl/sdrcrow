@@ -24,7 +24,8 @@ fn the_wxsat_lane_remembers_its_channel_and_clamps_a_stray_one() {
     assert!(dir.join("wxsat.json").exists());
     assert_eq!(sdrcrow_config::load_wxsat_config(), mine, "the lane forgot what it was told");
 
-    let stray = sdrcrow_types::WxsatSettings { enabled: true, frequency_hz: 6.0e9, ..Default::default() };
+    let stray =
+        sdrcrow_types::WxsatSettings { enabled: true, frequency_hz: 6.0e9, ..Default::default() };
     sdrcrow_config::save_wxsat_config(&stray).unwrap();
     assert_eq!(sdrcrow_config::load_wxsat_config().frequency_hz, sdrcrow_types::WXSAT_BAND_HZ.1);
 

@@ -7,8 +7,8 @@
 //! battery, position). Model-specific detail (RS41 sub-block CRCs, PTU
 //! calibration…) stays inside the model's own module.
 
-use sdrcrow_dsp::Complex32;
 use crate::rs41meteo::Calibration;
+use sdrcrow_dsp::Complex32;
 use xng_mode_sonde::{Decoded, GpsPos, SondeChannelDecoder};
 
 /// A radiosonde model this build can decode.
@@ -46,7 +46,22 @@ pub enum SondeModel {
 
 impl SondeModel {
     /// Every model decoded, in the order a lane tries them.
-    pub const ALL: &'static [SondeModel] = &[SondeModel::Rs41, SondeModel::Dfm, SondeModel::M10, SondeModel::M20, SondeModel::Imet4, SondeModel::Mrz, SondeModel::Lms6, SondeModel::Mts01, SondeModel::Imet54, SondeModel::Mk2a, SondeModel::Meisei, SondeModel::C34, SondeModel::Weathex, SondeModel::Cf06];
+    pub const ALL: &'static [SondeModel] = &[
+        SondeModel::Rs41,
+        SondeModel::Dfm,
+        SondeModel::M10,
+        SondeModel::M20,
+        SondeModel::Imet4,
+        SondeModel::Mrz,
+        SondeModel::Lms6,
+        SondeModel::Mts01,
+        SondeModel::Imet54,
+        SondeModel::Mk2a,
+        SondeModel::Meisei,
+        SondeModel::C34,
+        SondeModel::Weathex,
+        SondeModel::Cf06,
+    ];
 
     /// The type as printed in the track table and sent to SondeHub.
     pub fn name(self) -> &'static str {
@@ -126,7 +141,10 @@ pub struct Rs41Decoder {
 
 impl Rs41Decoder {
     pub fn new(input_rate: f64, freq_offset_hz: f64) -> Result<Self, String> {
-        Ok(Self { inner: SondeChannelDecoder::new(input_rate, freq_offset_hz)?, cal: Calibration::default() })
+        Ok(Self {
+            inner: SondeChannelDecoder::new(input_rate, freq_offset_hz)?,
+            cal: Calibration::default(),
+        })
     }
 }
 
@@ -166,16 +184,32 @@ pub fn decoder_for(
         SondeModel::Dfm => Ok(Box::new(crate::dfm::DfmDecoder::new(input_rate, freq_offset_hz)?)),
         SondeModel::M10 => Ok(Box::new(crate::m10::M10Decoder::new(input_rate, freq_offset_hz)?)),
         SondeModel::M20 => Ok(Box::new(crate::m20::M20Decoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Imet4 => Ok(Box::new(crate::imet::Imet4Decoder::new(input_rate, freq_offset_hz)?)),
+        SondeModel::Imet4 => {
+            Ok(Box::new(crate::imet::Imet4Decoder::new(input_rate, freq_offset_hz)?))
+        }
         SondeModel::Mrz => Ok(Box::new(crate::mrz::MrzDecoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Lms6 => Ok(Box::new(crate::lms6::Lms6Decoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Mts01 => Ok(Box::new(crate::mts01::Mts01Decoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Imet54 => Ok(Box::new(crate::imet54::Imet54Decoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Mk2a => Ok(Box::new(crate::mk2a::Mk2aDecoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Meisei => Ok(Box::new(crate::meisei::MeiseiDecoder::new(input_rate, freq_offset_hz)?)),
+        SondeModel::Lms6 => {
+            Ok(Box::new(crate::lms6::Lms6Decoder::new(input_rate, freq_offset_hz)?))
+        }
+        SondeModel::Mts01 => {
+            Ok(Box::new(crate::mts01::Mts01Decoder::new(input_rate, freq_offset_hz)?))
+        }
+        SondeModel::Imet54 => {
+            Ok(Box::new(crate::imet54::Imet54Decoder::new(input_rate, freq_offset_hz)?))
+        }
+        SondeModel::Mk2a => {
+            Ok(Box::new(crate::mk2a::Mk2aDecoder::new(input_rate, freq_offset_hz)?))
+        }
+        SondeModel::Meisei => {
+            Ok(Box::new(crate::meisei::MeiseiDecoder::new(input_rate, freq_offset_hz)?))
+        }
         SondeModel::C34 => Ok(Box::new(crate::c34::C34Decoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Weathex => Ok(Box::new(crate::weathex::WeathexDecoder::new(input_rate, freq_offset_hz)?)),
-        SondeModel::Cf06 => Ok(Box::new(crate::cf06::Cf06Decoder::new(input_rate, freq_offset_hz)?)),
+        SondeModel::Weathex => {
+            Ok(Box::new(crate::weathex::WeathexDecoder::new(input_rate, freq_offset_hz)?))
+        }
+        SondeModel::Cf06 => {
+            Ok(Box::new(crate::cf06::Cf06Decoder::new(input_rate, freq_offset_hz)?))
+        }
     }
 }
 

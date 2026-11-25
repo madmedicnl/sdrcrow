@@ -27,12 +27,12 @@ use std::time::SystemTime;
 
 use sdrcrow_dsp::NavtexRx;
 use sdrcrow_types::{
-    DigiConfig, DigiStatus, Mode, NavtexMessage, NavtexStatus, QsoStep, TranscriptLine,
-    NAVTEX_MESSAGE_MAX,
+    DigiConfig, DigiStatus, Mode, NAVTEX_MESSAGE_MAX, NavtexMessage, NavtexStatus, QsoStep,
+    TranscriptLine,
 };
 
-use crate::controller::DigiAction;
 use crate::DigiEngine;
+use crate::controller::DigiAction;
 
 /// Characters of loose text kept — what was decoded outside any message.
 const TEXT_CAP: usize = 8_000;

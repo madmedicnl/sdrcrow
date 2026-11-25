@@ -62,7 +62,7 @@ async fn spawn_server(port: u16, access: Option<AccessFn>) {
             event_rx: handles.event_rx,
             spectrum_out: handles.spectrum_out,
             wide_spectrum_out: handles.wide_spectrum_out,
-        zoom_spectrum_out: handles.zoom_spectrum_out,
+            zoom_spectrum_out: handles.zoom_spectrum_out,
             audio_rx: audio_consumer,
             mic_tx: mic_producer,
         }],
@@ -353,7 +353,8 @@ async fn a_signed_in_clients_screen_lands_in_its_own_profile() {
     }
 
     // On disk, under the profile and not only the default.
-    let saved = std::fs::read_to_string(dir.join("clientsettings.json")).expect("clientsettings.json written");
+    let saved = std::fs::read_to_string(dir.join("clientsettings.json"))
+        .expect("clientsettings.json written");
     assert!(saved.contains(user), "the profile is in the store: {saved}");
 
     // A new session is offered that profile's own set, unasked.

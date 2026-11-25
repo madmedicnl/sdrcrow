@@ -68,7 +68,8 @@ fn beacon(radial_deg: f64, with_ident: bool) -> Vec<Complex32> {
             let t = i as f64 / RATE;
             let var = 0.30 * (TAU * 30.0 * t - theta).cos();
             let reference = 0.30 * (TAU * 9960.0 * t + 16.0 * (TAU * 30.0 * t).sin()).cos();
-            let ident = if with_ident && key_down(t) { 0.10 * (TAU * 1020.0 * t).cos() } else { 0.0 };
+            let ident =
+                if with_ident && key_down(t) { 0.10 * (TAU * 1020.0 * t).cos() } else { 0.0 };
             let env = 0.4 * (1.0 + var + reference + ident);
             let (s, c) = (TAU * CARRIER_OFFSET_HZ * t).sin_cos();
             Complex32::new((env * c + 0.002 * rnd()) as f32, (env * s + 0.002 * rnd()) as f32)
@@ -189,9 +190,8 @@ fn the_radial_of_a_beacon_reaches_the_read_out() {
         h.cmd_tx.send(Command::SetVfo { vfo: Vfo::A, hz: VOR_HZ }).unwrap();
         h.cmd_tx.send(Command::SetMode { rx: RxId::Main, mode: Mode::Am }).unwrap();
 
-        let st = status(&h, &format!("a lock on the {radial}° radial"), 30, |s| {
-            s.running && s.locked
-        });
+        let st =
+            status(&h, &format!("a lock on the {radial}° radial"), 30, |s| s.running && s.locked);
         assert!(st.unavailable.is_none(), "{radial}: {:?}", st.unavailable);
         assert!((st.freq_hz - VOR_HZ).abs() < 1.0, "{radial}: channel {}", st.freq_hz);
         assert!(

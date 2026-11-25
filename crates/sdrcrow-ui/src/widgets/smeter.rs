@@ -323,12 +323,7 @@ pub enum Turn {
 /// Drawn after the face, over its edges, and given their own hit areas: the
 /// face is one big click target, and without these a click on an arrow would
 /// also cycle the face.
-fn arrows(
-    ui: &mut Ui,
-    resp: &Response,
-    meters: Option<&Meters>,
-    view: MeterView,
-) -> Option<Turn> {
+fn arrows(ui: &mut Ui, resp: &Response, meters: Option<&Meters>, view: MeterView) -> Option<Turn> {
     let rect = resp.rect;
     if rect.width() < ARROWS_MIN_W {
         return None;

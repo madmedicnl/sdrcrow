@@ -68,7 +68,9 @@ struct State {
 struct Hub(Arc<Mutex<State>>);
 
 fn hub(ctx: &egui::Context) -> Hub {
-    ctx.data_mut(|d| d.get_temp_mut_or_insert_with(egui::Id::new("qrz-card-hub"), Hub::default).clone())
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_insert_with(egui::Id::new("qrz-card-hub"), Hub::default).clone()
+    })
 }
 
 /// Switch the card on or off for this frame
@@ -137,7 +139,8 @@ pub fn store(ctx: &egui::Context, info: &CallsignInfo) -> bool {
     if s.cache.len() >= KEEP && !s.cache.contains_key(&key) {
         // Drop the fifth seen longest ago, not the lot: a sweep of the pointer
         // must not lose the cards it just visited.
-        let mut by_age: Vec<(String, f64)> = s.cache.iter().map(|(k, e)| (k.clone(), e.seen)).collect();
+        let mut by_age: Vec<(String, f64)> =
+            s.cache.iter().map(|(k, e)| (k.clone(), e.seen)).collect();
         by_age.sort_by(|a, b| a.1.total_cmp(&b.1));
         for (k, _) in by_age.into_iter().take(KEEP / 5) {
             s.cache.remove(&k);
@@ -215,8 +218,17 @@ pub fn section(ui: &mut egui::Ui, raw: &str) {
                     egui::Spinner::new(),
                 );
                 ui.vertical(|ui| {
-                    ui.label(RichText::new(call.as_str()).size(14.0).strong().color(crate::theme::TEXT_STRONG()));
-                    ui.label(RichText::new(tr!("qrzcard-loading")).italics().color(crate::theme::gray(130)));
+                    ui.label(
+                        RichText::new(call.as_str())
+                            .size(14.0)
+                            .strong()
+                            .color(crate::theme::TEXT_STRONG()),
+                    );
+                    ui.label(
+                        RichText::new(tr!("qrzcard-loading"))
+                            .italics()
+                            .color(crate::theme::gray(130)),
+                    );
                 });
             });
             // Keep painting so the card appears the moment the answer lands.
@@ -229,11 +241,7 @@ pub fn section(ui: &mut egui::Ui, raw: &str) {
 /// table cell). Nothing is added when the card is off or `raw` is no callsign,
 /// so the widget keeps whatever hover it already had.
 pub fn on_hover(resp: egui::Response, raw: &str) -> egui::Response {
-    if applies(&resp.ctx, raw) {
-        resp.on_hover_ui(|ui| section(ui, raw))
-    } else {
-        resp
-    }
+    if applies(&resp.ctx, raw) { resp.on_hover_ui(|ui| section(ui, raw)) } else { resp }
 }
 
 /// Say that the pointer is on a painter-drawn box showing a callsign (the
@@ -277,7 +285,8 @@ pub fn show_floating(ctx: &egui::Context) {
         let on_box = hover.as_ref().filter(|(_, _, t)| now - *t < 0.15);
         if let Some((raw, p, _)) = on_box {
             if s.float.as_ref().map(|f| f.call.as_str()) != Some(raw.as_str()) {
-                s.float = Some(Float { call: raw.clone(), pos: *p + egui::vec2(6.0, 10.0), rect: None });
+                s.float =
+                    Some(Float { call: raw.clone(), pos: *p + egui::vec2(6.0, 10.0), rect: None });
             }
         } else {
             let on_card = pointer
@@ -338,7 +347,8 @@ fn card(ui: &mut egui::Ui, call: &str, i: &CallsignInfo, tex: Option<&egui::Text
     ui.horizontal_top(|ui| {
         // The picture, or a plain tile where QRZ has none, so the card does
         // not change shape from one operator to the next.
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(PHOTO_PT, PHOTO_PT), egui::Sense::hover());
+        let (rect, _) =
+            ui.allocate_exact_size(egui::vec2(PHOTO_PT, PHOTO_PT), egui::Sense::hover());
         match tex {
             Some(t) => {
                 egui::Image::new(t)
@@ -350,7 +360,10 @@ fn card(ui: &mut egui::Ui, call: &str, i: &CallsignInfo, tex: Option<&egui::Text
                 // The record is here, the picture is still on its way.
                 ui.painter().rect_filled(rect, 4.0, crate::theme::gray(45));
                 ui.put(
-                    egui::Rect::from_center_size(rect.center() - egui::vec2(0.0, 8.0), egui::vec2(22.0, 22.0)),
+                    egui::Rect::from_center_size(
+                        rect.center() - egui::vec2(0.0, 8.0),
+                        egui::vec2(22.0, 22.0),
+                    ),
                     egui::Spinner::new(),
                 );
                 ui.painter().text(
@@ -460,9 +473,16 @@ fn card(ui: &mut egui::Ui, call: &str, i: &CallsignInfo, tex: Option<&egui::Text
             let grey = crate::theme::gray(130);
             ui.label(RichText::new(tr!("qrzcard-no-account")).size(10.5).italics().color(grey));
             let r = ui
-                .add(egui::Label::new(
-                    RichText::new(tr!("qrzcard-account-link")).size(10.5).italics().underline().color(grey),
-                ).sense(egui::Sense::click()))
+                .add(
+                    egui::Label::new(
+                        RichText::new(tr!("qrzcard-account-link"))
+                            .size(10.5)
+                            .italics()
+                            .underline()
+                            .color(grey),
+                    )
+                    .sense(egui::Sense::click()),
+                )
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
             if r.clicked() {
                 if let Ok(mut s) = hub(ui.ctx()).0.lock() {
@@ -477,9 +497,15 @@ fn card(ui: &mut egui::Ui, call: &str, i: &CallsignInfo, tex: Option<&egui::Text
     // never in the window the program runs in, which a web client would lose.
     let url = format!("https://www.qrz.com/db/{call}");
     let r = ui
-        .add(egui::Label::new(
-            RichText::new(format!("↗ QRZ.com/db/{call}")).size(10.0).underline().color(Color32::from_gray(150)),
-        ).sense(egui::Sense::click()))
+        .add(
+            egui::Label::new(
+                RichText::new(format!("↗ QRZ.com/db/{call}"))
+                    .size(10.0)
+                    .underline()
+                    .color(Color32::from_gray(150)),
+            )
+            .sense(egui::Sense::click()),
+        )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     if r.clicked() {
         crate::download::open_external(&url);

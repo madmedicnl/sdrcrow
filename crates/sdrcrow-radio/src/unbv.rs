@@ -47,11 +47,7 @@ impl UnbvPlan {
 
     /// Which block a playback position is in, counting from 1.
     pub fn block_at(&self, position: usize) -> usize {
-        self.starts
-            .iter()
-            .take_while(|&&start| start <= position)
-            .count()
-            .max(1)
+        self.starts.iter().take_while(|&&start| start <= position).count().max(1)
     }
 }
 
@@ -151,7 +147,9 @@ mod tests {
 
     fn tone(freq: f64, seconds: f64) -> Vec<f32> {
         let n = (seconds * RATE) as usize;
-        (0..n).map(|i| (std::f64::consts::TAU * freq * i as f64 / RATE).sin() as f32 * 0.4).collect()
+        (0..n)
+            .map(|i| (std::f64::consts::TAU * freq * i as f64 / RATE).sin() as f32 * 0.4)
+            .collect()
     }
 
     #[test]

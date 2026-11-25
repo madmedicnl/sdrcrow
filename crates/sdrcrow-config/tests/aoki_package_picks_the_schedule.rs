@@ -98,11 +98,8 @@ fn the_schedule_is_picked_even_when_the_user_list_comes_first() {
 
     // The user list first in the zip, the schedule second.
     let zip = root.join("nzb25.zip");
-    std::fs::write(
-        &zip,
-        stored_zip(&[("userlist1.txt", USER_LIST), ("nzb25.txt", SCHEDULE)]),
-    )
-    .expect("fixture");
+    std::fs::write(&zip, stored_zip(&[("userlist1.txt", USER_LIST), ("nzb25.txt", SCHEDULE)]))
+        .expect("fixture");
     match import_any_file(&zip).expect("the package is accepted") {
         ImportedFile::Schedule(got) => {
             assert_eq!(got.source, ScheduleSource::Aoki);

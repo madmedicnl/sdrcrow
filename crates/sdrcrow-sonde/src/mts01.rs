@@ -132,7 +132,8 @@ impl Mts01Decoder {
             f.bits.push(r ^ u8::from(f.invert));
             if f.bits.len() == BODY_BYTES * 8 {
                 let f = self.frame.take().unwrap();
-                let body: Vec<u8> = f.bits.chunks(8).map(|c| c.iter().fold(0u8, |a, &x| (a << 1) | x)).collect();
+                let body: Vec<u8> =
+                    f.bits.chunks(8).map(|c| c.iter().fold(0u8, |a, &x| (a << 1) | x)).collect();
                 out.extend(fix_of(&body));
             }
             return;
@@ -141,7 +142,8 @@ impl Mts01Decoder {
         let straight = (self.sr ^ HEADER).count_ones() <= HEADER_TOLERANCE;
         let inverted = (self.sr ^ !HEADER).count_ones() <= HEADER_TOLERANCE;
         if straight || inverted {
-            self.frame = Some(Collect { bits: Vec::with_capacity(BODY_BYTES * 8), invert: !straight });
+            self.frame =
+                Some(Collect { bits: Vec::with_capacity(BODY_BYTES * 8), invert: !straight });
         }
     }
 }
@@ -170,7 +172,8 @@ impl ModelDecoder for Mts01Decoder {
 mod tests {
     use super::*;
 
-    const TEXT: &str = "A1234567,0,123,251106123456,3700,48.123456,2.654321,12345.6,270.5,12.3,0,15,15,800,";
+    const TEXT: &str =
+        "A1234567,0,123,251106123456,3700,48.123456,2.654321,12345.6,270.5,12.3,0,15,15,800,";
 
     fn body(text: &str) -> Vec<u8> {
         let mut t = text.as_bytes().to_vec();
@@ -205,7 +208,11 @@ mod tests {
         assert_eq!(f.frame_num, 1251);
         assert!((f.battery_v.unwrap() - 4.8).abs() < 1e-6);
         let p = f.pos.expect("a place");
-        assert!((p.lat - 40.923183).abs() < 1e-9 && (p.lon - 29.302128).abs() < 1e-9 && (p.alt_m - 125.0).abs() < 1e-9);
+        assert!(
+            (p.lat - 40.923183).abs() < 1e-9
+                && (p.lon - 29.302128).abs() < 1e-9
+                && (p.alt_m - 125.0).abs() < 1e-9
+        );
         // 7.25 on the thermistor scale: a mild day, not a freezing one.
         let t = f.meteo.temp_c.unwrap();
         assert!((10.0..30.0).contains(&t), "{t}");
@@ -219,7 +226,11 @@ mod tests {
         assert!((f.battery_v.unwrap() - 3.7).abs() < 1e-6);
         let p = f.pos.expect("a place");
         assert!((p.lat - 48.123456).abs() < 1e-9 && (p.lon - 2.654321).abs() < 1e-9);
-        assert!((p.alt_m - 12345.6).abs() < 1e-9 && (p.speed_ms - 12.3).abs() < 1e-9 && (p.course_deg - 270.5).abs() < 1e-9);
+        assert!(
+            (p.alt_m - 12345.6).abs() < 1e-9
+                && (p.speed_ms - 12.3).abs() < 1e-9
+                && (p.course_deg - 270.5).abs() < 1e-9
+        );
         // 15 is the thermistor value at 0 degrees C.
         assert!(f.meteo.temp_c.unwrap().abs() < 0.01);
     }

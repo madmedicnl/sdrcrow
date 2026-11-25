@@ -165,7 +165,11 @@ pub struct Cf06Decoder {
 
 impl Cf06Decoder {
     pub fn new(input_rate: f64, freq_offset_hz: f64) -> Result<Self, String> {
-        Ok(Self { slicer: FskSlicer::new(input_rate, freq_offset_hz, BAUD, Threshold::Midrange)?, sr: 0, frame: None })
+        Ok(Self {
+            slicer: FskSlicer::new(input_rate, freq_offset_hz, BAUD, Threshold::Midrange)?,
+            sr: 0,
+            frame: None,
+        })
     }
 
     fn symbol(&mut self, r: u8, out: &mut Vec<SondeFix>) {
@@ -176,7 +180,8 @@ impl Cf06Decoder {
                 let mut f = [0u8; FRAME_BYTES];
                 // The header, least significant bit first, is the first eight bytes.
                 for (j, b) in f.iter_mut().enumerate().take(8) {
-                    *b = (0..8).fold(0u8, |a, k| a | ((HEADER >> (63 - (8 * j + k)) & 1) as u8) << k);
+                    *b = (0..8)
+                        .fold(0u8, |a, k| a | ((HEADER >> (63 - (8 * j + k)) & 1) as u8) << k);
                 }
                 for (j, byte) in c.bits.chunks(8).enumerate() {
                     f[8 + j] = byte.iter().enumerate().fold(0u8, |a, (k, &x)| a | x << k);
@@ -189,7 +194,8 @@ impl Cf06Decoder {
         let straight = (self.sr ^ HEADER).count_ones() <= HEADER_TOLERANCE;
         let inverted = (self.sr ^ !HEADER).count_ones() <= HEADER_TOLERANCE;
         if straight || inverted {
-            self.frame = Some(Collect { bits: Vec::with_capacity(FRAME_BYTES * 8), invert: !straight });
+            self.frame =
+                Some(Collect { bits: Vec::with_capacity(FRAME_BYTES * 8), invert: !straight });
         }
     }
 }
@@ -273,7 +279,11 @@ mod tests {
         assert_eq!(f.serial, "CF6-12345678");
         assert_eq!(f.frame_num, 45_000);
         let p = f.pos.unwrap();
-        assert!((p.lon - 101.3).abs() < 1e-9 && (p.lat - 2.65).abs() < 1e-9 && (p.alt_m - 12_345.678).abs() < 1e-9);
+        assert!(
+            (p.lon - 101.3).abs() < 1e-9
+                && (p.lat - 2.65).abs() < 1e-9
+                && (p.alt_m - 12_345.678).abs() < 1e-9
+        );
         assert!((p.speed_ms - 5.0).abs() < 1e-9 && (p.climb_ms - 5.0).abs() < 1e-9);
     }
 
@@ -283,7 +293,11 @@ mod tests {
         assert_eq!(f.serial, "GTH-1234ABCD");
         assert_eq!(f.frame_num, 300);
         let p = f.pos.unwrap();
-        assert!((p.lon - 101.5).abs() < 1e-4 && (p.lat - 2.5).abs() < 1e-4 && (p.alt_m - 15_000.0).abs() < 1e-9);
+        assert!(
+            (p.lon - 101.5).abs() < 1e-4
+                && (p.lat - 2.5).abs() < 1e-4
+                && (p.alt_m - 15_000.0).abs() < 1e-9
+        );
         assert!((f.meteo.temp_c.unwrap() + 52.3).abs() < 1e-4);
         assert!((f.meteo.humidity_pct.unwrap() - 45.5).abs() < 1e-4);
         assert!((f.meteo.pressure_hpa.unwrap() - 123.45).abs() < 1e-4);
@@ -337,7 +351,11 @@ mod tests {
                     for chunk in iq.chunks(1000) {
                         fixes.extend(d.process(chunk));
                     }
-                    assert!(fixes.len() >= 2, "{} fixes, {prefix} at {rate}, invert {invert}", fixes.len());
+                    assert!(
+                        fixes.len() >= 2,
+                        "{} fixes, {prefix} at {rate}, invert {invert}",
+                        fixes.len()
+                    );
                     assert!(fixes[0].serial.starts_with(prefix));
                 }
             }

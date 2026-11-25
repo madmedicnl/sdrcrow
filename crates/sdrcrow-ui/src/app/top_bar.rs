@@ -1160,7 +1160,8 @@ impl SdrcrowApp {
                         |ui| {
                             let hover = tr!(
                                 "topbar-smeter-hover",
-                                reading = smeter::hover_text(self.meters.as_ref(), self.meter_is_audio()),
+                                reading =
+                                    smeter::hover_text(self.meters.as_ref(), self.meter_is_audio()),
                                 faces = tr!("topbar-bar-trace")
                             );
                             let view = self.ui_settings.smeter_view;
@@ -1236,7 +1237,12 @@ impl SdrcrowApp {
                     self.disp_menu(ui, btn, cmds);
                     let btn = crate::chrome::chip_sized(ui, false, "SYS", cell2);
                     self.sys_menu(ui, btn, cmds);
-                    let btn = crate::chrome::chip_sized(ui, self.show_memories, tr!("topbar-chip-mem"), cell2);
+                    let btn = crate::chrome::chip_sized(
+                        ui,
+                        self.show_memories,
+                        tr!("topbar-chip-mem"),
+                        cell2,
+                    );
                     self.mem_chip(btn);
                     crate::touch_lock::padlock(ui, cell2);
                 });
@@ -1709,7 +1715,8 @@ impl SdrcrowApp {
                     }
                     #[cfg(not(target_arch = "wasm32"))]
                     {
-                        let resp = crate::chrome::chip(ui, self.show_windows, "▣").on_hover_text(tr!("topbar-windows-chip-hint"));
+                        let resp = crate::chrome::chip(ui, self.show_windows, "▣")
+                            .on_hover_text(tr!("topbar-windows-chip-hint"));
                         if resp.clicked() {
                             self.dock_all_windows();
                         } else if resp.secondary_clicked() {
@@ -1823,6 +1830,22 @@ impl SdrcrowApp {
             };
             ui.horizontal(|ui| {
                 ui.label(RichText::new(module_window_name(m)).size(12.0));
+                // How this window sorts against **other programs** (#748), set
+                // here beside the window it belongs to rather than in Settings:
+                // the chips to its right are where the window itself is handled.
+                if now == ModuleWindow::OwnWindow
+                    && crate::app::settings::ui_tab::stacking_is_ours()
+                {
+                    let mut level = self.ui_settings.detached_level(m);
+                    crate::app::settings::enum_combo(
+                        ui,
+                        &format!("module-level-{}", m.index()),
+                        &mut level,
+                        &sdrcrow_types::WindowLevel::ALL,
+                        crate::app::settings::ui_tab::level_label,
+                    );
+                    self.ui_settings.set_detached_level(m, level);
+                }
                 // Right to left, and **reversed**: a `right_to_left` layout puts
                 // each chip drawn to the left of the last, so drawing them from
                 // the window end keeps the row reading *docked → floating → its
@@ -1859,8 +1882,11 @@ impl SdrcrowApp {
                             ui.add_space(crate::chrome::window_icon_width(ui));
                             continue;
                         }
-                        let tip =
-                            if lit { tr!("topbar-wstate-here-now", name = module_window_name(m)) } else { tip };
+                        let tip = if lit {
+                            tr!("topbar-wstate-here-now", name = module_window_name(m))
+                        } else {
+                            tip
+                        };
                         let resp =
                             crate::chrome::chip_window_icon_lit(ui, icon, lit).on_hover_text(&tip);
                         // A press on the state it is already in is a no-op
@@ -2536,7 +2562,8 @@ impl SdrcrowApp {
             let hover = tr!(
                 "topbar-smeter-hover",
                 reading = smeter::hover_text(self.meters.as_ref(), self.meter_is_audio()),
-                faces = if compact { tr!("topbar-bar-trace") } else { tr!("topbar-needle-bar-trace") }
+                faces =
+                    if compact { tr!("topbar-bar-trace") } else { tr!("topbar-needle-bar-trace") }
             );
             let (resp, turn) = smeter::show(ui, self.meters.as_ref(), shown, view, outline);
             turned = turn;
@@ -3370,7 +3397,10 @@ impl SdrcrowApp {
             .show(ui, |ui| {
                 ui.set_min_size(ui.available_size());
                 ui.label(
-                    RichText::new(tr!("topbar-band-mode")).size(12.0).strong().color(crate::theme::CYAN()),
+                    RichText::new(tr!("topbar-band-mode"))
+                        .size(12.0)
+                        .strong()
+                        .color(crate::theme::CYAN()),
                 );
                 ui.separator();
                 egui::ScrollArea::vertical()
@@ -3961,8 +3991,7 @@ impl SdrcrowApp {
                     } else if cw {
                         tr!("topbar-binaural-cw-spread-passband-across")
                     } else {
-                        tr!("topbar-binaural-audio-spread-passband-across")
-                            .to_string()
+                        tr!("topbar-binaural-audio-spread-passband-across").to_string()
                     },
                 );
                 if chip.clicked() {
@@ -4083,12 +4112,11 @@ impl SdrcrowApp {
                     } else {
                         run.name.chars().take(14).collect()
                     };
-                    let chip = crate::chrome::chip(ui, true, label)
-                        .on_hover_text(tr!(
-                            "recjobs-running",
-                            name = run.name,
-                            window = run.window
-                        ));
+                    let chip = crate::chrome::chip(ui, true, label).on_hover_text(tr!(
+                        "recjobs-running",
+                        name = run.name,
+                        window = run.window
+                    ));
                     if chip.clicked() {
                         self.jobs.show = true;
                     }
@@ -4349,7 +4377,11 @@ impl SdrcrowApp {
                             hi = format!("{phi:.0}")
                         )
                     } else {
-                        tr!("topbar-preset-edges", lo = format!("{plo:.0}"), hi = format!("{phi:.0}"))
+                        tr!(
+                            "topbar-preset-edges",
+                            lo = format!("{plo:.0}"),
+                            hi = format!("{phi:.0}")
+                        )
                     };
                     let hint = format!("{hint}\n{}", tr!("topbar-preset-right-click"));
                     let resp = crate::chrome::chip(ui, on, label.as_str()).on_hover_text(hint);
@@ -4499,8 +4531,7 @@ impl SdrcrowApp {
                 },
                 l => l.to_string(),
             };
-            let preset =
-                sdrcrow_types::CustomFilterPreset { mode, slot: edit.slot, label, lo, hi };
+            let preset = sdrcrow_types::CustomFilterPreset { mode, slot: edit.slot, label, lo, hi };
             match self.filter_presets.iter_mut().find(|c| c.mode == mode && c.slot == edit.slot) {
                 Some(c) => *c = preset,
                 None => self.filter_presets.push(preset),
@@ -4690,8 +4721,8 @@ impl SdrcrowApp {
         // not a surprise: both are per-mode settings, like BIN.
         ui.label(
             RichText::new(tr!("topbar-eq-remembered", mode = self.state.rx[0].mode.label()))
-            .size(10.5)
-            .color(crate::theme::gray(140)),
+                .size(10.5)
+                .color(crate::theme::gray(140)),
         );
     }
 
@@ -4845,8 +4876,8 @@ impl SdrcrowApp {
             // Channel layout is a property of the *next* recording — the
             // writer is initialised with it — so it greys out while one runs.
             let mono = self.state.recording_mono;
-            let mono_chip =
-                crate::chrome::chip_enabled(ui, !audio, mono, &tr!("topbar-mono")).on_hover_text(if mono {
+            let mono_chip = crate::chrome::chip_enabled(ui, !audio, mono, &tr!("topbar-mono"))
+                .on_hover_text(if mono {
                     tr!("topbar-mixed-one-channel-click-two").to_string()
                 } else {
                     tr!("topbar-two-channels-rx-left-tx")
@@ -5392,7 +5423,8 @@ impl SdrcrowApp {
         // owns the other.
         if !ants.is_empty() || rx_ant.is_some() {
             crate::chrome::control_row(ui, narrow, |ui| {
-                ui.label(tr!("topbar-ant-label")).on_hover_text(tr!("topbar-which-socket-back-radio-receiving"));
+                ui.label(tr!("topbar-ant-label"))
+                    .on_hover_text(tr!("topbar-which-socket-back-radio-receiving"));
                 if !ants.is_empty() {
                     let here = ants.iter().position(|a| *a == self.state.antenna_rx);
                     // The socket's own name, whole: a front end that spells its
@@ -5432,7 +5464,8 @@ impl SdrcrowApp {
         }
         if self.rig_power() {
             crate::chrome::control_row(ui, narrow, |ui| {
-                ui.label(tr!("topbar-pwr-label")).on_hover_text(tr!("topbar-radio-s-own-power-switch"));
+                ui.label(tr!("topbar-pwr-label"))
+                    .on_hover_text(tr!("topbar-radio-s-own-power-switch"));
                 if crate::chrome::chip(ui, false, "ON")
                     .on_hover_text(tr!("topbar-switch-radio"))
                     .clicked()
@@ -6542,17 +6575,13 @@ impl SdrcrowApp {
             ui.horizontal_wrapped(|ui| {
                 let on = self.view.spectrum_visible();
                 if crate::chrome::chip(ui, on, tr!("topbar-show-spectrum"))
-                    .on_hover_text(
-                        tr!("topbar-draw-spectrum-line-across-top"),
-                    )
+                    .on_hover_text(tr!("topbar-draw-spectrum-line-across-top"))
                     .clicked()
                 {
                     self.view.set_spectrum_visible(!on);
                 }
                 if crate::chrome::chip(ui, self.view.peak_hold, tr!("topbar-peak-hold"))
-                    .on_hover_text(
-                        tr!("topbar-trace-highest-level-each-column"),
-                    )
+                    .on_hover_text(tr!("topbar-trace-highest-level-each-column"))
                     .clicked()
                 {
                     self.view.peak_hold = !self.view.peak_hold;
@@ -6564,9 +6593,7 @@ impl SdrcrowApp {
                     cfg.spectrum_fill = !cfg.spectrum_fill;
                 }
                 if crate::chrome::chip(ui, self.view.spectrum_3d, "3D")
-                    .on_hover_text(
-                        tr!("topbar-draw-spectrum-receding-surface-instead"),
-                    )
+                    .on_hover_text(tr!("topbar-draw-spectrum-receding-surface-instead"))
                     .clicked()
                 {
                     self.view.spectrum_3d = !self.view.spectrum_3d;
@@ -6807,9 +6834,7 @@ impl SdrcrowApp {
         // asked for: click it on, and off again if you would rather pan freely.
         if !simple
             && chip_stretched(ui, self.view.center_on_vfo, ctr, extra)
-                .on_hover_text(
-                    tr!("topbar-keep-tuned-frequency-middle-panadapter"),
-                )
+                .on_hover_text(tr!("topbar-keep-tuned-frequency-middle-panadapter"))
                 .clicked()
         {
             self.view.center_on_vfo = !self.view.center_on_vfo;
@@ -7080,9 +7105,7 @@ impl SdrcrowApp {
                 .on_hover_text(match (&self.sat_track, qo100_running) {
                     (Some(t), _) => tr!("topbar-sat-locked", name = t.name.clone()),
                     (None, true) => tr!("topbar-satellite-qo-100-beacon-calibration").into(),
-                    (None, false) => {
-                        tr!("topbar-satellite-doppler-tracking-qo-100").into()
-                    }
+                    (None, false) => tr!("topbar-satellite-doppler-tracking-qo-100").into(),
                 })
                 .clicked()
             {
@@ -7186,9 +7209,7 @@ impl SdrcrowApp {
         // does want to see who hears them.
         if !self.swl_mode()
             && chip_stretched(ui, self.show_grid, grid_label, extra)
-                .on_hover_text(
-                    tr!("topbar-grid-tracker-worked-maidenhead-squares"),
-                )
+                .on_hover_text(tr!("topbar-grid-tracker-worked-maidenhead-squares"))
                 .clicked()
         {
             self.show_grid = !self.show_grid;
@@ -7214,9 +7235,7 @@ impl SdrcrowApp {
         // nor a machine-readable directory. "WEB SDR" on the chip had operators
         // looking for websdr.org's list behind it (issue #254).
         if chip_stretched(ui, self.show_public_sdrs, public_sdrs, extra)
-            .on_hover_text(
-                tr!("topbar-public-sdrs-internet-browse-kiwisdr"),
-            )
+            .on_hover_text(tr!("topbar-public-sdrs-internet-browse-kiwisdr"))
             .clicked()
         {
             self.show_public_sdrs = !self.show_public_sdrs;
@@ -8496,8 +8515,7 @@ fn speed_row(ui: &mut egui::Ui, caption: &str, value: &mut Speed, steps: &[Speed
     // one.** The waterfall's row carries five steps, and a tag sharing the line
     // with them left the last one hanging over the edge of the box — the
     // operator's screenshot, and his words: a line break after the word.
-    ui.label(RichText::new(caption).size(10.0).color(crate::theme::CYAN_DIM()))
-        .on_hover_text(hint);
+    ui.label(RichText::new(caption).size(10.0).color(crate::theme::CYAN_DIM())).on_hover_text(hint);
     ui.horizontal_wrapped(|ui| {
         for step in steps {
             if crate::chrome::chip(ui, value == step, step.tr().to_uppercase()).clicked() {
@@ -8513,8 +8531,12 @@ fn speed_row(ui: &mut egui::Ui, caption: &str, value: &mut Speed, steps: &[Speed
 /// went would resize the popup under the pointer.
 fn fill_style_row(ui: &mut egui::Ui, cfg: &mut sdrcrow_types::UiSettings) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(tr!("topbar-fill-style-caption")).size(10.0).color(crate::theme::CYAN_DIM()))
-            .on_hover_text(tr!("topbar-fill-style-hint"));
+        ui.label(
+            RichText::new(tr!("topbar-fill-style-caption"))
+                .size(10.0)
+                .color(crate::theme::CYAN_DIM()),
+        )
+        .on_hover_text(tr!("topbar-fill-style-hint"));
         for (style, label, hint) in [
             (SpectrumFillStyle::Fixed, tr!("topbar-fill-fixed"), tr!("topbar-fill-fixed-hint")),
             (
@@ -8522,11 +8544,7 @@ fn fill_style_row(ui: &mut egui::Ui, cfg: &mut sdrcrow_types::UiSettings) {
                 tr!("topbar-fill-gradient"),
                 tr!("topbar-fill-gradient-hint"),
             ),
-            (
-                SpectrumFillStyle::Mixed,
-                tr!("topbar-fill-mixed"),
-                tr!("topbar-fill-mixed-hint"),
-            ),
+            (SpectrumFillStyle::Mixed, tr!("topbar-fill-mixed"), tr!("topbar-fill-mixed-hint")),
         ] {
             let r = crate::chrome::chip_enabled(
                 ui,
@@ -9076,7 +9094,8 @@ impl RadioChip {
     }
 
     fn draw(&mut self, ui: &mut egui::Ui) {
-        let resp = crate::chrome::chip(ui, self.on, tr!("topbar-radio")).on_hover_text(tr!("topbar-radio-classic-hint"));
+        let resp = crate::chrome::chip(ui, self.on, tr!("topbar-radio"))
+            .on_hover_text(tr!("topbar-radio-classic-hint"));
         self.clicked |= resp.clicked();
     }
 }
@@ -9308,10 +9327,7 @@ fn atsmini_band_menu(ui: &mut egui::Ui, state: &RadioState, cmds: &mut Vec<Comma
         }
     });
     ui.add_space(4.0);
-    ui.label(
-        egui::RichText::new(tr!("topbar-ats-receive-only"))
-        .weak(),
-    );
+    ui.label(egui::RichText::new(tr!("topbar-ats-receive-only")).weak());
 }
 
 /// What the top bar needs of the radio's receive band list, published once per
@@ -9323,9 +9339,13 @@ fn rx_plan_id() -> egui::Id {
 }
 
 /// Publish this radio's receive band list for the band buttons drawn this frame.
-pub(in crate::app) fn publish_rx_plan(ctx: &egui::Context, cfg: Option<&sdrcrow_types::RadioConfig>) {
-    let plan: RxPlan =
-        cfg.map(|c| (c.rx_lock_active(), c.rx_bands_confirmed, c.rx_band_enable.clone().unwrap_or_default()));
+pub(in crate::app) fn publish_rx_plan(
+    ctx: &egui::Context,
+    cfg: Option<&sdrcrow_types::RadioConfig>,
+) {
+    let plan: RxPlan = cfg.map(|c| {
+        (c.rx_lock_active(), c.rx_bands_confirmed, c.rx_band_enable.clone().unwrap_or_default())
+    });
     ctx.data_mut(|d| d.insert_temp(rx_plan_id(), plan));
 }
 
@@ -9791,8 +9811,8 @@ pub(in crate::app) fn band_keypad(
         }
         let typed = pad.hz();
         let in_range = typed.is_some_and(|hz| caps.is_none_or(|c| c.may_rx_hz(hz)));
-        let enter = crate::chrome::chip_enabled(ui, in_range, false, &tr!("topbar-keypad-enter")).on_hover_text(
-            match (typed, in_range) {
+        let enter = crate::chrome::chip_enabled(ui, in_range, false, &tr!("topbar-keypad-enter"))
+            .on_hover_text(match (typed, in_range) {
                 (None, _) => {
                     tr!("topbar-keypad-enter-empty-hint")
                 }
@@ -9806,8 +9826,7 @@ pub(in crate::app) fn band_keypad(
                         .map(|c| sdrcrow_types::format_freq_ranges(&c.freq_ranges_rx))
                         .unwrap_or_else(|| tr!("topbar-nothing-published"))
                 ),
-            },
-        );
+            });
         if enter.clicked() {
             if let Some(hz) = pad.enter() {
                 cmds.push(Command::SetVfo { vfo: state.active_vfo, hz });
@@ -9871,11 +9890,7 @@ pub(in crate::app) fn band_mode_menu(
     // and to the only person who cares. A hint rather than a control: the switch
     // asks once in Settings, because it changes what the tab means.
     if *tab == BandMenuTab::Listen && !listen_hides_tx {
-        ui.label(
-            egui::RichText::new(tr!("topbar-listen-tab-note"))
-            .size(10.0)
-            .weak(),
-        );
+        ui.label(egui::RichText::new(tr!("topbar-listen-tab-note")).size(10.0).weak());
     }
     ui.add_space(6.0);
 
@@ -9896,7 +9911,8 @@ pub(in crate::app) fn band_mode_menu(
                 *filter = if lit { BandFilter::All } else { f };
             }
         }
-        if *filter != BandFilter::All && crate::chrome::chip(ui, false, tr!("topbar-show-every-band")).clicked()
+        if *filter != BandFilter::All
+            && crate::chrome::chip(ui, false, tr!("topbar-show-every-band")).clicked()
         {
             *filter = BandFilter::All;
         }
@@ -10015,7 +10031,11 @@ pub(in crate::app) fn band_mode_menu(
                 ui.horizontal_wrapped(|ui| {
                     for p in plans {
                         if crate::chrome::chip(ui, current == p, p.short())
-                            .on_hover_text(format!("{} — {}", crate::app::settings::general::cb_plan_label(p), p.modes()))
+                            .on_hover_text(format!(
+                                "{} — {}",
+                                crate::app::settings::general::cb_plan_label(p),
+                                p.modes()
+                            ))
                             .clicked()
                         {
                             cmds.push(Command::SetCbPlan(p));
@@ -10028,7 +10048,11 @@ pub(in crate::app) fn band_mode_menu(
                 chip_lines(ui, &widths, |ui, i| {
                     let p = plans[i];
                     if crate::chrome::chip(ui, current == p, p.short())
-                        .on_hover_text(format!("{} — {}", crate::app::settings::general::cb_plan_label(p), p.modes()))
+                        .on_hover_text(format!(
+                            "{} — {}",
+                            crate::app::settings::general::cb_plan_label(p),
+                            p.modes()
+                        ))
                         .clicked()
                     {
                         cmds.push(Command::SetCbPlan(p));
@@ -10216,10 +10240,9 @@ fn rec_format_chip(format: RecordingFormat, audio: bool, active: RecordingFormat
             if selected { tr!("topbar-mp3") } else { "MP3".to_string() },
             tr!("topbar-what-you-hear-mp3-receiver"),
         ),
-        RecordingFormat::Wav => (
-            if selected { "● WAV" } else { "WAV" }.to_string(),
-            tr!("topbar-wav-hint"),
-        ),
+        RecordingFormat::Wav => {
+            (if selected { "● WAV" } else { "WAV" }.to_string(), tr!("topbar-wav-hint"))
+        }
     };
     RecFormatChip { label, hover, enabled: !audio || selected, selected }
 }
@@ -11937,7 +11960,8 @@ mod tests {
     /// operator pressed, not the measured width.
     #[test]
     fn the_bw_chip_names_the_preset_in_force() {
-        let presets = vec![("3.0k".to_string(), -2850.0, -150.0), ("Rag".to_string(), -2600.0, -200.0)];
+        let presets =
+            vec![("3.0k".to_string(), -2850.0, -150.0), ("Rag".to_string(), -2600.0, -200.0)];
         let on = active_preset_label(Mode::Lsb, &presets, 700.0, -2850.0, -150.0);
         assert_eq!(on.as_deref(), Some("3.0k"));
         assert_eq!(bw_chip_label(Mode::Lsb, -2850.0, -150.0, on.as_deref()), "BW 3.0k");
@@ -11975,14 +11999,14 @@ mod tests {
                     (150.0, 2850.0),
                 ] {
                     for name in [None, Some("3.0k"), Some("8.8k")] {
-                    let label = bw_chip_label(mode, lo, hi, name);
-                    let w = crate::chrome::chip_width(ui, &label, None);
-                    if w > reserved + 0.5 {
-                        over.push(format!(
-                            "{mode:?} {lo}..{hi} reads {label:?} at {w} pt, over the \
+                        let label = bw_chip_label(mode, lo, hi, name);
+                        let w = crate::chrome::chip_width(ui, &label, None);
+                        if w > reserved + 0.5 {
+                            over.push(format!(
+                                "{mode:?} {lo}..{hi} reads {label:?} at {w} pt, over the \
                              {reserved} pt reserved"
-                        ));
-                    }
+                            ));
+                        }
                     }
                 }
             }

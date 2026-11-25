@@ -1836,9 +1836,7 @@ impl SstvRx {
         // out draws noise for as long as the mode is — PD290 is nearly five
         // minutes (issue #427). A header-locked picture is not judged here: a
         // fade is what the fit is for, and a header is the station's word.
-        if !self.numbered
-            && self.misses >= FREERUN_GIVE_UP_LINES
-        {
+        if !self.numbered && self.misses >= FREERUN_GIVE_UP_LINES {
             self.give_up(out);
             return;
         }

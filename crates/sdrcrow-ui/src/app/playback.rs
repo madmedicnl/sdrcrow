@@ -130,8 +130,7 @@ fn pick_audio(inbox: AudioInbox, ctx: egui::Context) {
         {
             None => Ok(None),
             Some(file) => {
-                if file.inner().size() > sdrcrow_types::playback::MAX_PLAYBACK_IMPORT_BYTES as f64
-                {
+                if file.inner().size() > sdrcrow_types::playback::MAX_PLAYBACK_IMPORT_BYTES as f64 {
                     Err(tr!("playback-import-invalid"))
                 } else {
                     selected_audio(file.file_name(), file.read().await)

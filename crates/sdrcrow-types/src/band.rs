@@ -918,7 +918,10 @@ mod tests {
             Some(crate::TxBlock::BandOff(Band::Ism868))
         );
         cfg.set_tx_band(Band::Ism868, true);
-        assert_eq!(cfg.tx_block_reason_with(869_525_000.0, false), Some(crate::TxBlock::Unconfirmed));
+        assert_eq!(
+            cfg.tx_block_reason_with(869_525_000.0, false),
+            Some(crate::TxBlock::Unconfirmed)
+        );
         cfg.tx_bands_confirmed = true;
         assert_eq!(cfg.tx_block_reason_with(869_525_000.0, false), None);
         // Outside the band it is still "Other", still refused.

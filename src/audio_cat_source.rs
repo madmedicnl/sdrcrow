@@ -230,32 +230,30 @@ impl AudioCatSource {
         };
 
         // TX playback is best-effort: a missing device just means no TX audio.
-        let (out, out_status) = match sdrcrow_audio::start_output(
-            audio_out,
-            48_000,
-            sdrcrow_types::AudioRouting::Both,
-        ) {
-            Ok((o, p)) => {
-                let status = o.swap.as_ref().and_then(|sw| {
-                    if sw.reason == sdrcrow_audio::SwapReason::Renamed {
-                        return None;
-                    }
-                    let msg = format!("Radio transmit device: {}", sw.sentence());
-                    tracing::warn!("{msg}");
-                    Some(msg)
-                });
-                (Some((o, p)), status)
-            }
-            Err(e) => {
-                tracing::warn!("radio TX audio device unavailable ({e}); RX only");
-                (
-                    None,
-                    Some(format!(
-                        "Radio transmit device unavailable ({e}) \u{2014} no over will go out."
-                    )),
-                )
-            }
-        };
+        let (out, out_status) =
+            match sdrcrow_audio::start_output(audio_out, 48_000, sdrcrow_types::AudioRouting::Both)
+            {
+                Ok((o, p)) => {
+                    let status = o.swap.as_ref().and_then(|sw| {
+                        if sw.reason == sdrcrow_audio::SwapReason::Renamed {
+                            return None;
+                        }
+                        let msg = format!("Radio transmit device: {}", sw.sentence());
+                        tracing::warn!("{msg}");
+                        Some(msg)
+                    });
+                    (Some((o, p)), status)
+                }
+                Err(e) => {
+                    tracing::warn!("radio TX audio device unavailable ({e}); RX only");
+                    (
+                        None,
+                        Some(format!(
+                            "Radio transmit device unavailable ({e}) \u{2014} no over will go out."
+                        )),
+                    )
+                }
+            };
         // `MonoResampler::new` returns None when the rates match.
         let tx_resampler =
             out.as_ref().and_then(|(o, _)| MonoResampler::new(48_000.0, o.sample_rate));
@@ -1219,29 +1217,23 @@ impl IqSource for AudioCatSource {
     }
 
     fn renamed_rx(&self) -> Option<String> {
-        self.in_stream
-            .as_ref()
-            .and_then(|s| s.swap.as_ref())
-            .and_then(|sw| {
-                if sw.reason == sdrcrow_audio::SwapReason::Renamed {
-                    Some(sw.opened.clone())
-                } else {
-                    None
-                }
-            })
+        self.in_stream.as_ref().and_then(|s| s.swap.as_ref()).and_then(|sw| {
+            if sw.reason == sdrcrow_audio::SwapReason::Renamed {
+                Some(sw.opened.clone())
+            } else {
+                None
+            }
+        })
     }
 
     fn renamed_tx(&self) -> Option<String> {
-        self.out
-            .as_ref()
-            .and_then(|(o, _)| o.swap.as_ref())
-            .and_then(|sw| {
-                if sw.reason == sdrcrow_audio::SwapReason::Renamed {
-                    Some(sw.opened.clone())
-                } else {
-                    None
-                }
-            })
+        self.out.as_ref().and_then(|(o, _)| o.swap.as_ref()).and_then(|sw| {
+            if sw.reason == sdrcrow_audio::SwapReason::Renamed {
+                Some(sw.opened.clone())
+            } else {
+                None
+            }
+        })
     }
 
     fn needs_reopen(&self) -> bool {

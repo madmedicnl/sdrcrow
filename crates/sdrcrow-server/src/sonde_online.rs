@@ -193,11 +193,10 @@ pub(crate) async fn track_route(
         return plain(StatusCode::BAD_REQUEST);
     };
     let relay = station.sonde.clone();
-    let got = tokio::task::spawn_blocking(move || {
-        relay.flight_at(Instant::now(), &serial, ask_flight)
-    })
-    .await
-    .unwrap_or(Answer::Failed);
+    let got =
+        tokio::task::spawn_blocking(move || relay.flight_at(Instant::now(), &serial, ask_flight))
+            .await
+            .unwrap_or(Answer::Failed);
     match got {
         Answer::Held(body) => (
             StatusCode::OK,

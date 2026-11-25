@@ -218,13 +218,10 @@ impl Ax25Transport {
         let peer = sdrcrow_ax25::Addr::new(gateway).map_err(|e| {
             TransportError::Connect(gateway.into(), std::io::Error::other(e.to_string()))
         })?;
-        let digis = via
-            .iter()
-            .map(|d| sdrcrow_ax25::Addr::new(d))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| {
-                TransportError::Connect(gateway.into(), std::io::Error::other(e.to_string()))
-            })?;
+        let digis =
+            via.iter().map(|d| sdrcrow_ax25::Addr::new(d)).collect::<Result<Vec<_>, _>>().map_err(
+                |e| TransportError::Connect(gateway.into(), std::io::Error::other(e.to_string())),
+            )?;
 
         port.send(sdrcrow_ax25::PortRequest::Connect { peer, via: digis, ext: false }).map_err(
             |e| TransportError::Connect(gateway.into(), std::io::Error::other(e.to_string())),

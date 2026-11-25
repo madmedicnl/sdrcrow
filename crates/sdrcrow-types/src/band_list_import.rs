@@ -83,8 +83,10 @@ pub fn looks_like_band_list(text: &str) -> bool {
     };
     let Some(rows) = v.get("bands").and_then(Value::as_array) else { return false };
     v.get("region1").is_none()
-        && rows.first().is_some_and(|r| r.get("start").is_some_and(Value::is_number)
-            && r.get("end").is_some_and(Value::is_number))
+        && rows.first().is_some_and(|r| {
+            r.get("start").is_some_and(Value::is_number)
+                && r.get("end").is_some_and(Value::is_number)
+        })
 }
 
 /// The region a country's plan belongs to, by ISO 3166 code (and `UK`, which the
@@ -165,10 +167,28 @@ fn kind_of(ty: &str, ham: bool, w: &[String]) -> &'static str {
         }
         let cw = has(&["cw", "telegraphy", "morse"]);
         let data = has(&[
-            "digital", "digi", "digimodes", "rtty", "packet", "psk", "ft8", "data", "nb", "sstv",
+            "digital",
+            "digi",
+            "digimodes",
+            "rtty",
+            "packet",
+            "psk",
+            "ft8",
+            "data",
+            "nb",
+            "sstv",
         ]);
         let voice = has(&[
-            "ssb", "phone", "voice", "fm", "am", "dv", "repeater", "repeaters", "simplex", "lsb",
+            "ssb",
+            "phone",
+            "voice",
+            "fm",
+            "am",
+            "dv",
+            "repeater",
+            "repeaters",
+            "simplex",
+            "lsb",
             "usb",
         ]);
         return match (cw, data, voice) {
@@ -180,8 +200,8 @@ fn kind_of(ty: &str, ham: bool, w: &[String]) -> &'static str {
         };
     }
     let digital = has(&[
-        "dab", "dvb", "lte", "gsm", "umts", "gprs", "dect", "tetra", "ism", "wifi", "lora",
-        "rfid", "digital", "data", "adsb", "ads", "acars", "datalink", "cpdlc", "5g", "4g", "3g",
+        "dab", "dvb", "lte", "gsm", "umts", "gprs", "dect", "tetra", "ism", "wifi", "lora", "rfid",
+        "digital", "data", "adsb", "ads", "acars", "datalink", "cpdlc", "5g", "4g", "3g",
     ]);
     if digital {
         "Digi"
@@ -283,9 +303,12 @@ pub fn convert_band_list(text: &str, author: &str) -> Result<Converted, String> 
             .trim()
             .trim_end_matches(|c: char| c.is_ascii_digit())
             .to_ascii_lowercase();
-        let shown = if raw_name.is_empty() { format!("row {n}") } else { format!("row {n} “{raw_name}”") };
-        let (Some(lo), Some(hi)) =
-            (r.get("start").and_then(number), r.get("end").and_then(number))
+        let shown = if raw_name.is_empty() {
+            format!("row {n}")
+        } else {
+            format!("row {n} “{raw_name}”")
+        };
+        let (Some(lo), Some(hi)) = (r.get("start").and_then(number), r.get("end").and_then(number))
         else {
             dropped.push(format!("{shown}: start or end is not a number."));
             continue;
@@ -295,7 +318,9 @@ pub fn convert_band_list(text: &str, author: &str) -> Result<Converted, String> 
             continue;
         }
         if lo >= hi {
-            dropped.push(format!("{shown}: starts at {lo} Hz and ends at {hi} Hz, which is not a range."));
+            dropped.push(format!(
+                "{shown}: starts at {lo} Hz and ends at {hi} Hz, which is not a range."
+            ));
             continue;
         }
         let mut label = clean_label(raw_name);
@@ -377,7 +402,9 @@ mod tests {
     use crate::Band;
 
     fn list(rows: &str) -> String {
-        format!(r#"{{"name":"Testland","country_name":"Testland","country_code":"FR","bands":[{rows}]}}"#)
+        format!(
+            r#"{{"name":"Testland","country_name":"Testland","country_code":"FR","bands":[{rows}]}}"#
+        )
     }
 
     fn row(name: &str, ty: &str, lo: u64, hi: u64) -> String {
@@ -436,7 +463,10 @@ mod tests {
         let (plan, c) = convert(&[row("40m Ham Band", "amateur", 7_000_000, 7_200_000)]);
         assert_eq!(c.regions, vec![Region::R1], "FR is Region 1");
         let stock = BandPlan::default();
-        assert_eq!(segs(&plan, Region::R1), vec![(7e6, 7.2e6, "All".into(), "40m Ham Band".into())]);
+        assert_eq!(
+            segs(&plan, Region::R1),
+            vec![(7e6, 7.2e6, "All".into(), "40m Ham Band".into())]
+        );
         assert_eq!(plan.region(Region::R2), stock.region(Region::R2));
         assert_eq!(plan.region(Region::R3), stock.region(Region::R3));
         assert_eq!(plan.meta().author, "Me");
@@ -444,12 +474,14 @@ mod tests {
         assert_eq!(plan.meta().name, "Testland");
 
         for (code, region) in [("US", Region::R2), ("AU", Region::R3), ("uk", Region::R1)] {
-            let t = list(&row("x", "amateur", 7_000_000, 7_200_000)).replace("\"FR\"", &format!("\"{code}\""));
+            let t = list(&row("x", "amateur", 7_000_000, 7_200_000))
+                .replace("\"FR\"", &format!("\"{code}\""));
             assert_eq!(convert_band_list(&t, "").unwrap().regions, vec![region], "{code}");
         }
         // The whole world, or a country this table does not know: all three.
         for code in ["--", "ZZ", ""] {
-            let t = list(&row("x", "amateur", 7_000_000, 7_200_000)).replace("\"FR\"", &format!("\"{code}\""));
+            let t = list(&row("x", "amateur", 7_000_000, 7_200_000))
+                .replace("\"FR\"", &format!("\"{code}\""));
             let c = convert_band_list(&t, "").unwrap();
             assert_eq!(c.regions, Region::ALL.to_vec(), "{code:?}");
         }
@@ -472,7 +504,10 @@ mod tests {
         assert!(c.dropped.iter().any(|d| d.contains("words")));
         let plan: BandPlan = serde_json::from_str(&c.text).unwrap();
         assert_eq!(segs(&plan, Region::R1).len(), 1, "only the good row is kept");
-        assert!(convert_band_list(&list(&row("bad", "amateur", 5, 1)), "").is_err(), "nothing usable");
+        assert!(
+            convert_band_list(&list(&row("bad", "amateur", 5, 1)), "").is_err(),
+            "nothing usable"
+        );
     }
 
     /// Typos of the kind a list can carry — a number with a digit too many — are
@@ -594,7 +629,8 @@ mod tests {
 
     #[test]
     fn labels_lose_their_band_markers_and_stray_spaces() {
-        let (plan, _) = convert(&[row("|160m Ham Band   CW, Digital", "amateur", 1_800_000, 1_810_000)]);
+        let (plan, _) =
+            convert(&[row("|160m Ham Band   CW, Digital", "amateur", 1_800_000, 1_810_000)]);
         assert_eq!(segs(&plan, Region::R1)[0].3, "160m Ham Band CW, Digital");
     }
 
@@ -604,7 +640,9 @@ mod tests {
         assert!(convert_band_list(r#"{"name": "x"}"#, "").is_err());
         assert!(convert_band_list(r#"{"bands": []}"#, "").is_err());
         assert!(convert_band_list(&"x".repeat(BAND_LIST_MAX_BYTES + 1), "").is_err());
-        let many = (0..MAX_ROWS + 1).map(|i| row("r", "amateur", 1000 + i as u64 * 10, 1005 + i as u64 * 10)).collect::<Vec<_>>();
+        let many = (0..MAX_ROWS + 1)
+            .map(|i| row("r", "amateur", 1000 + i as u64 * 10, 1005 + i as u64 * 10))
+            .collect::<Vec<_>>();
         assert!(convert_band_list(&list(&many.join(",")), "").is_err(), "too many rows");
     }
 

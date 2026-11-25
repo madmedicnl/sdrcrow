@@ -275,10 +275,7 @@ impl LogIndex {
             // recall window is asked on a band the log cannot name.
             let at = if q.end_utc > 0 { q.end_utc } else { q.start_utc };
             if at > 0 {
-                ix.call_last
-                    .entry(call.clone())
-                    .and_modify(|v| *v = (*v).max(at))
-                    .or_insert(at);
+                ix.call_last.entry(call.clone()).and_modify(|v| *v = (*v).max(at)).or_insert(at);
             }
         }
         ix
@@ -374,14 +371,16 @@ mod tests {
     fn a_recall_window_turns_an_old_qso_into_a_candidate() {
         let month = 30 * 24 * 60 * 60;
         let now = 1_800_000_000i64;
-        let at = |ago: i64| LogIndex::build(&[QsoRecord {
-            call: "K1ABC".into(),
-            mode: "FT8".into(),
-            start_utc: now - ago - 60,
-            end_utc: now - ago,
-            ..Default::default()
-        }])
-        .with_recall_after(month);
+        let at = |ago: i64| {
+            LogIndex::build(&[QsoRecord {
+                call: "K1ABC".into(),
+                mode: "FT8".into(),
+                start_utc: now - ago - 60,
+                end_utc: now - ago,
+                ..Default::default()
+            }])
+            .with_recall_after(month)
+        };
 
         assert!(at(month + 60).may_recall("k1abc", now), "a month old: call again");
         assert!(!at(3600).may_recall("K1ABC", now), "an hour old: leave it");

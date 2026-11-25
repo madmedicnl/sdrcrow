@@ -1087,8 +1087,7 @@ mod tests {
             "the beacon must carry the configured path"
         );
         let PacketType::Ui(ui) = p.packet_type() else { panic!("a beacon must be a UI frame") };
-        let data =
-            sdrcrow_aprs::parse(TOCALL, &ui.payload).expect("our own beacon does not parse");
+        let data = sdrcrow_aprs::parse(TOCALL, &ui.payload).expect("our own beacon does not parse");
         let pos = data.position().expect("no position in the beacon");
         // JN88ec is Vienna.
         assert!((pos.pos.lat - 48.2).abs() < 0.2, "{}", pos.pos.lat);

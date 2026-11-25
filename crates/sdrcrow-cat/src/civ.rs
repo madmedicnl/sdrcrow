@@ -174,18 +174,18 @@ pub fn split_off_frame(radio: u8) -> Vec<u8> {
 /// Set VFO B's frequency: select VFO B, set the frequency, then select VFO A.
 pub fn set_freq_vfo_b_frames(radio: u8, hz: f64) -> Vec<Vec<u8>> {
     vec![
-        frame(radio, 0x07, &[0x01]), // select VFO B
+        frame(radio, 0x07, &[0x01]),          // select VFO B
         frame(radio, 0x05, &encode_freq(hz)), // set frequency
-        frame(radio, 0x07, &[0x00]), // select VFO A
+        frame(radio, 0x07, &[0x00]),          // select VFO A
     ]
 }
 
 /// Set VFO B's mode: select VFO B, set mode, then select VFO A.
 pub fn set_mode_vfo_b_frames(radio: u8, mode_byte: u8) -> Vec<Vec<u8>> {
     vec![
-        frame(radio, 0x07, &[0x01]), // select VFO B
+        frame(radio, 0x07, &[0x01]),      // select VFO B
         frame(radio, 0x06, &[mode_byte]), // set mode
-        frame(radio, 0x07, &[0x00]), // select VFO A
+        frame(radio, 0x07, &[0x00]),      // select VFO A
     ]
 }
 
@@ -1272,7 +1272,10 @@ mod tests {
     /// No tone is the repeater tone switched off, not left as it was.
     #[test]
     fn no_tone_switches_the_repeater_tone_off() {
-        assert_eq!(repeater_tone_frames(0x88, 0.0), vec![vec![0xFE, 0xFE, 0x88, 0xE0, 0x16, 0x42, 0x00, 0xFD]]);
+        assert_eq!(
+            repeater_tone_frames(0x88, 0.0),
+            vec![vec![0xFE, 0xFE, 0x88, 0xE0, 0x16, 0x42, 0x00, 0xFD]]
+        );
     }
 
     #[test]

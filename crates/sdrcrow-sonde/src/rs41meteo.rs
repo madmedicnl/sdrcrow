@@ -53,7 +53,12 @@ impl Calibration {
         if self.bytes.len() != SLICES * 16 || !self.seen[off / 16] || !self.seen[(off + 3) / 16] {
             return None;
         }
-        let v = f32::from_le_bytes([self.bytes[off], self.bytes[off + 1], self.bytes[off + 2], self.bytes[off + 3]]);
+        let v = f32::from_le_bytes([
+            self.bytes[off],
+            self.bytes[off + 1],
+            self.bytes[off + 2],
+            self.bytes[off + 3],
+        ]);
         v.is_finite().then_some(f64::from(v))
     }
 

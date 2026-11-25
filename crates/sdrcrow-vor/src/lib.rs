@@ -501,7 +501,8 @@ fn lowpass_taps(n: usize, cutoff_hz: f64, fs: f64) -> Vec<f64> {
     let mut taps: Vec<f64> = (0..n)
         .map(|i| {
             let k = i as f64 - mid;
-            let sinc = if k == 0.0 { 2.0 * fc } else { (TAU * fc * k).sin() / (std::f64::consts::PI * k) };
+            let sinc =
+                if k == 0.0 { 2.0 * fc } else { (TAU * fc * k).sin() / (std::f64::consts::PI * k) };
             let w = 0.42 - 0.5 * (TAU * i as f64 / (n - 1) as f64).cos()
                 + 0.08 * (2.0 * TAU * i as f64 / (n - 1) as f64).cos();
             sinc * w

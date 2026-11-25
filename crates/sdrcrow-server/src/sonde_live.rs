@@ -84,18 +84,15 @@ impl Live {
 
     /// Whether a client has asked recently enough for the feed to run.
     fn wanted_now(&self, now: Instant) -> bool {
-        self.wanted
-            .lock()
-            .ok()
-            .and_then(|w| *w)
-            .is_some_and(|at| now.duration_since(at) < IDLE)
+        self.wanted.lock().ok().and_then(|w| *w).is_some_and(|at| now.duration_since(at) < IDLE)
     }
 
     /// The sondes within [`RADIUS_M`] of a place, as the JSON array the clients
     /// read, or `None` while the feed has nothing to say (no socket yet, or
     /// nothing near enough).
     pub fn answer(&self, lat: f64, lon: f64, now: Instant) -> Option<String> {
-        let key = (sdrcrow_types::sonde_online::tenths(lat), sdrcrow_types::sonde_online::tenths(lon));
+        let key =
+            (sdrcrow_types::sonde_online::tenths(lat), sdrcrow_types::sonde_online::tenths(lon));
         if let Ok(a) = self.answer.lock()
             && let Some((body, at, klat, klon)) = a.as_ref()
             && (*klat, *klon) == key
@@ -104,11 +101,8 @@ impl Live {
             return Some(body.clone());
         }
         let held = self.held.lock().ok()?;
-        let near: Vec<&OnlineSonde> = held
-            .values()
-            .map(|h| &h.sonde)
-            .filter(|s| within(lat, lon, s.lat, s.lon))
-            .collect();
+        let near: Vec<&OnlineSonde> =
+            held.values().map(|h| &h.sonde).filter(|s| within(lat, lon, s.lat, s.lon)).collect();
         if near.is_empty() {
             return None;
         }
@@ -137,7 +131,8 @@ impl Live {
         // Newest first, so the cap drops the oldest rather than the ones on the
         // air right now.
         if held.len() > MAX_SONDES {
-            let mut all: Vec<(String, Instant)> = held.iter().map(|(k, h)| (k.clone(), h.at)).collect();
+            let mut all: Vec<(String, Instant)> =
+                held.iter().map(|(k, h)| (k.clone(), h.at)).collect();
             all.sort_by_key(|(_, at)| *at);
             for (serial, _) in all.into_iter().take(held.len() - MAX_SONDES) {
                 held.remove(&serial);
@@ -200,15 +195,13 @@ fn address() -> Result<String, String> {
         .http_status_as_error(false)
         .build()
         .into();
-    let mut resp = agent
-        .get(ADDRESS)
-        .header("User-Agent", "sdrcrow")
-        .call()
-        .map_err(|e| e.to_string())?;
+    let mut resp =
+        agent.get(ADDRESS).header("User-Agent", "sdrcrow").call().map_err(|e| e.to_string())?;
     if resp.status().as_u16() != 200 {
         return Err(format!("HTTP {}", resp.status().as_u16()));
     }
-    let text = resp.body_mut().with_config().limit(1024).read_to_string().map_err(|e| e.to_string())?;
+    let text =
+        resp.body_mut().with_config().limit(1024).read_to_string().map_err(|e| e.to_string())?;
     let url = text.trim();
     if url.starts_with("wss://") {
         Ok(url.to_string())
@@ -267,8 +260,8 @@ async fn run(live: Arc<Live>) {
 /// One connection: connect, CONNECT, SUBSCRIBE, then read until it ends.
 async fn session(live: &Arc<Live>, url: &str) -> Result<(), String> {
     use futures_util::{SinkExt, StreamExt};
-    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
     use tokio_tungstenite::tungstenite::Message;
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 
     let mut request = url.into_client_request().map_err(|e| e.to_string())?;
     request
@@ -277,11 +270,11 @@ async fn session(live: &Arc<Live>, url: &str) -> Result<(), String> {
     // The broker only speaks MQTT to a socket that asked for it: paho (which
     // SondeHub's own example uses) sends this on every websocket connection, and
     // without it the CONNECT is never answered at all.
-    request.headers_mut().insert(
-        "Sec-WebSocket-Protocol",
-        "mqtt".parse().map_err(|_| "bad header".to_string())?,
-    );
-    let (mut socket, _) = tokio_tungstenite::connect_async(request).await.map_err(|e| e.to_string())?;
+    request
+        .headers_mut()
+        .insert("Sec-WebSocket-Protocol", "mqtt".parse().map_err(|_| "bad header".to_string())?);
+    let (mut socket, _) =
+        tokio_tungstenite::connect_async(request).await.map_err(|e| e.to_string())?;
     let client_id = client_id();
     socket
         .send(Message::Binary(connect_packet(&client_id).into()))
@@ -451,7 +444,9 @@ mod tests {
 
     /// A batch of one frame, at a time SondeHub's parser reads back.
     fn frame(serial: &str, lat: f64, lon: f64, at: &str) -> String {
-        format!("{{\"serial\":\"{serial}\",\"datetime\":\"2026-11-15T{at}Z\",\"lat\":{lat},\"lon\":{lon}}}")
+        format!(
+            "{{\"serial\":\"{serial}\",\"datetime\":\"2026-11-15T{at}Z\",\"lat\":{lat},\"lon\":{lon}}}"
+        )
     }
 
     #[test]

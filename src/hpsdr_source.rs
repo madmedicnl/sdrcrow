@@ -326,7 +326,6 @@ impl HpsdrSource {
         self.diversity.is_some()
     }
 
-
     /// Whether the HL2IOBoard's receive inputs are offered as receive antennas,
     /// so the band memory keeps one per band (issue #292).
     pub fn io_inputs_offered(&self) -> bool {
@@ -704,9 +703,7 @@ impl IqSource for HpsdrSource {
             ps.unlock();
         }
         match self.rx.as_ref() {
-            Some(rx) => {
-                Ok(rx.tx_begin(sdrcrow_types::HpsdrConfig::apply_ppm(center_hz, self.ppm)))
-            }
+            Some(rx) => Ok(rx.tx_begin(sdrcrow_types::HpsdrConfig::apply_ppm(center_hz, self.ppm))),
             None => Ok(self.tx_rate),
         }
     }

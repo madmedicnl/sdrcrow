@@ -53,9 +53,11 @@ impl Splash {
         // A click or a key is "I am here, let me in": the picture never becomes
         // something an operator has to wait for.
         let impatient = ctx.input(|i| {
-            i.pointer.any_click() || !i.keys_down.is_empty() || i.events.iter().any(|e| {
-                matches!(e, egui::Event::Key { .. } | egui::Event::PointerButton { .. })
-            })
+            i.pointer.any_click()
+                || !i.keys_down.is_empty()
+                || i.events.iter().any(|e| {
+                    matches!(e, egui::Event::Key { .. } | egui::Event::PointerButton { .. })
+                })
         });
         if impatient || now >= until {
             self.wanted = false;
@@ -100,8 +102,7 @@ impl Splash {
         if self.texture.is_none() {
             let image = image::load_from_memory(EMBLEM).ok()?.to_rgba8();
             let size = [image.width() as usize, image.height() as usize];
-            let pixels =
-                egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw().as_slice());
+            let pixels = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw().as_slice());
             self.texture =
                 Some(ctx.load_texture("sdrcrow-emblem", pixels, egui::TextureOptions::LINEAR));
         }

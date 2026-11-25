@@ -92,10 +92,7 @@ pub fn is_shipped(key: &str) -> bool {
 /// for the backup of another plan.
 pub fn plan_key(name: &str) -> Result<String, String> {
     let name = name.trim();
-    let name = name
-        .strip_suffix(".json")
-        .or_else(|| name.strip_suffix(".JSON"))
-        .unwrap_or(name);
+    let name = name.strip_suffix(".json").or_else(|| name.strip_suffix(".JSON")).unwrap_or(name);
     let mut key = String::new();
     for c in name.chars() {
         if c.is_ascii_alphanumeric() {
@@ -241,7 +238,8 @@ pub fn import_in(dir: &Path, name: &str, text: &str) -> Result<String, String> {
     let path = file_in(dir, &key);
     if path.exists() {
         let bak = lib.join(format!("{key}.json.bak"));
-        fs::copy(&path, &bak).map_err(|e| format!("The old “{key}” could not be backed up: {e}"))?;
+        fs::copy(&path, &bak)
+            .map_err(|e| format!("The old “{key}” could not be backed up: {e}"))?;
     }
     write_atomic(&lib, &format!("{key}.json"), text.trim_start_matches('\u{feff}'))
         .map_err(|e| format!("The band plan could not be saved: {e}"))?;
@@ -539,7 +537,11 @@ mod tests {
             assert!(!plan.meta().country.is_empty(), "{key} has no country");
             assert_eq!(plan_key(key).unwrap(), *key, "{key} is not a key");
             assert!(keys.insert(*key), "{key} is listed twice");
-            assert!(names.insert(plan.meta().name.clone()), "two plans called {}", plan.meta().name);
+            assert!(
+                names.insert(plan.meta().name.clone()),
+                "two plans called {}",
+                plan.meta().name
+            );
             assert!(text.len() < BAND_PLAN_MAX_BYTES / 4, "{key} is {} bytes", text.len());
             assert!(!plan.is_default(), "{key} is the built-in plan under another name");
         }
@@ -574,11 +576,10 @@ mod tests {
         assert_eq!(de.meta().name, "Germany");
         assert_eq!(de.meta().country, "Germany");
         // The list as supplied: the 40 m amateur row is there under its name.
-        let kept = de
-            .region(Region::R1)
-            .segments()
-            .iter()
-            .any(|s| s.lo == 7_000_000.0 && s.hi == 7_200_000.0 && s.label == Some("40m-Amateur"));
+        let kept =
+            de.region(Region::R1).segments().iter().any(|s| {
+                s.lo == 7_000_000.0 && s.hi == 7_200_000.0 && s.label == Some("40m-Amateur")
+            });
         assert!(kept, "the 40 m row of the German list");
     }
 
@@ -588,10 +589,7 @@ mod tests {
         fs::write(dir.join(LEGACY_FILE), narrow_2m()).unwrap();
         assert_eq!(ensure_library_in(&dir).unwrap().as_deref(), Some("own"));
         let own = read_in(&dir, "own").unwrap();
-        assert_eq!(
-            own.region(Region::R1).edges(Band::M2),
-            Some((144_000_000.0, 144_400_000.0))
-        );
+        assert_eq!(own.region(Region::R1).edges(Band::M2), Some((144_000_000.0, 144_400_000.0)));
         assert!(dir.join(LEGACY_FILE).exists(), "the operator's file is left alone");
         // Already carried: a second start does nothing.
         assert_eq!(ensure_library_in(&dir).unwrap(), None);
@@ -669,7 +667,8 @@ mod tests {
             "not json at all".to_string(),
             "[1, 2, 3]".to_string(),
             r#"{"region1":{"bands":[]},"region2":{"bands":[]},"region3":{"bands":[]}}"#.to_string(),
-            narrow_2m().replace(r#""lo_mhz":144.0,"hi_mhz":144.4"#, r#""lo_mhz":148.0,"hi_mhz":144.0"#),
+            narrow_2m()
+                .replace(r#""lo_mhz":144.0,"hi_mhz":144.4"#, r#""lo_mhz":148.0,"hi_mhz":144.0"#),
             format!(r#"{{"readme":["{}"]}}"#, "x".repeat(BAND_PLAN_MAX_BYTES)),
         ];
         for text in &refused {
@@ -715,8 +714,10 @@ mod tests {
         let narrow = serde_json::from_str::<BandPlan>(&narrow_2m()).unwrap();
         let key = save_current_in(&dir, "Mine", &narrow).unwrap();
         let info = list_in(&dir).into_iter().find(|p| p.file == key).unwrap();
-        assert_eq!((info.name.as_str(), info.country.as_str(), info.author.as_str()),
-                   ("Mine", "Nowhere", "Me"));
+        assert_eq!(
+            (info.name.as_str(), info.country.as_str(), info.author.as_str()),
+            ("Mine", "Nowhere", "Me")
+        );
         assert_eq!(read_in(&dir, &key).unwrap(), narrow);
 
         // Saving over a name keeps one backup of what was there.
@@ -772,7 +773,8 @@ mod tests {
         assert!(plans_used_by_radios_in(&dir).is_empty());
         fs::write(dir.join("radio.json"), r#"{"band_plan": "Mine"}"#).unwrap();
         fs::create_dir_all(dir.join("radio-2")).unwrap();
-        fs::write(dir.join("radio-2").join("radio.json"), r#"{"band_plan": "other", "x": 1}"#).unwrap();
+        fs::write(dir.join("radio-2").join("radio.json"), r#"{"band_plan": "other", "x": 1}"#)
+            .unwrap();
         fs::create_dir_all(dir.join("radio-3")).unwrap();
         fs::write(dir.join("radio-3").join("radio.json"), r#"{"band_plan": null}"#).unwrap();
         fs::create_dir_all(dir.join("radio-4")).unwrap();

@@ -106,8 +106,7 @@ fn main() {
     let mut rd = BufReader::new(File::open(path).expect("open the capture"));
     let (mut hist, mut pos) = ([Complex32::new(0.0, 0.0); TAPS], 0usize);
     let (mut phase, dphi) = (0f64, -2.0 * std::f64::consts::PI * (chan - centre) / cap_rate);
-    let (mut n, mut audio_samples, mut best) =
-        (0u64, 0usize, None::<sdrcrow_types::HdRadioStatus>);
+    let (mut n, mut audio_samples, mut best) = (0u64, 0usize, None::<sdrcrow_types::HdRadioStatus>);
     let (mut raw, mut chan_iq, mut out) = (vec![0u8; 1 << 18], Vec::new(), Vec::new());
     let (mut side_energy, mut side_n) = (0f64, 0usize);
     let mut side: Vec<f32> = Vec::new();

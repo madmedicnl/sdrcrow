@@ -140,8 +140,7 @@ fn a_recording_plays_back_and_the_radio_comes_back() {
     std::fs::create_dir_all(&rec).unwrap();
     write_wav(&rec.join(STAMPED), 8000, 3.0);
     // An I/Q capture is listed, marked; something that is not audio is not.
-    std::fs::write(rec.join("SDRCrow_20261006_100005Z_14200000Hz_192000sps_IQ.wav"), b"x")
-        .unwrap();
+    std::fs::write(rec.join("SDRCrow_20261006_100005Z_14200000Hz_192000sps_IQ.wav"), b"x").unwrap();
     std::fs::write(rec.join("notes.txt"), b"x").unwrap();
 
     let opened = Arc::new(AtomicUsize::new(0));

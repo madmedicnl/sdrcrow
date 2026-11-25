@@ -9947,6 +9947,8 @@ settings-ui-level-normal = Normal
 
 settings-ui-level-top = Delante
 
-settings-ui-level-fixed = En Wayland, el compositor decide el apilamiento
+settings-ui-level-fixed = En Wayland, el compositor decide el apilamiento; uno de mosaico no tiene capas entre las que elegir.
 
 settings-ui-main-window = Ventana principal
+
+settings-ui-level-undock-first = Desacople este módulo para usarlo

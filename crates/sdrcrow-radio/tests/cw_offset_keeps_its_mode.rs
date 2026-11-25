@@ -98,10 +98,7 @@ fn digi_settles(
 /// exists, and the band memory is applied on the poll after that — so the
 /// figure under test arrives second, and a test that stopped at the first
 /// status passed against the very bug it was written for.
-fn digi_after_settling(
-    h: &sdrcrow_radio::EngineHandles,
-    mode: Mode,
-) -> sdrcrow_types::DigiStatus {
+fn digi_after_settling(h: &sdrcrow_radio::EngineHandles, mode: Mode) -> sdrcrow_types::DigiStatus {
     let deadline = Instant::now() + Duration::from_secs(2);
     let mut last = None;
     while Instant::now() < deadline {

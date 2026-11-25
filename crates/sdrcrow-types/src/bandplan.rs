@@ -1232,10 +1232,9 @@ mod tests {
         assert_eq!(back.fingerprint(), plan.fingerprint());
 
         assert_ne!(plan.fingerprint(), BandPlan::iaru_defaults().fingerprint());
-        let widened = serde_json::from_str::<BandPlan>(
-            &plan.to_json_document().replace("144.4", "144.5"),
-        )
-        .expect("parse");
+        let widened =
+            serde_json::from_str::<BandPlan>(&plan.to_json_document().replace("144.4", "144.5"))
+                .expect("parse");
         assert_ne!(widened.fingerprint(), plan.fingerprint(), "one edge moved");
     }
 

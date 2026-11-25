@@ -9965,6 +9965,8 @@ settings-ui-level-normal = Normale
 
 settings-ui-level-top = Davanti
 
-settings-ui-level-fixed = Su Wayland l'ordine è deciso dal compositor
+settings-ui-level-fixed = Su Wayland l'ordine lo decide il compositor; uno a piastrelle non ha livelli tra cui scegliere.
 
 settings-ui-main-window = Finestra principale
+
+settings-ui-level-undock-first = Sgancia questo modulo per usarlo

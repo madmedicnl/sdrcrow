@@ -19,10 +19,10 @@ use sdrcrow_types::{
     AgcMode, AirspyGain, AisKind, AlertEvent, AudioRouting, ButtonMode, ContestMode, ConverterTx,
     CwEngine, DecodeSort, DiversityMode, DxpedMode, FailSafe, FtpSecurity, HpsdrFilterBoard,
     HpsdrIoRxInput, HydraSdrGain, IcomRxSource, IcomScopeSpan, IsmFamily, IsmProtocol, Js8Speed,
-    LimeAuxRole, LookupProvider, MailFolder, MemorySort, MeterView, MouseButton, NrLevel,
-    LineDrive, NrStrength, OrbitRings, PttHold, PttInputSource, QsoStep, RdsStandard, Region, RelativeMode, RelayLink, RelayRole,
-    RfeChannel, RfeLink, RfeModeControl, RifpEncoding, ScanKind, ScanResume, SenseLine, Shift,
-    Speed, TlsVerify, ToneMode, UploadNaming, WheelAction,
+    LimeAuxRole, LineDrive, LookupProvider, MailFolder, MemorySort, MeterView, MouseButton,
+    NrLevel, NrStrength, OrbitRings, PttHold, PttInputSource, QsoStep, RdsStandard, Region,
+    RelativeMode, RelayLink, RelayRole, RfeChannel, RfeLink, RfeModeControl, RifpEncoding,
+    ScanKind, ScanResume, SenseLine, Shift, Speed, TlsVerify, ToneMode, UploadNaming, WheelAction,
 };
 
 /// A value's name, in the interface's language.

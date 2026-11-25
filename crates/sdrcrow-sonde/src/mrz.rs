@@ -52,15 +52,25 @@ fn le_i16(b: &[u8], o: usize) -> i16 {
 
 /// Position and velocity from the ECEF fields of a frame.
 fn position(b: &[u8]) -> Option<GpsPos> {
-    let (x, y, z) = (f64::from(le_i32(b, 8)) / 100.0, f64::from(le_i32(b, 12)) / 100.0, f64::from(le_i32(b, 16)) / 100.0);
+    let (x, y, z) = (
+        f64::from(le_i32(b, 8)) / 100.0,
+        f64::from(le_i32(b, 12)) / 100.0,
+        f64::from(le_i32(b, 16)) / 100.0,
+    );
     if x == 0.0 && y == 0.0 && z == 0.0 {
         return None;
     }
     let (lat, lon, alt) = ecef_to_geodetic(x, y, z);
-    if !(lat.is_finite() && lon.is_finite() && alt.is_finite()) || !(-1000.0..80_000.0).contains(&alt) {
+    if !(lat.is_finite() && lon.is_finite() && alt.is_finite())
+        || !(-1000.0..80_000.0).contains(&alt)
+    {
         return None;
     }
-    let (vx, vy, vz) = (f64::from(le_i16(b, 20)) / 100.0, f64::from(le_i16(b, 22)) / 100.0, f64::from(le_i16(b, 24)) / 100.0);
+    let (vx, vy, vz) = (
+        f64::from(le_i16(b, 20)) / 100.0,
+        f64::from(le_i16(b, 22)) / 100.0,
+        f64::from(le_i16(b, 24)) / 100.0,
+    );
     let (la, lo) = (lat.to_radians(), lon.to_radians());
     let ve = -lo.sin() * vx + lo.cos() * vy;
     let vn = -la.sin() * lo.cos() * vx - la.sin() * lo.sin() * vy + la.cos() * vz;
@@ -125,7 +135,14 @@ impl MrzDecoder {
         // This signal is slow and noisy: smooth the discriminator more.
         let slicer = FskSlicer::new(input_rate, freq_offset_hz, BAUD, Threshold::Midrange)?
             .with_smoothing(7.0 / 96_000.0, input_rate);
-        Ok(Self { slicer, raw_n: 0, last_raw: 0, sr: [0; 2], frames: [None, None], asm: Assembler::default() })
+        Ok(Self {
+            slicer,
+            raw_n: 0,
+            last_raw: 0,
+            sr: [0; 2],
+            frames: [None, None],
+            asm: Assembler::default(),
+        })
     }
 
     fn symbol(&mut self, r: u8, out: &mut Vec<SondeFix>) {
@@ -157,9 +174,11 @@ impl MrzDecoder {
             return;
         }
         let w = self.sr[q] & 0x00FF_FFFF;
-        let inv = (w ^ HEADER).count_ones() > HEADER_TOLERANCE && (w ^ !HEADER & 0x00FF_FFFF).count_ones() <= HEADER_TOLERANCE;
+        let inv = (w ^ HEADER).count_ones() > HEADER_TOLERANCE
+            && (w ^ !HEADER & 0x00FF_FFFF).count_ones() <= HEADER_TOLERANCE;
         if (w ^ HEADER).count_ones() <= HEADER_TOLERANCE || inv {
-            self.frames[q] = Some(Collect { bits: Vec::with_capacity(BODY_BITS), invert: inv, violations: 0 });
+            self.frames[q] =
+                Some(Collect { bits: Vec::with_capacity(BODY_BITS), invert: inv, violations: 0 });
         }
     }
 
@@ -239,7 +258,12 @@ mod tests {
         let f = out.last().expect("a fix");
         assert_eq!(f.serial, "MRZ-5667-39155");
         let p = f.pos.as_ref().expect("a place");
-        assert!((p.lat - 54.684).abs() < 0.01 && (p.lon - 21.212).abs() < 0.01, "{} {}", p.lat, p.lon);
+        assert!(
+            (p.lat - 54.684).abs() < 0.01 && (p.lon - 21.212).abs() < 0.01,
+            "{} {}",
+            p.lat,
+            p.lon
+        );
         assert!((p.alt_m - 14_038.0).abs() < 100.0);
         assert_eq!(p.num_sv, 19);
         assert!(p.speed_ms > 5.0 && p.speed_ms < 30.0);

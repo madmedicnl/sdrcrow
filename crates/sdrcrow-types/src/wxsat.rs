@@ -186,7 +186,9 @@ impl WxsatPicture {
         }
         for r in &st.rows {
             let row = r.row as usize;
-            if r.lines.len() != WXSAT_LRPT_WIDTH * WXSAT_LRPT_ROW_LINES || row >= WXSAT_LRPT_MAX_ROWS {
+            if r.lines.len() != WXSAT_LRPT_WIDTH * WXSAT_LRPT_ROW_LINES
+                || row >= WXSAT_LRPT_MAX_ROWS
+            {
                 continue;
             }
             let ch = self.channels.entry(r.apid).or_default();
@@ -261,7 +263,9 @@ mod tests {
             pass,
             first_line: first,
             total_lines: first + n as u32,
-            new_lines: (0..n).map(|i| vec![(first as usize + i) as u8; WXSAT_LINE_PIXELS]).collect(),
+            new_lines: (0..n)
+                .map(|i| vec![(first as usize + i) as u8; WXSAT_LINE_PIXELS])
+                .collect(),
             ..Default::default()
         }
     }
@@ -307,7 +311,11 @@ mod tests {
     #[test]
     fn lrpt_rows_are_placed_by_number_per_channel() {
         let mut p = WxsatPicture::default();
-        p.apply(&WxsatStatus { pass: 1, rows: vec![row(64, 0, 10), row(65, 0, 20), row(64, 2, 30)], ..Default::default() });
+        p.apply(&WxsatStatus {
+            pass: 1,
+            rows: vec![row(64, 0, 10), row(65, 0, 20), row(64, 2, 30)],
+            ..Default::default()
+        });
         assert!(!p.is_empty());
         let ([w, h], g) = p.channel_gray(64).unwrap();
         assert_eq!((w, h), (1568, 24));
@@ -315,7 +323,11 @@ mod tests {
         assert_eq!(p.channel_gray(65).unwrap().0[1], 8);
         assert!(p.channel_gray(66).is_none());
         // A row of the wrong size is refused, a new pass starts over.
-        p.apply(&WxsatStatus { pass: 1, rows: vec![WxsatRow { apid: 64, row: 5, lines: vec![1; 10] }], ..Default::default() });
+        p.apply(&WxsatStatus {
+            pass: 1,
+            rows: vec![WxsatRow { apid: 64, row: 5, lines: vec![1; 10] }],
+            ..Default::default()
+        });
         assert_eq!(p.channels[&64].len(), 3);
         p.apply(&WxsatStatus { pass: 2, ..Default::default() });
         assert!(p.is_empty());
@@ -331,7 +343,14 @@ mod tests {
 
     #[test]
     fn status_round_trips_through_serde_json() {
-        let st = WxsatStatus { running: true, pass: 2, total_lines: 3, first_line: 1, new_lines: vec![vec![7; 4]], ..Default::default() };
+        let st = WxsatStatus {
+            running: true,
+            pass: 2,
+            total_lines: 3,
+            first_line: 1,
+            new_lines: vec![vec![7; 4]],
+            ..Default::default()
+        };
         let back: WxsatStatus = serde_json::from_str(&serde_json::to_string(&st).unwrap()).unwrap();
         assert_eq!(back, st);
     }

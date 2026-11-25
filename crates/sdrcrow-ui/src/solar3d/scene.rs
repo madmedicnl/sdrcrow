@@ -1379,13 +1379,7 @@ fn spots(
 }
 
 /// Recent flares, marked at their source region and fading out over a day.
-fn flares(
-    s: &mut Scene,
-    b: &Bodies,
-    cam: &Camera,
-    events: &[sdrcrow_solar::FlareEvent],
-    now: i64,
-) {
+fn flares(s: &mut Scene, b: &Bodies, cam: &Camera, events: &[sdrcrow_solar::FlareEvent], now: i64) {
     const FADE_S: f64 = 86_400.0;
     let sun_px = cam.pixels_for(V3::ZERO, b.sun_r);
     if sun_px < 12.0 {

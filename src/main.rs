@@ -18,8 +18,8 @@ mod lime_source;
 mod local_controller;
 mod null_source;
 mod other_instance;
-mod perseus_source;
 mod panadapter_source;
+mod perseus_source;
 mod pluto_source;
 mod rtlsdr_source;
 mod rx888_source;
@@ -626,11 +626,7 @@ fn reopen_factory(cli: &Cli) -> sdrcrow_radio::ReopenFn {
 /// factory hands back the quiet stand-in instead — an *answer*, not a refusal,
 /// because a refusal leaves whatever is running running, and the whole point of
 /// switching a radio off is that its device is let go.
-fn reopen_factory_for(
-    cli: &Cli,
-    store: sdrcrow_config::Store,
-    id: u32,
-) -> sdrcrow_radio::ReopenFn {
+fn reopen_factory_for(cli: &Cli, store: sdrcrow_config::Store, id: u32) -> sdrcrow_radio::ReopenFn {
     let cli = cli.clone();
     // Whether the last thing this factory handed back was the switched-off
     // stand-in — which, alone among the stand-ins, has stopped asking to be
@@ -2361,13 +2357,7 @@ fn perseus_caps(src: &perseus_source::PerseusSource) -> DeviceCaps {
         // antenna input is an HF one, so the useful part is the low end of it.
         freq_ranges_rx: vec![(0.0, 40_000_000.0)],
         sample_rates: src.rates(),
-        gains: vec![GainElement::db(
-            PerseusConfig::ATT_ELEMENT,
-            Direction::Rx,
-            0.0,
-            30.0,
-            10.0,
-        )],
+        gains: vec![GainElement::db(PerseusConfig::ATT_ELEMENT, Direction::Rx, 0.0, 30.0, 10.0)],
         ..DeviceCaps::default()
     }
 }

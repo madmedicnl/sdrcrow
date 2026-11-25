@@ -3973,7 +3973,8 @@ mod tests {
     /// their messages sit last in their enums.
     #[test]
     fn a_unbv_over_round_trips_and_is_appended_last() {
-        let start = Command::UnbvStart { slot: 3, factor: 50.0, centre_hz: 1000.0, id_minutes: 9.0 };
+        let start =
+            Command::UnbvStart { slot: 3, factor: 50.0, centre_hz: 1000.0, id_minutes: 9.0 };
         let from_file = Command::UnbvSendFile {
             path: "/home/op/msg.wav".into(),
             factor: 50.0,
@@ -4109,10 +4110,7 @@ mod tests {
             bins: 0,
             rows_per_sec: 0,
         };
-        assert_eq!(
-            decode::<sdrcrow_types::Command>(&encode(&close).unwrap()).unwrap(),
-            close
-        );
+        assert_eq!(decode::<sdrcrow_types::Command>(&encode(&close).unwrap()).unwrap(), close);
         let frame = sdrcrow_types::SpectrumFrame {
             seq: 12,
             center_hz: 27_185_500.0,
@@ -4238,8 +4236,8 @@ mod tests {
         // when the program is renamed: pinning them made a rename look like a
         // field that had been inserted or dropped, twice over. Cleared here, so
         // a rename cannot move the pin and a field still does.
-        fn without_the_program_name(
-        ) -> (sdrcrow_types::DigiConfig, sdrcrow_types::RadioConfig, sdrcrow_types::NetworkConfig)
+        fn without_the_program_name()
+        -> (sdrcrow_types::DigiConfig, sdrcrow_types::RadioConfig, sdrcrow_types::NetworkConfig)
         {
             let mut digi = sdrcrow_types::DigiConfig::default();
             digi.sstv_banner_right.clear();
@@ -5227,8 +5225,11 @@ mod tests {
         assert_eq!(decode::<ServerMsg>(&encode(&m).unwrap()).unwrap(), m);
 
         let mut state = RadioState::default();
-        state.plan_running =
-            Some(PlanRun { id: 9, name: "Arktische Eiskarte".into(), window: "15:40–15:55".into() });
+        state.plan_running = Some(PlanRun {
+            id: 9,
+            name: "Arktische Eiskarte".into(),
+            window: "15:40–15:55".into(),
+        });
         let m = ServerMsg::State(state);
         assert_eq!(decode::<ServerMsg>(&encode(&m).unwrap()).unwrap(), m);
     }
@@ -5290,7 +5291,9 @@ mod tests {
         // and became the *current* one at the next bump, which is a test that
         // fails for a reason nobody is looking for.
         let wrong = VERSION_BYTE.wrapping_add(1);
-        assert!(matches!(decode::<ClientMsg>(&[wrong, 0, 0]), Err(ProtoError::Version(v)) if v == wrong));
+        assert!(
+            matches!(decode::<ClientMsg>(&[wrong, 0, 0]), Err(ProtoError::Version(v)) if v == wrong)
+        );
         assert!(matches!(decode::<ClientMsg>(&[]), Err(ProtoError::Empty)));
     }
 

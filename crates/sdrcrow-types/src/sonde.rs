@@ -210,7 +210,15 @@ mod tests {
                 pressure_hpa: None,
                 last_unix: 1,
                 frames: 3,
-                track: vec![SondePoint { lat: 48.8, lon: 2.3, alt_m: 1234.5, unix: 1, temp_c: None, humidity_pct: None, pressure_hpa: None }],
+                track: vec![SondePoint {
+                    lat: 48.8,
+                    lon: 2.3,
+                    alt_m: 1234.5,
+                    unix: 1,
+                    temp_c: None,
+                    humidity_pct: None,
+                    pressure_hpa: None,
+                }],
             }],
         };
         let bytes = postcard::to_stdvec(&st).unwrap();

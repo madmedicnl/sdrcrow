@@ -2569,8 +2569,7 @@ fn needs_simplex(dial_hz: Option<f64>, asserted: &mut Option<f64>) -> bool {
             prev == hz
                 || (prev < DUPLEX_FLOOR_HZ
                     && hz < DUPLEX_FLOOR_HZ
-                    && sdrcrow_types::Band::containing(prev)
-                        == sdrcrow_types::Band::containing(hz))
+                    && sdrcrow_types::Band::containing(prev) == sdrcrow_types::Band::containing(hz))
         }
     };
     if same {
@@ -2885,11 +2884,7 @@ pub fn link_label(cfg: &CatConfig) -> String {
         CatFamily::Rigctld => format!("rigctld at {}", cfg.rigctld_addr.trim()),
         CatFamily::Flrig => format!("flrig at {}", cfg.flrig_addr.trim()),
         CatFamily::Elad => {
-            format!(
-                "{} at {} baud",
-                cfg.serial.path,
-                sdrcrow_types::elad_cat_baud(cfg.serial.baud)
-            )
+            format!("{} at {} baud", cfg.serial.path, sdrcrow_types::elad_cat_baud(cfg.serial.baud))
         }
         _ => format!("{} at {} baud", cfg.serial.path, cfg.serial.baud),
     }
@@ -3423,7 +3418,13 @@ fn serial_thread(
                     }
                     Ok(CatCmd::SelectVfo(vfo)) => {
                         for f in protocol.select_vfo(vfo) {
-                            let _ = write_frame(&mut *port, &mut *protocol, &f, &mut last_write, &mut io);
+                            let _ = write_frame(
+                                &mut *port,
+                                &mut *protocol,
+                                &f,
+                                &mut last_write,
+                                &mut io,
+                            );
                         }
                         // The rig is now on another VFO: what it reports next is that
                         // VFO's dial, which the engine is about to overwrite anyway.
@@ -3432,14 +3433,26 @@ fn serial_thread(
                     Ok(CatCmd::SplitOn) => {
                         split_held = true;
                         for f in protocol.split_on() {
-                            let _ = write_frame(&mut *port, &mut *protocol, &f, &mut last_write, &mut io);
+                            let _ = write_frame(
+                                &mut *port,
+                                &mut *protocol,
+                                &f,
+                                &mut last_write,
+                                &mut io,
+                            );
                         }
                         // Ask straight away rather than at the next poll, which on a
                         // rig reporting itself is seconds off: the answer is what
                         // lets an over go out on VFO B without borrowing the dial.
                         let q = protocol.split_query();
                         if !q.is_empty() {
-                            let _ = write_frame(&mut *port, &mut *protocol, &q, &mut last_write, &mut io);
+                            let _ = write_frame(
+                                &mut *port,
+                                &mut *protocol,
+                                &q,
+                                &mut last_write,
+                                &mut io,
+                            );
                         }
                     }
                     Ok(CatCmd::SplitOff) => {
@@ -3450,7 +3463,13 @@ fn serial_thread(
                         pending_vfo_b_tone = None;
                         learned.rig_split.store(0, std::sync::atomic::Ordering::Relaxed);
                         for f in protocol.split_off() {
-                            let _ = write_frame(&mut *port, &mut *protocol, &f, &mut last_write, &mut io);
+                            let _ = write_frame(
+                                &mut *port,
+                                &mut *protocol,
+                                &f,
+                                &mut last_write,
+                                &mut io,
+                            );
                         }
                     }
                     // Held like the frequency, and written with it in one trip
@@ -3960,7 +3979,9 @@ fn serial_thread(
             // until it is safe — and then written together, so a lock's mode,
             // tone, nominal and corrected uplink cost one trip through VFO B
             // rather than four.
-            if (pending_tx_vfo.is_some() || pending_vfo_b_mode.is_some() || pending_vfo_b_tone.is_some())
+            if (pending_tx_vfo.is_some()
+                || pending_vfo_b_mode.is_some()
+                || pending_vfo_b_tone.is_some())
                 && rx_safe
             {
                 let (mode, tone) = (pending_vfo_b_mode.take(), pending_vfo_b_tone.take());
@@ -4339,7 +4360,9 @@ fn serial_thread(
                         // an over of its own: write VFO B's uplink again in case one
                         // landed there unseen.
                         if split_held && protocol.freq_write_targets_selected_vfo() {
-                            if on && last_vfo_a_write.is_some_and(|t| t.elapsed() < SPLIT_REPAIR_WINDOW)
+                            if on
+                                && last_vfo_a_write
+                                    .is_some_and(|t| t.elapsed() < SPLIT_REPAIR_WINDOW)
                             {
                                 repair_vfo_b = true;
                             }

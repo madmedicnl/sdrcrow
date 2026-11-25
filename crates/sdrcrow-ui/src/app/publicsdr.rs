@@ -57,9 +57,7 @@ fn entry_row(
     dead: bool,
     starred: bool,
 ) -> Option<RowAction> {
-    let blocked = e
-        .blocked_reason()
-        .or_else(|| dead.then(|| tr!("publicsdr-could-not-connect")));
+    let blocked = e.blocked_reason().or_else(|| dead.then(|| tr!("publicsdr-could-not-connect")));
     let mut action = None;
     let dim = crate::theme::gray(if blocked.is_some() { 100 } else { 170 });
     let net_col = match e.network {
@@ -266,7 +264,11 @@ fn docked_under_waterfall(
     phone: bool,
     rc_docked: bool,
 ) -> bool {
-    open && docked && !phone && !rc_docked && !mode.has_bottom_panel() && mode != sdrcrow_types::Mode::Cw
+    open && docked
+        && !phone
+        && !rc_docked
+        && !mode.has_bottom_panel()
+        && mode != sdrcrow_types::Mode::Cw
 }
 
 /// What a row asked for.
@@ -457,12 +459,9 @@ impl SdrcrowApp {
     pub(in crate::app) fn public_sdrs_docked_now(&self, phone: bool) -> bool {
         use crate::app::panels::radio_classic::{RadioClassicPlace, place};
         let mode = self.state.rx[0].mode;
-        let rc_docked = place(
-            self.ui_settings.radio_classic_on,
-            self.show_radio_classic,
-            mode,
-            phone,
-        ) == RadioClassicPlace::Docked;
+        let rc_docked =
+            place(self.ui_settings.radio_classic_on, self.show_radio_classic, mode, phone)
+                == RadioClassicPlace::Docked;
         docked_under_waterfall(
             self.show_public_sdrs,
             self.ui_settings.public_sdr_docked,
@@ -602,9 +601,7 @@ impl SdrcrowApp {
             // chips right of them apply to both.
             // Why: HDZ 2026-11-04: "eine Karte für die SDR-Stationen
             //      dran machen".
-            if crate::chrome::chip(ui, !self.public_sdr_map, tr!("publicsdr-view-list"))
-                .clicked()
-            {
+            if crate::chrome::chip(ui, !self.public_sdr_map, tr!("publicsdr-view-list")).clicked() {
                 self.public_sdr_map = false;
             }
             if crate::chrome::chip(ui, self.public_sdr_map, tr!("publicsdr-view-map"))
@@ -623,19 +620,13 @@ impl SdrcrowApp {
             }
             ui.separator();
             for (i, net) in PublicSdrNetwork::ALL.iter().enumerate() {
-                if crate::chrome::chip(ui, self.public_sdr_nets_shown[i], net.label())
-                    .clicked()
-                {
+                if crate::chrome::chip(ui, self.public_sdr_nets_shown[i], net.label()).clicked() {
                     self.public_sdr_nets_shown[i] = !self.public_sdr_nets_shown[i];
                 }
             }
-            if crate::chrome::chip(
-                ui,
-                self.public_sdr_free_only,
-                tr!("publicsdr-available"),
-            )
-            .on_hover_text(tr!("publicsdr-hide-receivers-are-full-ones"))
-            .clicked()
+            if crate::chrome::chip(ui, self.public_sdr_free_only, tr!("publicsdr-available"))
+                .on_hover_text(tr!("publicsdr-hide-receivers-are-full-ones"))
+                .clicked()
             {
                 self.public_sdr_free_only = !self.public_sdr_free_only;
             }
@@ -769,10 +760,9 @@ impl SdrcrowApp {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show_themed(ui, |ui| {
             for (e, _) in rows.iter().take(MAX_ROWS) {
                 let km = match (my_pos, e.lat, e.lon) {
-                    (Some(me), Some(lat), Some(lon)) => Some(sdrcrow_types::distance_km(
-                        me,
-                        (f64::from(lat), f64::from(lon)),
-                    )),
+                    (Some(me), Some(lat), Some(lon)) => {
+                        Some(sdrcrow_types::distance_km(me, (f64::from(lat), f64::from(lon))))
+                    }
                     _ => None,
                 };
                 let dead = self.dead_public_sdrs.contains(&e.address);
@@ -1374,7 +1364,8 @@ mod tests {
     #[test]
     fn public_sdrs_docks_only_in_a_voice_mode_with_the_slot_free() {
         use sdrcrow_types::Mode;
-        let d = |open, docked, mode, phone, rc| docked_under_waterfall(open, docked, mode, phone, rc);
+        let d =
+            |open, docked, mode, phone, rc| docked_under_waterfall(open, docked, mode, phone, rc);
         assert!(d(true, true, Mode::Usb, false, false), "voice, chosen, free");
         assert!(!d(false, true, Mode::Usb, false, false), "closed");
         assert!(!d(true, false, Mode::Usb, false, false), "not chosen: a window");

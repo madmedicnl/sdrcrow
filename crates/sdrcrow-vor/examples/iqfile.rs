@@ -16,8 +16,10 @@ fn main() {
     let (mut n, mut last_s) = (0u64, 0u64);
     let mut radials: Vec<f32> = Vec::new();
     for c in bytes.chunks_exact(8) {
-        let (mut re, mut im) =
-            (f32::from_le_bytes(c[..4].try_into().unwrap()), f32::from_le_bytes(c[4..].try_into().unwrap()));
+        let (mut re, mut im) = (
+            f32::from_le_bytes(c[..4].try_into().unwrap()),
+            f32::from_le_bytes(c[4..].try_into().unwrap()),
+        );
         if offset != 0.0 {
             let (s, co) = (-std::f64::consts::TAU * offset * n as f64 / rate as f64).sin_cos();
             let (r, i) = (re as f64, im as f64);
@@ -36,16 +38,22 @@ fn main() {
                 last_s = n / rate as u64;
                 if let Some(r) = up.reading.or(d.reading()) {
                     if last_s % 5 == 0 {
-                        println!("{last_s:5}s radial {:6.1} depth {:.2} ref {:.2} dev {:5.0} locked {}",
-                            r.radial_deg, r.var_depth, r.ref_depth, r.ref_deviation_hz, r.locked);
+                        println!(
+                            "{last_s:5}s radial {:6.1} depth {:.2} ref {:.2} dev {:5.0} locked {}",
+                            r.radial_deg, r.var_depth, r.ref_depth, r.ref_deviation_hz, r.locked
+                        );
                     }
-                    if r.locked { radials.push(r.radial_deg); }
+                    if r.locked {
+                        radials.push(r.radial_deg);
+                    }
                 }
             }
         }
     }
     println!("{} samples, {} locked seconds, final ident {:?}", n, radials.len(), d.ident());
-    if let (Some(lo), Some(hi)) = (radials.iter().cloned().reduce(f32::min), radials.iter().cloned().reduce(f32::max)) {
+    if let (Some(lo), Some(hi)) =
+        (radials.iter().cloned().reduce(f32::min), radials.iter().cloned().reduce(f32::max))
+    {
         println!("radial range {lo:.1}..{hi:.1}");
     }
 }

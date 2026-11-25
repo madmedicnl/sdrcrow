@@ -125,9 +125,10 @@ impl super::SdrcrowApp {
             return;
         }
         let mut out = Vec::new();
-        let open = self.tool_window(ctx, "wxsat", &tr!("wxsat-title"), WINDOW_SIZE, true, |me, ui| {
-            me.wxsat_body(ui, &mut out);
-        });
+        let open =
+            self.tool_window(ctx, "wxsat", &tr!("wxsat-title"), WINDOW_SIZE, true, |me, ui| {
+                me.wxsat_body(ui, &mut out);
+            });
         cmds.extend(out);
         self.show_wxsat = open;
     }
@@ -242,16 +243,17 @@ impl super::SdrcrowApp {
                 self.wxsat_tex_lines = usize::MAX;
             }
             let before = self.wxsat_flip;
-            ui.checkbox(&mut self.wxsat_flip, tr!("wxsat-flip")).on_hover_text(tr!("wxsat-flip-hint"));
+            ui.checkbox(&mut self.wxsat_flip, tr!("wxsat-flip"))
+                .on_hover_text(tr!("wxsat-flip-hint"));
             if before != self.wxsat_flip {
                 self.wxsat_tex_lines = usize::MAX;
             }
             let have = !self.wxsat_picture.is_empty();
             if ui.add_enabled(have, egui::Button::new(tr!("wxsat-save"))).clicked() {
                 let shot = if lrpt {
-                    self.wxsat_picture
-                        .channel_gray(self.wxsat_apid)
-                        .map(|(size, g)| (size, if self.wxsat_flip { g.into_iter().rev().collect() } else { g }))
+                    self.wxsat_picture.channel_gray(self.wxsat_apid).map(|(size, g)| {
+                        (size, if self.wxsat_flip { g.into_iter().rev().collect() } else { g })
+                    })
                 } else {
                     Some(picture_gray(&self.wxsat_picture, self.wxsat_flip))
                 };
@@ -272,7 +274,8 @@ impl super::SdrcrowApp {
         // What to draw, and a number that changes when it does.
         let (key, shot) = if lrpt {
             let rows = self.wxsat_picture.channels.get(&self.wxsat_apid);
-            let key = rows.map_or(0, |r| r.len() * 4096 + r.iter().filter(|x| !x.is_empty()).count() + 1);
+            let key =
+                rows.map_or(0, |r| r.len() * 4096 + r.iter().filter(|x| !x.is_empty()).count() + 1);
             (key, lrpt_gray(&self.wxsat_picture, self.wxsat_apid, self.wxsat_flip))
         } else {
             let n = self.wxsat_picture.lines.len();
@@ -289,8 +292,11 @@ impl super::SdrcrowApp {
             match self.wxsat_tex.as_mut() {
                 Some(t) => t.set(img, egui::TextureOptions::LINEAR),
                 None => {
-                    self.wxsat_tex =
-                        Some(ui.ctx().load_texture("wxsat-picture", img, egui::TextureOptions::LINEAR));
+                    self.wxsat_tex = Some(ui.ctx().load_texture(
+                        "wxsat-picture",
+                        img,
+                        egui::TextureOptions::LINEAR,
+                    ));
                 }
             }
             self.wxsat_tex_lines = key;
@@ -308,7 +314,9 @@ impl super::SdrcrowApp {
 /// A dated name for the saved picture; an LRPT one names its channel.
 fn wxsat_file_name(channel: Option<u16>) -> String {
     match channel {
-        Some(apid) => format!("wxsat-ch{}-{}.png", apid.saturating_sub(63), crate::time::now_unix()),
+        Some(apid) => {
+            format!("wxsat-ch{}-{}.png", apid.saturating_sub(63), crate::time::now_unix())
+        }
         None => format!("wxsat-{}.png", crate::time::now_unix()),
     }
 }
@@ -362,7 +370,10 @@ mod tests {
         pic.channels.insert(64, vec![vec![1u8; row_px]; LRPT_SHOWN_ROWS + 30]);
         assert_eq!(lrpt_gray(&pic, 64, false).unwrap().0[1], LRPT_SHOWN_ROWS * 8);
         assert!(wxsat_file_name(Some(65)).starts_with("wxsat-ch2-"));
-        assert!(wxsat_file_name(None).starts_with("wxsat-1") || wxsat_file_name(None).starts_with("wxsat-"));
+        assert!(
+            wxsat_file_name(None).starts_with("wxsat-1")
+                || wxsat_file_name(None).starts_with("wxsat-")
+        );
     }
 
     #[test]

@@ -9950,12 +9950,14 @@ settings-radio-preamp-hover = De voorversterker van de ADC — de tweede verster
 
 settings-ui-level-label = Niveau van { $module }
 
-settings-ui-level-bottom = Erachter
+settings-ui-level-bottom = Achterop
 
 settings-ui-level-normal = Normaal
 
-settings-ui-level-top = Ervoor
+settings-ui-level-top = Voorop
 
-settings-ui-level-fixed = Op Wayland bepaalt de compositor de stapeling
+settings-ui-level-fixed = Op Wayland bepaalt de compositor de stapeling; een tiling-compositor heeft geen lagen om uit te kiezen.
 
 settings-ui-main-window = Hoofdvenster
+
+settings-ui-level-undock-first = Koppel deze module los om dit te gebruiken

@@ -225,21 +225,20 @@ fn run(
     let conv_shared = Arc::clone(&shared);
     let randomized = dev.randomized();
     let (ddc_ctrl_tx, ddc_ctrl_rx) = crossbeam_channel::unbounded::<Tune>();
-    let converter =
-        std::thread::Builder::new().name("sdrcrow-rx888-ddc".into()).spawn(move || {
-            convert_loop(
-                ddc,
-                wide,
-                randomized,
-                adc_rate,
-                initial_tune,
-                full_rx,
-                empty_tx,
-                rx,
-                conv_shared,
-                ddc_ctrl_rx,
-            );
-        });
+    let converter = std::thread::Builder::new().name("sdrcrow-rx888-ddc".into()).spawn(move || {
+        convert_loop(
+            ddc,
+            wide,
+            randomized,
+            adc_rate,
+            initial_tune,
+            full_rx,
+            empty_tx,
+            rx,
+            conv_shared,
+            ddc_ctrl_rx,
+        );
+    });
     let converter = match converter {
         Ok(t) => t,
         Err(e) => {

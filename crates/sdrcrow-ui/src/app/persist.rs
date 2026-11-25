@@ -226,7 +226,6 @@ pub(in crate::app) fn load_recording_jobs(
     storage.and_then(|s| eframe::get_value(s, "recording_jobs")).unwrap_or_default()
 }
 
-
 #[cfg(target_arch = "wasm32")]
 pub(in crate::app) fn persist_recording_jobs(_jobs: &[RecordingJob]) {
     // Written by eframe's periodic `save()` into localStorage.
@@ -241,9 +240,7 @@ pub(crate) fn load_ui_settings(
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn load_ui_settings(
-    storage: Option<&dyn eframe::Storage>,
-) -> sdrcrow_types::UiSettings {
+pub(crate) fn load_ui_settings(storage: Option<&dyn eframe::Storage>) -> sdrcrow_types::UiSettings {
     storage.and_then(|s| eframe::get_value(s, "ui_settings")).unwrap_or_default()
 }
 

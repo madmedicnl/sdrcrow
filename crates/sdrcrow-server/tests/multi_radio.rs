@@ -109,8 +109,7 @@ async fn http_get(path: &str) -> (String, String) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_radio_in_the_roster_is_served_and_separately_addressable() {
-    let root =
-        std::env::temp_dir().join(format!("sdrcrow-multiradio-test-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("sdrcrow-multiradio-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("scratch config dir");
     // SAFETY: set before anything reads it, and this binary holds one test.

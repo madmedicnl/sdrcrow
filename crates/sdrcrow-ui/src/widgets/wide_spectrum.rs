@@ -506,7 +506,8 @@ pub fn show(
     // was lost against the bars of the waterfall behind it.
     let vfo_x = x_of(state.active_freq_hz());
     let vfo_line = [Pos2::new(vfo_x, rect.top()), Pos2::new(vfo_x, rect.bottom())];
-    painter.line_segment(vfo_line, Stroke::new(VFO_LINE_WIDTH + 2.0, Color32::from_black_alpha(170)));
+    painter
+        .line_segment(vfo_line, Stroke::new(VFO_LINE_WIDTH + 2.0, Color32::from_black_alpha(170)));
     painter.line_segment(vfo_line, Stroke::new(VFO_LINE_WIDTH, Color32::from_rgb(255, 60, 50)));
 
     // The auto-ranged window, so the scale is not a mystery.

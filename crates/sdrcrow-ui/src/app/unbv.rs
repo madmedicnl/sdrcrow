@@ -20,10 +20,7 @@ use crate::i18n::tr;
 /// window that works on the sideband you are on, not a band and not a mode, so
 /// it belongs where the modes that are still being proven live.
 pub(in crate::app) fn bench_chip(ui: &mut egui::Ui, open: &mut bool) {
-    if crate::chrome::chip(ui, *open, "UNBV")
-        .on_hover_text(tr!("windows-unbv"))
-        .clicked()
-    {
+    if crate::chrome::chip(ui, *open, "UNBV").on_hover_text(tr!("windows-unbv")).clicked() {
         *open = !*open;
     }
 }
@@ -107,9 +104,13 @@ impl SdrcrowApp {
         let centre = self.unbv_centre_hz as f64;
         let (lo, hi) = (centre + 100.0 / factor, centre + 2400.0 / factor);
         ui.label(
-            egui::RichText::new(tr!("unbv-slice", lo = format!("{lo:.0}"), hi = format!("{hi:.0}")))
-                .color(crate::theme::CYAN())
-                .size(11.5),
+            egui::RichText::new(tr!(
+                "unbv-slice",
+                lo = format!("{lo:.0}"),
+                hi = format!("{hi:.0}")
+            ))
+            .color(crate::theme::CYAN())
+            .size(11.5),
         );
         ui.add_space(4.0);
 
@@ -133,17 +134,10 @@ impl SdrcrowApp {
             if rec.clicked() {
                 cmds.push(Command::VoiceRecord(if is_rec { None } else { Some(index) }));
             }
-            let has_audio = self
-                .voice
-                .slots
-                .get(index as usize)
-                .is_some_and(|slot| !slot.is_empty());
+            let has_audio =
+                self.voice.slots.get(index as usize).is_some_and(|slot| !slot.is_empty());
             if has_audio && !is_rec {
-                ui.label(
-                    egui::RichText::new("●")
-                        .color(crate::theme::CYAN())
-                        .size(10.5),
-                );
+                ui.label(egui::RichText::new("●").color(crate::theme::CYAN()).size(10.5));
             }
         });
 
@@ -196,7 +190,9 @@ impl SdrcrowApp {
                     .desired_width(240.0),
             );
             ui.label(tr!("unbv-fine"));
-            ui.add(egui::DragValue::new(&mut self.unbv_fine_hz).range(-100.0..=100.0).suffix(" Hz"));
+            ui.add(
+                egui::DragValue::new(&mut self.unbv_fine_hz).range(-100.0..=100.0).suffix(" Hz"),
+            );
             ui.label(tr!("unbv-drift"));
             ui.add(
                 egui::DragValue::new(&mut self.unbv_drift_hz).range(-100.0..=100.0).suffix(" Hz"),
@@ -218,9 +214,7 @@ impl SdrcrowApp {
         });
         if let Some(path) = self.unbv.decoded.as_ref() {
             ui.label(
-                egui::RichText::new(tr!("unbv-decoded-to", path = path.clone()))
-                    .weak()
-                    .size(11.0),
+                egui::RichText::new(tr!("unbv-decoded-to", path = path.clone())).weak().size(11.0),
             );
         }
 
@@ -228,9 +222,7 @@ impl SdrcrowApp {
         // hertz, which is the whole reason this is drawn here.
         if !self.unbv.bins.is_empty() {
             ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new(tr!("unbv-spectrum")).weak().size(11.0),
-            );
+            ui.label(egui::RichText::new(tr!("unbv-spectrum")).weak().size(11.0));
             unbv_plot(ui, &self.unbv.bins, self.unbv.slice_hz);
         }
     }
@@ -273,10 +265,7 @@ fn unbv_plot(ui: &mut egui::Ui, bins: &[f32], slice_hz: (f32, f32)) {
         .enumerate()
         .map(|(i, db)| egui::pos2(rect.left() + i as f32 * step, to_y(*db)))
         .collect();
-    painter.add(egui::Shape::line(
-        points,
-        egui::Stroke::new(1.0, crate::theme::CYAN()),
-    ));
+    painter.add(egui::Shape::line(points, egui::Stroke::new(1.0, crate::theme::CYAN())));
     painter.text(
         egui::pos2(rect.left() + 2.0, rect.top() + 2.0),
         egui::Align2::LEFT_TOP,

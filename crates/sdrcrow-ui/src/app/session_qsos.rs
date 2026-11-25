@@ -13,8 +13,6 @@ use crate::app::SdrcrowApp;
 use crate::chrome;
 use crate::download;
 
-
-
 /// Sort keys for the SESSION QSOs table. The integer is persisted in
 /// `UiSettings.session_qso_sort`.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,7 +65,11 @@ impl SessionQsoSort {
 }
 
 impl SdrcrowApp {
-    pub(in crate::app) fn session_qsos_window(&mut self, ctx: &egui::Context, cmds: &mut Vec<Command>) {
+    pub(in crate::app) fn session_qsos_window(
+        &mut self,
+        ctx: &egui::Context,
+        cmds: &mut Vec<Command>,
+    ) {
         let open = self.tool_window(
             ctx,
             "session-qsos",
@@ -85,7 +87,12 @@ impl SdrcrowApp {
         crate::app::persist::persist_ui_settings(&self.ui_settings);
     }
 
-    fn session_qsos_body(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui, _cmds: &mut Vec<Command>) {
+    fn session_qsos_body(
+        &mut self,
+        _ctx: &egui::Context,
+        ui: &mut egui::Ui,
+        _cmds: &mut Vec<Command>,
+    ) {
         crate::chrome::window_body_bg(ui);
 
         // Filter: session + successful.
@@ -103,7 +110,11 @@ impl SdrcrowApp {
         // CW toggle for export.
         let mut include_cw = true;
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr!("sessionqso-count", n = rows.len())).size(11.0).color(crate::theme::gray(150)));
+            ui.label(
+                RichText::new(tr!("sessionqso-count", n = rows.len()))
+                    .size(11.0)
+                    .color(crate::theme::gray(150)),
+            );
             ui.separator();
             chrome::checkbox(ui, &mut include_cw, &tr!("sessionqso-include-cw"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -149,7 +160,11 @@ impl SdrcrowApp {
             let cmp = match sort {
                 SessionQsoSort::Time => a.start_utc.cmp(&b.start_utc),
                 SessionQsoSort::Call => a.call.to_lowercase().cmp(&b.call.to_lowercase()),
-                SessionQsoSort::Grid => a.grid.clone().unwrap_or_default().to_lowercase()
+                SessionQsoSort::Grid => a
+                    .grid
+                    .clone()
+                    .unwrap_or_default()
+                    .to_lowercase()
                     .cmp(&b.grid.clone().unwrap_or_default().to_lowercase()),
                 SessionQsoSort::Band => a.band.to_lowercase().cmp(&b.band.to_lowercase()),
                 SessionQsoSort::Mode => a.mode.to_lowercase().cmp(&b.mode.to_lowercase()),
@@ -158,13 +173,17 @@ impl SdrcrowApp {
                 SessionQsoSort::Country => a.country.to_lowercase().cmp(&b.country.to_lowercase()),
                 SessionQsoSort::CqZone => a.cq_zone.unwrap_or(0).cmp(&b.cq_zone.unwrap_or(0)),
                 SessionQsoSort::Distance => {
-                    let da = sdrcrow_types::grid_distance_km(&my_grid, a.grid.as_deref().unwrap_or(""))
-                        .unwrap_or(0.0);
-                    let db = sdrcrow_types::grid_distance_km(&my_grid, b.grid.as_deref().unwrap_or(""))
-                        .unwrap_or(0.0);
+                    let da =
+                        sdrcrow_types::grid_distance_km(&my_grid, a.grid.as_deref().unwrap_or(""))
+                            .unwrap_or(0.0);
+                    let db =
+                        sdrcrow_types::grid_distance_km(&my_grid, b.grid.as_deref().unwrap_or(""))
+                            .unwrap_or(0.0);
                     da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
                 }
-                SessionQsoSort::Final => a.final_msg.to_lowercase().cmp(&b.final_msg.to_lowercase()),
+                SessionQsoSort::Final => {
+                    a.final_msg.to_lowercase().cmp(&b.final_msg.to_lowercase())
+                }
             };
             if desc { cmp.reverse() } else { cmp }
         });
@@ -174,9 +193,11 @@ impl SdrcrowApp {
         const GAP: f32 = 3.0;
         const HEAD_H: f32 = 22.0;
         // #, time, call, grid, band, mode, RST S, RST R, country, CQ, dist.
-        const WIDTHS: [f32; 11] = [36.0, 120.0, 90.0, 64.0, 56.0, 60.0, 58.0, 58.0, 130.0, 46.0, 62.0];
+        const WIDTHS: [f32; 11] =
+            [36.0, 120.0, 90.0, 64.0, 56.0, 60.0, 58.0, 58.0, 130.0, 46.0, 62.0];
         // Right-aligned columns (numbers), same order as WIDTHS plus Final.
-        const RIGHT: [bool; 12] = [true, false, false, false, false, false, true, true, false, true, true, false];
+        const RIGHT: [bool; 12] =
+            [true, false, false, false, false, false, true, true, false, true, true, false];
         let keys = [
             SessionQsoSort::Time,
             SessionQsoSort::Call,
@@ -202,16 +223,13 @@ impl SdrcrowApp {
             for (i, key) in keys.iter().enumerate() {
                 let w = widths[i + 1];
                 let active = sort == *key;
-                let arrow = if active {
-                    if desc { " v" } else { " ^" }
-                } else {
-                    ""
-                };
+                let arrow = if active { if desc { " v" } else { " ^" } } else { "" };
                 let label = format!("{}{}", key.label(), arrow);
                 let btn = egui::Button::new(RichText::new(label).size(11.0).strong());
                 if ui.add_sized([w - GAP, HEAD_H], btn).clicked() {
                     if active {
-                        self.ui_settings.session_qso_sort_desc = !self.ui_settings.session_qso_sort_desc;
+                        self.ui_settings.session_qso_sort_desc =
+                            !self.ui_settings.session_qso_sort_desc;
                     } else {
                         self.ui_settings.session_qso_sort = *key as u8;
                         self.ui_settings.session_qso_sort_desc = true;
@@ -228,20 +246,24 @@ impl SdrcrowApp {
         let ink = ui.visuals().text_color();
         let line = ui.visuals().widgets.noninteractive.bg_stroke.color.gamma_multiply(0.6);
         ui.spacing_mut().item_spacing.y = 0.0;
-        egui::ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show_rows(ui, row_h, rows.len(), |ui, range| {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(
+            ui,
+            row_h,
+            rows.len(),
+            |ui, range| {
                 let row_w: f32 = widths.iter().sum();
                 for (n, r) in rows[range.clone()].iter().enumerate() {
                     let idx = range.start + n;
-                    let (rect, _) = ui.allocate_exact_size(egui::vec2(row_w, row_h), egui::Sense::hover());
+                    let (rect, _) =
+                        ui.allocate_exact_size(egui::vec2(row_w, row_h), egui::Sense::hover());
                     let painter = ui.painter_at(rect);
                     if idx % 2 == 1 {
                         painter.rect_filled(rect, 0.0, ink.gamma_multiply(0.05));
                     }
-                    let dist = sdrcrow_types::grid_distance_km(&my_grid, r.grid.as_deref().unwrap_or(""))
-                        .map(|v| format!("{:.0}", v))
-                        .unwrap_or_default();
+                    let dist =
+                        sdrcrow_types::grid_distance_km(&my_grid, r.grid.as_deref().unwrap_or(""))
+                            .map(|v| format!("{:.0}", v))
+                            .unwrap_or_default();
                     let cells: [String; 12] = [
                         (idx + 1).to_string(),
                         format_time(r.start_utc),
@@ -259,15 +281,24 @@ impl SdrcrowApp {
                     // The QRZ card of the station, over its callsign cell (the
                     // third column: number, time, call).
                     let call_x = rect.left() + widths[0] + widths[1];
-                    let call_cell =
-                        egui::Rect::from_min_size(egui::pos2(call_x, rect.top()), egui::vec2(widths[2], row_h));
+                    let call_cell = egui::Rect::from_min_size(
+                        egui::pos2(call_x, rect.top()),
+                        egui::vec2(widths[2], row_h),
+                    );
                     crate::callsign_card::on_hover(
-                        ui.interact(call_cell, ui.id().with(("qso-call", idx)), egui::Sense::hover()),
+                        ui.interact(
+                            call_cell,
+                            ui.id().with(("qso-call", idx)),
+                            egui::Sense::hover(),
+                        ),
                         &r.call,
                     );
                     let mut x = rect.left();
                     for (i, text) in cells.iter().enumerate() {
-                        let cell = egui::Rect::from_min_size(egui::pos2(x, rect.top()), egui::vec2(widths[i], row_h));
+                        let cell = egui::Rect::from_min_size(
+                            egui::pos2(x, rect.top()),
+                            egui::vec2(widths[i], row_h),
+                        );
                         let clip = painter.with_clip_rect(cell);
                         let font = if i == 1 || i == 2 {
                             egui::FontId::monospace(11.0)
@@ -297,8 +328,8 @@ impl SdrcrowApp {
                         }
                     }
                 }
-            });
-
+            },
+        );
     }
 }
 

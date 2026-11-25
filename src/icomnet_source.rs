@@ -1843,11 +1843,7 @@ mod tests {
         assert_eq!(sim.menu_item(0x0084), 0x00, "DATA OFF MOD was left on LAN");
         assert_eq!(sim.menu_item(0x0085), 0x00, "DATA MOD was left on LAN");
         // The LAN output select is borrowed on the same terms.
-        assert_eq!(
-            sim.menu_item(0x0079),
-            0x00,
-            "the LAN output select was left as sdrcrow set it"
-        );
+        assert_eq!(sim.menu_item(0x0079), 0x00, "the LAN output select was left as sdrcrow set it");
     }
 
     #[test]

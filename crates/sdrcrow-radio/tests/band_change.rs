@@ -125,10 +125,7 @@ fn caps() -> DeviceCaps {
 }
 
 /// Wait for a published state that satisfies `f`.
-fn settle(
-    h: &sdrcrow_radio::EngineHandles,
-    mut f: impl FnMut(&sdrcrow_types::RadioState) -> bool,
-) {
+fn settle(h: &sdrcrow_radio::EngineHandles, mut f: impl FnMut(&sdrcrow_types::RadioState) -> bool) {
     let deadline = Instant::now() + Duration::from_secs(3);
     while Instant::now() < deadline {
         while let Ok(ev) = h.event_rx.try_recv() {
@@ -311,8 +308,6 @@ fn a_qsy_empties_the_call_queue() {
         "a QSY must drop the queue: its offsets belong to the dial we have left"
     );
     shutdown(h);
-
-
 }
 
 /// **A decoder that belongs to a service does not follow the operator to

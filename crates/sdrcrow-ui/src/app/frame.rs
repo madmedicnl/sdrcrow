@@ -354,11 +354,8 @@ fn empty_centre(ui: &egui::Ui) {
     let p = ui.painter_at(area);
     p.rect_filled(area, 0.0, crate::theme::BG_DEEP());
     let (ink, dim) = (crate::theme::gray(105), crate::theme::gray(85));
-    let name = p.layout_no_wrap(
-        sdrcrow_version::FLAVOR.to_owned(),
-        egui::FontId::proportional(22.0),
-        ink,
-    );
+    let name =
+        p.layout_no_wrap(sdrcrow_version::FLAVOR.to_owned(), egui::FontId::proportional(22.0), ink);
     let hint = p.layout_no_wrap(
         tr!("frame-every-module-own-window"),
         egui::FontId::proportional(13.0),
@@ -470,15 +467,9 @@ fn tool_window_chip(ui: &mut egui::Ui, undocked: bool) -> bool {
             // A **floating panel** docks back into the pane; an OS window docks
             // back into the main window. Two different pictures, because they are
             // two different places to go back to.
-            (
-                crate::chrome::WindowIcon::Dock,
-                tr!("frame-dock-panel-pane-hint"),
-            )
+            (crate::chrome::WindowIcon::Dock, tr!("frame-dock-panel-pane-hint"))
         } else {
-            (
-                crate::chrome::WindowIcon::Out,
-                tr!("frame-window-chip-hint"),
-            )
+            (crate::chrome::WindowIcon::Out, tr!("frame-window-chip-hint"))
         };
         // A **one-row** allocation, right-aligned — not `row_tail`. `row_tail`
         // lays out `right_to_left(Align::Center)` over the whole available
@@ -1365,8 +1356,7 @@ impl eframe::App for SdrcrowApp {
             if unavailable {
                 if self.panel_undock_notice_mode != Some(mode) {
                     self.panel_undock_notice_mode = Some(mode);
-                    self.radio_notice =
-                        Some(tr!("frame-no-operating-panel", mode = mode.label()));
+                    self.radio_notice = Some(tr!("frame-no-operating-panel", mode = mode.label()));
                 }
             } else {
                 self.panel_undock_notice_mode = None;
@@ -1389,9 +1379,7 @@ impl eframe::App for SdrcrowApp {
             .or_else(|| tx_note.clone())
             .or_else(|| self.other_instance.clone());
         let notice = shown.or_else(|| {
-            (rx_only && !self.rx_only_nudge_dismissed).then(|| {
-                tr!("frame-rx-only-nudge")
-            })
+            (rx_only && !self.rx_only_nudge_dismissed).then(|| tr!("frame-rx-only-nudge"))
         });
         // A refused PTT or TUNE press: big, red, every time — no cap.
         if let Some(red) = self.tx_press_banner(crate::time::now_unix_f64()) {
@@ -1458,7 +1446,10 @@ impl eframe::App for SdrcrowApp {
                                 // it, and nothing is retuned.
                                 if rx_only
                                     && ui
-                                        .button(RichText::new(tr!("frame-listening-controls")).size(13.0))
+                                        .button(
+                                            RichText::new(tr!("frame-listening-controls"))
+                                                .size(13.0),
+                                        )
                                         .on_hover_text(tr!("frame-listening-controls-hint"))
                                         .clicked()
                                 {
@@ -2169,11 +2160,11 @@ impl eframe::App for SdrcrowApp {
             self.ui_settings.tool_windows_open |= TW_LOGBOOK;
         } else {
             self.ui_settings.tool_windows_open &= !TW_LOGBOOK;
-        if self.show_session_qsos {
-            self.ui_settings.tool_windows_open |= TW_SESSION_QSOS;
-        } else {
-            self.ui_settings.tool_windows_open &= !TW_SESSION_QSOS;
-        }
+            if self.show_session_qsos {
+                self.ui_settings.tool_windows_open |= TW_SESSION_QSOS;
+            } else {
+                self.ui_settings.tool_windows_open &= !TW_SESSION_QSOS;
+            }
         }
         if self.show_settings {
             self.ui_settings.tool_windows_open |= TW_SETTINGS;
@@ -2510,11 +2501,8 @@ impl eframe::App for SdrcrowApp {
         // The opening picture, last of all so it covers whatever has been laid
         // out underneath. Only the first radio of a split view owns it: the
         // radios are still connecting while it is up, which is the whole point.
-        let splash_up = if cfg!(not(test)) && self.radio_id == 0 {
-            self.splash.show(&ctx)
-        } else {
-            false
-        };
+        let splash_up =
+            if cfg!(not(test)) && self.radio_id == 0 { self.splash.show(&ctx) } else { false };
         // Asked once the emblem has gone: a question behind a logo is a
         // question nobody sees. A browser has no configuration directory, so
         // the offer never exists there.
@@ -2846,9 +2834,10 @@ impl SdrcrowApp {
                 self.sat_track
                     .as_ref()
                     .and_then(|t| {
-                        let freqs = self.sat_cfg.freqs_for(t.norad_id).cloned().or_else(|| {
-                            sdrcrow_solar::satfreq::builtin_for(t.norad_id).cloned()
-                        })?;
+                        let freqs =
+                            self.sat_cfg.freqs_for(t.norad_id).cloned().or_else(|| {
+                                sdrcrow_solar::satfreq::builtin_for(t.norad_id).cloned()
+                            })?;
                         Some(sdrcrow_types::sat_bands(&freqs, t.doppler_rx_hz))
                     })
                     .unwrap_or_default();
@@ -2869,9 +2858,8 @@ impl SdrcrowApp {
                 .filter(|t| t.corrections_active)
                 .filter(|_| self.caps.as_ref().is_some_and(|c| c.audio_mode));
             let on_air = self.state.tx.ptt || self.state.tx.tune || self.state.tx.rig_keyed;
-            let sat_tx_up = sat
-                .filter(|_| on_air)
-                .and_then(|t| t.uplink_hz.map(|u| u + t.doppler_tx_hz));
+            let sat_tx_up =
+                sat.filter(|_| on_air).and_then(|t| t.uplink_hz.map(|u| u + t.doppler_tx_hz));
             let sat_shift = match (sat, sat_tx_up) {
                 (_, Some(up)) => up - self.state.active_freq_hz(),
                 (Some(t), None) => t.doppler_rx_hz,
@@ -3954,8 +3942,7 @@ impl SdrcrowApp {
             let v = &self.aux_view;
             ((v.view_lo_hz + v.view_hi_hz) / 2.0, v.span())
         });
-        let Some((center, span)) = want.filter(|(_, span)| span.is_finite() && *span > 0.0)
-        else {
+        let Some((center, span)) = want.filter(|(_, span)| span.is_finite() && *span > 0.0) else {
             if self.zoom_view_sent.take().is_some() {
                 self.ctrl.send(Command::SetZoomView {
                     center_hz: 0.0,
@@ -4037,8 +4024,7 @@ impl SdrcrowApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn detached_wanted(&self) -> [bool; sdrcrow_types::DetachableModule::COUNT] {
         let mut want = [false; sdrcrow_types::DetachableModule::COUNT];
-        want[sdrcrow_types::DetachableModule::Panadapter.index()] =
-            self.panadapter_window_wanted();
+        want[sdrcrow_types::DetachableModule::Panadapter.index()] = self.panadapter_window_wanted();
         want[sdrcrow_types::DetachableModule::Panel.index()] =
             self.panel_window_wanted(self.state.rx[0].mode);
         want[sdrcrow_types::DetachableModule::Controls.index()] = self.controls_detached();
@@ -5043,11 +5029,12 @@ impl SdrcrowApp {
                     // own — and another tab may be on another. The plan's name
                     // rides with it, and the same plan may come under a new name,
                     // which the equality alone does not see.
-                    let stale = self.band_plan_cur.is_none_or(|cur| {
-                        cur != &c.band_plan || cur.meta() != c.band_plan.meta()
-                    });
+                    let stale = self
+                        .band_plan_cur
+                        .is_none_or(|cur| cur != &c.band_plan || cur.meta() != c.band_plan.meta());
                     if stale {
-                        self.band_plan_cur = Some(sdrcrow_types::leak_band_plan(c.band_plan.clone()));
+                        self.band_plan_cur =
+                            Some(sdrcrow_types::leak_band_plan(c.band_plan.clone()));
                     }
                     // The library and the choice are the station's, announced
                     // with every bundle: the list this client chooses from.
@@ -5223,7 +5210,10 @@ impl SdrcrowApp {
                     // stopped by this page every launch. Ticking it is itself
                     // an acknowledgement, so the window goes away with it.
                     if ui
-                        .checkbox(&mut self.ui_settings.oob_tx_dismissed, tr!("frame-dont-show-again"))
+                        .checkbox(
+                            &mut self.ui_settings.oob_tx_dismissed,
+                            tr!("frame-dont-show-again"),
+                        )
                         .on_hover_text(tr!("frame-dont-show-again-hint"))
                         .changed()
                     {
@@ -5278,15 +5268,9 @@ impl SdrcrowApp {
                         .size(13.0),
                 );
                 ui.add_space(6.0);
-                ui.label(
-                    RichText::new(tr!("frame-cb-not-amateur"))
-                    .color(crate::theme::TEXT()),
-                );
+                ui.label(RichText::new(tr!("frame-cb-not-amateur")).color(crate::theme::TEXT()));
                 ui.add_space(6.0);
-                ui.label(
-                    RichText::new(tr!("frame-cb-only-continue"))
-                    .color(crate::theme::TEXT()),
-                );
+                ui.label(RichText::new(tr!("frame-cb-only-continue")).color(crate::theme::TEXT()));
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
                     if crate::chrome::chip_accent(
@@ -5705,10 +5689,7 @@ impl SdrcrowApp {
                     // honest way to put them in force — and an operator who has
                     // just asked for their logbook back should not have to go and
                     // find the launcher for it.
-                    if ui
-                        .button(RichText::new(tr!("app-config-restart")).strong())
-                        .clicked()
-                    {
+                    if ui.button(RichText::new(tr!("app-config-restart")).strong()).clicked() {
                         restart_in_place(&ctx);
                     }
                     if ui.button(tr!("app-config-later")).clicked() {
@@ -5784,8 +5765,7 @@ impl SdrcrowApp {
         egui::Modal::new(egui::Id::new("client-bindings-offer")).show(ctx, |ui| {
             ui.set_max_width(470.0);
             ui.heading(
-                RichText::new(tr!("frame-bindings-offer-title"))
-                    .color(crate::theme::ALERT()),
+                RichText::new(tr!("frame-bindings-offer-title")).color(crate::theme::ALERT()),
             );
             ui.add_space(6.0);
             ui.label(match &offer.profile {
@@ -5797,9 +5777,7 @@ impl SdrcrowApp {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 if ui
-                    .button(
-                        RichText::new(tr!("frame-bindings-use")).color(crate::theme::ALERT()),
-                    )
+                    .button(RichText::new(tr!("frame-bindings-use")).color(crate::theme::ALERT()))
                     .clicked()
                 {
                     adopt = true;
@@ -5818,8 +5796,7 @@ impl SdrcrowApp {
             self.input.cfg.migrate();
             self.input.persist();
             self.client_settings_from = Some(offer.profile);
-            self.client_settings_status =
-                Some(tr!("frame-bindings-using-profile"));
+            self.client_settings_status = Some(tr!("frame-bindings-using-profile"));
             self.bindings_pending = None;
         } else if decline {
             // **"and stop asking" has to mean it.** Dropping the offer is not
@@ -5829,8 +5806,7 @@ impl SdrcrowApp {
             // the fork's #18, "displays all the time, already reported".
             self.ui_settings.client_bindings_declined = true;
             crate::app::persist::persist_ui_settings(&self.ui_settings);
-            self.client_settings_status =
-                Some(tr!("frame-bindings-keeping-own"));
+            self.client_settings_status = Some(tr!("frame-bindings-keeping-own"));
             self.bindings_pending = None;
         }
     }
@@ -5848,12 +5824,10 @@ impl SdrcrowApp {
                 self.view.wide_strip_height =
                     crate::widgets::wide_spectrum::clamp_strip_height(stored.wide_strip_height);
                 crate::app::persist::persist_ui_settings(&self.ui_settings);
-                self.client_settings_status =
-                    Some(tr!("frame-look-back-to-profile"));
+                self.client_settings_status = Some(tr!("frame-look-back-to-profile"));
             }
             None => {
-                self.client_settings_status =
-                    Some(tr!("frame-look-none-stored"));
+                self.client_settings_status = Some(tr!("frame-look-none-stored"));
             }
         }
     }
@@ -6636,8 +6610,11 @@ mod tests {
 
         // A position past the right edge of a small monitor comes back inside it,
         // and the window still fits the screen it opened on.
-        let stored =
-            sdrcrow_types::DetachedWindow { size: [960.0, 540.0], pos: Some([1920.0, 0.0]), level: Default::default() };
+        let stored = sdrcrow_types::DetachedWindow {
+            size: [960.0, 540.0],
+            pos: Some([1920.0, 0.0]),
+            level: Default::default(),
+        };
         let (size, pos) = super::detached_geometry(
             Some(eframe::egui::vec2(800.0, 600.0)),
             Some(stored),
@@ -6648,8 +6625,11 @@ mod tests {
 
         // A position that is already on the monitor is left exactly where the
         // operator put it — this is not a re-layout, it is a rescue.
-        let stored =
-            sdrcrow_types::DetachedWindow { size: [640.0, 480.0], pos: Some([120.0, 90.0]), level: Default::default() };
+        let stored = sdrcrow_types::DetachedWindow {
+            size: [640.0, 480.0],
+            pos: Some([120.0, 90.0]),
+            level: Default::default(),
+        };
         let (_, pos) = super::detached_geometry(
             Some(eframe::egui::vec2(1920.0, 1080.0)),
             Some(stored),
@@ -6658,8 +6638,11 @@ mod tests {
         assert_eq!(pos, Some(eframe::egui::pos2(120.0, 90.0)));
 
         // A monitor to the left of the primary is a real place, not a lost window.
-        let stored =
-            sdrcrow_types::DetachedWindow { size: [640.0, 480.0], pos: Some([-1920.0, 40.0]), level: Default::default() };
+        let stored = sdrcrow_types::DetachedWindow {
+            size: [640.0, 480.0],
+            pos: Some([-1920.0, 40.0]),
+            level: Default::default(),
+        };
         let (_, pos) = super::detached_geometry(
             Some(eframe::egui::vec2(1920.0, 1080.0)),
             Some(stored),
@@ -7401,7 +7384,6 @@ mod detached_geometry_tests {
         assert_eq!(super::viewport_level(WindowLevel::Normal), egui::WindowLevel::Normal);
         assert_eq!(super::viewport_level(WindowLevel::Top), egui::WindowLevel::AlwaysOnTop);
     }
-
 }
 pub const TW_SESSION_QSOS: u64 = 1 << 51;
 pub const TW_MESHTASTIC: u64 = 1 << 52;

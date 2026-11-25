@@ -285,13 +285,17 @@ impl SdrcrowApp {
                 // offer a choice between two movers neither of which can run.
                 // `chip_enabled`, not a bare `add_enabled_ui`: this row is
                 // `horizontal_wrapped`, and a child Ui inside one does not wrap.
-                let auto_chip =
-                    crate::chrome::chip_enabled(ui, !held, auto && !held, &tr!("decodes-auto-tx-frq"))
-                        .on_hover_text(if held {
-                            tr!("decodes-overridden-hold-tx-lift-hold")
-                        } else {
-                            tr!("decodes-auto-tx-frequency-hint")
-                        });
+                let auto_chip = crate::chrome::chip_enabled(
+                    ui,
+                    !held,
+                    auto && !held,
+                    &tr!("decodes-auto-tx-frq"),
+                )
+                .on_hover_text(if held {
+                    tr!("decodes-overridden-hold-tx-lift-hold")
+                } else {
+                    tr!("decodes-auto-tx-frequency-hint")
+                });
                 if auto_chip.clicked() {
                     self.digi_cfg_edit.auto_tx_freq = !auto;
                     cmds.push(Command::SetDigiConfig(self.digi_cfg_edit.clone()));
@@ -506,9 +510,7 @@ impl SdrcrowApp {
                 }
                 let dist_km = (!my_grid.is_empty())
                     .then(|| {
-                        d.grid
-                            .as_deref()
-                            .and_then(|g| sdrcrow_types::grid_distance_km(&my_grid, g))
+                        d.grid.as_deref().and_then(|g| sdrcrow_types::grid_distance_km(&my_grid, g))
                     })
                     .flatten();
                 let entity = d.from.as_deref().and_then(sdrcrow_types::resolve_callsign);
@@ -606,7 +608,8 @@ impl SdrcrowApp {
                     ui.separator();
                 }
                 for k in gi..end {
-                    let DecodeRow { idx: i, d, entity, dist_km, cq, novelty, worked_ago, to_me } = items[k];
+                    let DecodeRow { idx: i, d, entity, dist_km, cq, novelty, worked_ago, to_me } =
+                        items[k];
                     // Free text names no sender, and a hashed callsign nobody
                     // has heard yet resolves to none either — say which it is
                     // rather than showing a bare "?".
@@ -1482,7 +1485,11 @@ impl SdrcrowApp {
                                 RichText::new(tr!(
                                     "decodes-hz-slots",
                                     audio_hz = format!("{:.0}", s.audio_hz),
-                                    odd = if s.tx_even { tr!("decodes-slot-even") } else { tr!("decodes-slot-odd") }
+                                    odd = if s.tx_even {
+                                        tr!("decodes-slot-even")
+                                    } else {
+                                        tr!("decodes-slot-odd")
+                                    }
                                 ))
                                 .size(11.0)
                                 .color(crate::theme::gray(140)),
@@ -1512,7 +1519,11 @@ impl SdrcrowApp {
                                         _ => tr!(
                                             "decodes-you-transmit-s-everyone-else",
                                             off = format!("{:.1}", off.abs()),
-                                            after = if off > 0.0 { tr!("decodes-before") } else { tr!("decodes-after") }
+                                            after = if off > 0.0 {
+                                                tr!("decodes-before")
+                                            } else {
+                                                tr!("decodes-after")
+                                            }
                                         ),
                                     }
                                 ));
@@ -1542,10 +1553,8 @@ impl SdrcrowApp {
                                 // chip rather than the click because a click
                                 // already means "preview this decode".
                                 if self.rot_cfg_edit.enabled {
-                                    if let Some(ll) = s
-                                        .dx_grid
-                                        .as_deref()
-                                        .and_then(sdrcrow_types::grid_to_latlon)
+                                    if let Some(ll) =
+                                        s.dx_grid.as_deref().and_then(sdrcrow_types::grid_to_latlon)
                                     {
                                         if crate::chrome::chip(ui, false, tr!("decodes-beam"))
                                             .on_hover_text(tr!("decodes-beam-hint"))
@@ -1621,7 +1630,11 @@ impl SdrcrowApp {
                     let c_resp = ui.label(RichText::new(&c.call).size(11.5).strong().color(col));
                     let c_text = format!(
                         "{} · {:+} dB{}",
-                        if c.working { tr!("decodes-being-worked") } else { String::from("waiting") },
+                        if c.working {
+                            tr!("decodes-being-worked")
+                        } else {
+                            String::from("waiting")
+                        },
                         c.snr_db,
                         c.grid.as_deref().map(|g| format!(" · {g}")).unwrap_or_default(),
                     );
@@ -1653,11 +1666,18 @@ impl SdrcrowApp {
                         .on_hover_ui(|ui| {
                             ui.label(tr!(
                                 "decodes-db-hz-click-remove",
-                                waiting = if i == 0 { tr!("decodes-queue-next") } else { tr!("decodes-queue-waiting") },
+                                waiting = if i == 0 {
+                                    tr!("decodes-queue-next")
+                                } else {
+                                    tr!("decodes-queue-waiting")
+                                },
                                 snr_db = format!("{:+}", q.snr_db),
                                 audio_hz = format!("{:.0}", q.audio_hz),
-                                unwrap_or_default =
-                                    q.grid.as_deref().map(|g| format!(" · {g}")).unwrap_or_default()
+                                unwrap_or_default = q
+                                    .grid
+                                    .as_deref()
+                                    .map(|g| format!(" · {g}"))
+                                    .unwrap_or_default()
                             ));
                             crate::callsign_card::section(ui, &q.call);
                         })
@@ -1788,10 +1808,7 @@ impl SdrcrowApp {
         let in_qso = status
             .as_ref()
             .map(|s| {
-                !matches!(
-                    s.step,
-                    sdrcrow_types::QsoStep::Idle | sdrcrow_types::QsoStep::Confirming
-                )
+                !matches!(s.step, sdrcrow_types::QsoStep::Idle | sdrcrow_types::QsoStep::Confirming)
             })
             .unwrap_or(false);
         // Action buttons (larger for touch). Wrapped, so a column too narrow
@@ -1885,12 +1902,20 @@ impl SdrcrowApp {
                 // the operator asked that the other two not change meaning.
                 for role in [sdrcrow_types::auto::AutoRole::Rx, sdrcrow_types::auto::AutoRole::Cq] {
                     let is_armed = armed == Some(role);
-                    if crate::chrome::chip_enabled(ui, tx_ok && auto_block.is_none(), is_armed, role.label())
-                        .on_hover_text(hover(role))
-                        .clicked()
+                    if crate::chrome::chip_enabled(
+                        ui,
+                        tx_ok && auto_block.is_none(),
+                        is_armed,
+                        role.label(),
+                    )
+                    .on_hover_text(hover(role))
+                    .clicked()
                     {
                         if is_armed {
-                            self.stop_auto(tr!("decodes-auto-stopped-by-operator", role = role.label()), cmds);
+                            self.stop_auto(
+                                tr!("decodes-auto-stopped-by-operator", role = role.label()),
+                                cmds,
+                            );
                         } else if self.arm_auto(ui.input(|i| i.time), role)
                             && !self.digi_cfg_edit.auto_seq
                         {
@@ -1912,7 +1937,10 @@ impl SdrcrowApp {
                         .on_hover_text(hover(role));
                     if tick.changed() {
                         if armed == Some(role) {
-                            self.stop_auto(tr!("decodes-auto-stopped-by-operator", role = role.label()), cmds);
+                            self.stop_auto(
+                                tr!("decodes-auto-stopped-by-operator", role = role.label()),
+                                cmds,
+                            );
                         } else if self.arm_auto(ui.input(|i| i.time), role)
                             && !self.digi_cfg_edit.auto_seq
                         {
@@ -1936,7 +1964,8 @@ impl SdrcrowApp {
                 if cq.inner.clicked() {
                     cmds.push(Command::DigiCallCq);
                 }
-                if crate::chrome::chip(ui, false, RichText::new(tr!("decodes-stop-qso")).size(14.0)).clicked()
+                if crate::chrome::chip(ui, false, RichText::new(tr!("decodes-stop-qso")).size(14.0))
+                    .clicked()
                 {
                     cmds.push(Command::DigiStopQso);
                 }
@@ -1959,11 +1988,8 @@ impl SdrcrowApp {
                         .color(crate::theme::ALERT()),
                 );
                 // Pending caller queue (compact, one line).
-                let my_call = self
-                    .digi_status
-                    .as_ref()
-                    .map(|s| s.config.my_call.clone())
-                    .unwrap_or_default();
+                let my_call =
+                    self.digi_status.as_ref().map(|s| s.config.my_call.clone()).unwrap_or_default();
                 let pending = self.pending_callers(&my_call);
                 if !pending.is_empty() {
                     ui.label(

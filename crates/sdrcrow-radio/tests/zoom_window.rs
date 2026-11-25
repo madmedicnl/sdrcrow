@@ -203,11 +203,7 @@ fn the_zoom_window_resolves_what_the_wide_one_cannot() {
         WINDOW_HZ
     );
     assert_eq!(f.bins.len(), usize::from(BINS), "the columns asked for");
-    assert!(
-        (f.center_hz - center).abs() < 1.0,
-        "centre {} is not the window's",
-        f.center_hz
-    );
+    assert!((f.center_hz - center).abs() < 1.0, "centre {} is not the window's", f.center_hz);
 
     // Four hundred hertz apart, and drawn as two carriers: at the
     // panadapter's 187 Hz a bin this is one lump. The lane's analysis window
@@ -246,12 +242,7 @@ fn the_zoom_window_resolves_what_the_wide_one_cannot() {
     // Closing the window closes the lane: at most the one frame already in
     // flight, and then nothing at all.
     h.cmd_tx
-        .send(Command::SetZoomView {
-            center_hz: 0.0,
-            span_hz: 0.0,
-            bins: 0,
-            rows_per_sec: 0,
-        })
+        .send(Command::SetZoomView { center_hz: 0.0, span_hz: 0.0, bins: 0, rows_per_sec: 0 })
         .unwrap();
     std::thread::sleep(Duration::from_millis(300));
     while h.zoom_spectrum_out.update() {}

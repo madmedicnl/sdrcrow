@@ -49,7 +49,10 @@ fn position(b: &[u8]) -> Option<GpsPos> {
     let lat = f64::from(be_i32(b, 0x1C)) / 1e6;
     let lon = f64::from(be_i32(b, 0x20)) / 1e6;
     let alt = f64::from(be_i24(b, 0x08)) / 100.0;
-    let ok = lat.abs() < 89.9 && lon.abs() <= 180.0 && !(lat.abs() < 1e-6 && lon.abs() < 1e-6) && (-500.0..60_000.0).contains(&alt);
+    let ok = lat.abs() < 89.9
+        && lon.abs() <= 180.0
+        && !(lat.abs() < 1e-6 && lon.abs() < 1e-6)
+        && (-500.0..60_000.0).contains(&alt);
     if !ok {
         return None;
     }
@@ -126,7 +129,9 @@ impl M20Decoder {
             return;
         }
         self.sr = (self.sr << 1) | u32::from(r);
-        if (self.sr ^ SYNC).count_ones() <= SYNC_TOLERANCE || (self.sr ^ !SYNC).count_ones() <= SYNC_TOLERANCE {
+        if (self.sr ^ SYNC).count_ones() <= SYNC_TOLERANCE
+            || (self.sr ^ !SYNC).count_ones() <= SYNC_TOLERANCE
+        {
             self.frame = Some(Collect {
                 // The first symbol of the last sync pair is the level the
                 // first data bit is compared with.

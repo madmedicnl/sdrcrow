@@ -15,7 +15,8 @@ fn the_sonde_lane_remembers_its_channel_and_clamps_a_stray_one() {
     assert!(!fresh.enabled, "a fresh configuration starts with the sonde lane off");
     assert_eq!(fresh.frequency_hz, sdrcrow_types::SONDE_DEFAULT_HZ);
 
-    let mine = sdrcrow_types::SondeSettings { enabled: true, frequency_hz: 404_500_000.0, scan: true };
+    let mine =
+        sdrcrow_types::SondeSettings { enabled: true, frequency_hz: 404_500_000.0, scan: true };
     sdrcrow_config::save_sonde_config(&mine).unwrap();
     assert!(dir.join("sonde.json").exists());
     assert_eq!(sdrcrow_config::load_sonde_config(), mine, "the lane forgot what it was told");
@@ -24,10 +25,7 @@ fn the_sonde_lane_remembers_its_channel_and_clamps_a_stray_one() {
     // rather than tuning the lane to nowhere.
     let stray = sdrcrow_types::SondeSettings { enabled: true, frequency_hz: 6.0e9, scan: false };
     sdrcrow_config::save_sonde_config(&stray).unwrap();
-    assert_eq!(
-        sdrcrow_config::load_sonde_config().frequency_hz,
-        sdrcrow_types::SONDE_BAND_HZ.1
-    );
+    assert_eq!(sdrcrow_config::load_sonde_config().frequency_hz, sdrcrow_types::SONDE_BAND_HZ.1);
 
     let _ = std::fs::remove_dir_all(&dir);
 }

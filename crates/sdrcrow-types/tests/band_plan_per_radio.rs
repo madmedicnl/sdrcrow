@@ -46,12 +46,20 @@ fn a_radios_own_plan_is_seen_by_its_thread_and_nobody_else() {
     })
     .join()
     .unwrap();
-    assert_eq!(other, ((Band::Sw, false), true), "that thread has no 20 m: it is in shortwave broadcast");
+    assert_eq!(
+        other,
+        ((Band::Sw, false), true),
+        "that thread has no 20 m: it is in shortwave broadcast"
+    );
 
     // This thread never noticed, and nothing moved the station's counter.
     assert_eq!(Band::containing(FT8_20M), Band::M20);
     assert!(band_plan().is_default());
-    assert_eq!(band_plan_revision(), revision, "a radio's own plan is not a change of the station's");
+    assert_eq!(
+        band_plan_revision(),
+        revision,
+        "a radio's own plan is not a change of the station's"
+    );
 }
 
 #[test]

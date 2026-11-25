@@ -141,7 +141,11 @@ impl super::SdrcrowApp {
                         }
                         if let Some(c) = charted.first() {
                             let same = st.ident.as_deref() == Some(c.ident.as_str());
-                            let text = tr!("vor-charted", ident = c.ident.as_str(), name = c.name.as_str());
+                            let text = tr!(
+                                "vor-charted",
+                                ident = c.ident.as_str(),
+                                name = c.name.as_str()
+                            );
                             let ink = if same { theme::GREEN() } else { theme::gray(150) };
                             ui.label(RichText::new(text).size(11.0).color(ink));
                         }

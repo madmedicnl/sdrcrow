@@ -181,11 +181,8 @@ mod tests {
     #[test]
     fn the_warning_names_the_process_and_the_way_out() {
         assert_eq!(warning(&[]), None);
-        let server = Instance {
-            pid: 2488,
-            kind: Kind::Server,
-            command: "/usr/bin/sdrcrow --server".into(),
-        };
+        let server =
+            Instance { pid: 2488, kind: Kind::Server, command: "/usr/bin/sdrcrow --server".into() };
         let w = warning(std::slice::from_ref(&server)).unwrap();
         assert!(w.contains("PID 2488"), "{w}");
         assert!(w.contains("sudo systemctl stop sdrcrow"), "{w}");

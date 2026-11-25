@@ -2961,11 +2961,7 @@ mod tests {
             }
         }
         // Put the look back the way the rest of the suite expects to find it.
-        set_look(
-            sdrcrow_types::UiTheme::default(),
-            ChromeStyle::default(),
-            ChromeStyle::default(),
-        );
+        set_look(sdrcrow_types::UiTheme::default(), ChromeStyle::default(), ChromeStyle::default());
     }
 
     /// Every metric [`apply_metrics`] sets has to be set in *both* directions.
@@ -3024,11 +3020,9 @@ mod tests {
         crate::theme::apply_metrics(&ctx, crate::layout::Tier::Desktop);
         let mut after = None;
         let mut out = ctx.run_ui(Default::default(), |ui| {
-            {
-                let solid = ui.style().spacing.scroll.clone();
-                crate::theme::thin_floating_scroll(ui);
-                after = Some((solid, ui.style().spacing.scroll.clone()));
-            }
+            let solid = ui.style().spacing.scroll.clone();
+            crate::theme::thin_floating_scroll(ui);
+            after = Some((solid, ui.style().spacing.scroll.clone()));
         });
         // There is no GPU here and nothing to upload the frame's font atlas to.
         // egui hands the frame's textures back with its output, and epaint
@@ -3094,7 +3088,8 @@ mod tests {
     fn the_rainbow_theme_keeps_the_historic_instrument() {
         let m = &METER_PALETTES[theme_index(UiTheme::Rainbow) as usize];
         assert_ne!(
-            METER_PALETTES[theme_index(UiTheme::Default) as usize], *m,
+            METER_PALETTES[theme_index(UiTheme::Default) as usize],
+            *m,
             "the default theme still wears the historic instrument"
         );
         for (got, want, name) in [

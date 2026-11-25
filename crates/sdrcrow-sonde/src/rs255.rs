@@ -44,12 +44,21 @@ impl Rs {
     }
 
     fn mul(&self, a: u8, b: u8) -> u8 {
-        if a == 0 || b == 0 { 0 } else { self.exp[usize::from(self.log[usize::from(a)]) + usize::from(self.log[usize::from(b)])] }
+        if a == 0 || b == 0 {
+            0
+        } else {
+            self.exp[usize::from(self.log[usize::from(a)]) + usize::from(self.log[usize::from(b)])]
+        }
     }
 
     fn div(&self, a: u8, b: u8) -> u8 {
         debug_assert!(b != 0);
-        if a == 0 { 0 } else { self.exp[usize::from(self.log[usize::from(a)]) + 255 - usize::from(self.log[usize::from(b)])] }
+        if a == 0 {
+            0
+        } else {
+            self.exp[usize::from(self.log[usize::from(a)]) + 255
+                - usize::from(self.log[usize::from(b)])]
+        }
     }
 
     /// `β^e` with `β = α^11`, for any integer `e`.

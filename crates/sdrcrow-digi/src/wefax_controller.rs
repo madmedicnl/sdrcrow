@@ -17,8 +17,8 @@ use sdrcrow_types::{
     DigiConfig, DigiStatus, Mode, QsoStep, TranscriptLine, WefaxIoc, WefaxLpm, WefaxStatus,
 };
 
-use crate::controller::DigiAction;
 use crate::DigiEngine;
+use crate::controller::DigiAction;
 
 /// Rows accumulated before the picture is grown. A chart is 1809 pixels wide,
 /// so each block is a couple of hundred kilobytes; growing by one row at a time
@@ -628,7 +628,7 @@ mod tests {
         c.wefax_start();
         let w = c.width as usize;
         c.on_rx_audio(&[]); // no-op, but exercises the empty path
-                            // Feed rows straight through the event handler's own logic.
+        // Feed rows straight through the event handler's own logic.
         for y in 0..3u16 {
             let gray = vec![y as u8; w];
             let mut ev = vec![WefaxEvent::Line { y, gray }];

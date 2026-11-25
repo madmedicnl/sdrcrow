@@ -935,9 +935,8 @@ pub fn set_mixer_level(device_name: &str, playback: bool, percent: u8) {
         host.input_devices().map(|d| d.collect()).unwrap_or_default()
     };
     let cards = alsa_cards();
-    let dev = devices.into_iter().find(|d| {
-        device_display(d, &cards).as_deref() == Some(device_name)
-    });
+    let dev =
+        devices.into_iter().find(|d| device_display(d, &cards).as_deref() == Some(device_name));
     let Some(dev) = dev else { return };
     let Some(card) = device_card_id(&dev) else { return };
     let card_name = format!("hw:{}", card);

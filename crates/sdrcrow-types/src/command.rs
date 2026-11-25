@@ -1461,7 +1461,10 @@ pub enum Command {
     /// Adding a plan does not run it: see [`Command::SelectBandPlan`].
     ///
     /// Appended for the usual reason — postcard numbers variants by position.
-    ImportBandPlan { name: String, json: String },
+    ImportBandPlan {
+        name: String,
+        json: String,
+    },
 
     /// Run the plan called `name` from the `bandplans` folder, or the built-in
     /// IARU tables when it is `None` — the one-click way back to the default.
@@ -1474,13 +1477,17 @@ pub enum Command {
     /// that is already running changes nothing.
     ///
     /// Appended for the usual reason.
-    SelectBandPlan { name: Option<String> },
+    SelectBandPlan {
+        name: Option<String>,
+    },
 
     /// Delete the plan called `name` from the `bandplans` folder. The plan
     /// running now cannot be deleted: choose another first.
     ///
     /// Appended for the usual reason.
-    DeleteBandPlan { name: String },
+    DeleteBandPlan {
+        name: String,
+    },
 
     /// Keep the band plan the station runs right now in the `bandplans` folder
     /// under `name` — how the built-in IARU tables, or an edited plan, becomes a
@@ -1489,7 +1496,9 @@ pub enum Command {
     /// change what runs.
     ///
     /// Appended for the usual reason.
-    SaveCurrentBandPlan { name: String },
+    SaveCurrentBandPlan {
+        name: String,
+    },
 
     /// Send the file of the plan called `name` back as a
     /// [`crate::RadioEvent::BandPlanExport`], for the screen that asked to save
@@ -1497,7 +1506,9 @@ pub enum Command {
     /// station's folder, gets a plan out.
     ///
     /// Appended for the usual reason.
-    ExportBandPlan { name: String },
+    ExportBandPlan {
+        name: String,
+    },
 
     /// Put back the plans that come with the program: one that was deleted is
     /// written again, one that was edited is replaced (the edited file kept once
@@ -1519,7 +1530,9 @@ pub enum Command {
     /// already runs changes nothing.
     ///
     /// Appended for the usual reason.
-    SelectRadioBandPlan { name: Option<String> },
+    SelectRadioBandPlan {
+        name: Option<String>,
+    },
 
     /// Whether the Meshtastic receiver runs, and which channel, preset and keys
     /// it uses. Kept in `meshtastic.json`, echoed back in
@@ -1597,7 +1610,12 @@ pub enum Command {
     ///
     /// Appended last, for the usual reason — postcard numbers variants by
     /// position.
-    UnbvStart { slot: u8, factor: f32, centre_hz: f32, id_minutes: f32 },
+    UnbvStart {
+        slot: u8,
+        factor: f32,
+        centre_hz: f32,
+        id_minutes: f32,
+    },
 
     /// Stop a UNBV over that is on the air.
     ///
@@ -1614,7 +1632,12 @@ pub enum Command {
     /// transmit rate first.
     ///
     /// Appended last.
-    UnbvSendFile { path: String, factor: f32, centre_hz: f32, id_minutes: f32 },
+    UnbvSendFile {
+        path: String,
+        factor: f32,
+        centre_hz: f32,
+        id_minutes: f32,
+    },
 
     UnbvDecode {
         recording: String,
@@ -1635,7 +1658,12 @@ pub enum Command {
     /// as it does for the main display.
     ///
     /// Appended last, for the usual reason.
-    SetZoomView { center_hz: f64, span_hz: f64, bins: u16, rows_per_sec: u8 },
+    SetZoomView {
+        center_hz: f64,
+        span_hz: f64,
+        bins: u16,
+        rows_per_sec: u8,
+    },
 
     /// Replace the station's receive plan (issue #754) — the whole list, not a
     /// row at a time: the panel edits it as a list, two clients watching the

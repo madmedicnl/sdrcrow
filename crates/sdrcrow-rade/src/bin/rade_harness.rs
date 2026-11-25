@@ -20,9 +20,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use num_complex::Complex32;
 use sdrcrow_dsp::{ComplexResampler, MonoResampler};
-use sdrcrow_rade::{
-    MODEM_RATE, RX_REAL_SCALE, Rade, SPEECH_RATE, VocoderDec, VocoderEnc, vocoder,
-};
+use sdrcrow_rade::{MODEM_RATE, RX_REAL_SCALE, Rade, SPEECH_RATE, VocoderDec, VocoderEnc, vocoder};
 
 #[derive(Parser)]
 #[command(name = "rade-harness", about = "Decode/encode RADE V1 through the Rust wrapper")]

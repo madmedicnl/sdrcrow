@@ -89,7 +89,11 @@ impl Assembler {
                 let lon = f64::from(le_f32(p, 6));
                 let alt = f64::from(u16::from_le_bytes([p[10], p[11]])) - 5000.0;
                 let (ve, vn, vu) = if p[1] == 5 {
-                    (f64::from(le_f32(p, 0x0D)), f64::from(le_f32(p, 0x11)), f64::from(le_f32(p, 0x15)))
+                    (
+                        f64::from(le_f32(p, 0x0D)),
+                        f64::from(le_f32(p, 0x11)),
+                        f64::from(le_f32(p, 0x15)),
+                    )
                 } else {
                     (0.0, 0.0, 0.0)
                 };
@@ -131,7 +135,12 @@ struct Tone {
 
 impl Tone {
     fn new(hz: f64, rate: f64, window: usize) -> Self {
-        Tone { step: 2.0 * std::f64::consts::PI * hz / rate, phase: 0.0, ring: vec![(0.0, 0.0); window], sum: (0.0, 0.0) }
+        Tone {
+            step: 2.0 * std::f64::consts::PI * hz / rate,
+            phase: 0.0,
+            ring: vec![(0.0, 0.0); window],
+            sum: (0.0, 0.0),
+        }
     }
 
     /// Push one sample (index `n`); returns the energy over the window.
@@ -154,7 +163,11 @@ impl Tone {
 enum Uart {
     Idle,
     /// Samples since the start edge, and the bits taken so far.
-    Bits { elapsed: f64, next: f64, bits: Vec<u8> },
+    Bits {
+        elapsed: f64,
+        next: f64,
+        bits: Vec<u8>,
+    },
 }
 
 pub struct Imet4Decoder {
@@ -224,7 +237,8 @@ impl Imet4Decoder {
             if self.buf.len() < len {
                 return;
             }
-            let ok = crc16(&self.buf[..len - 2]) == u16::from_be_bytes([self.buf[len - 2], self.buf[len - 1]]);
+            let ok = crc16(&self.buf[..len - 2])
+                == u16::from_be_bytes([self.buf[len - 2], self.buf[len - 1]]);
             if ok {
                 let p: Vec<u8> = self.buf.drain(..len).collect();
                 self.asm.packet(&p, out);
@@ -267,7 +281,11 @@ impl ModelDecoder for Imet4Decoder {
             match &mut self.uart {
                 Uart::Idle => {
                     if self.last_level == 1 && lvl == 0 {
-                        self.uart = Uart::Bits { elapsed: 0.0, next: 0.5 * bit, bits: Vec::with_capacity(10) };
+                        self.uart = Uart::Bits {
+                            elapsed: 0.0,
+                            next: 0.5 * bit,
+                            bits: Vec::with_capacity(10),
+                        };
                     }
                 }
                 Uart::Bits { elapsed, next, bits } => {

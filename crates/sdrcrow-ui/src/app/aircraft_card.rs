@@ -5,8 +5,8 @@
 //! tested. Nothing here reads the network: a field nobody has heard is shown as
 //! "—" with the reason, so an empty line is never a silent one.
 
-use crate::i18n::tr;
 use super::aircraft_registry::{AircraftCard, AircraftRegistry, FallbackKey, Source, Stamped};
+use crate::i18n::tr;
 
 /// Which card is meant: an ICAO address, or an HFDL aircraft that never gave one.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -285,13 +285,7 @@ fn fixed_lines(card: &AircraftCard, now: i64) -> Vec<Line> {
             |v| sdrcrow_types::AirUnits::current().speed(*v),
             &tr!("aircraft-missing-adsb"),
         ),
-        line(
-            "Track",
-            &card.track_deg,
-            now,
-            |v| format!("{v:.0}°"),
-            &tr!("aircraft-missing-adsb"),
-        ),
+        line("Track", &card.track_deg, now, |v| format!("{v:.0}°"), &tr!("aircraft-missing-adsb")),
         line(
             "Last message",
             &card.last_message,
@@ -517,10 +511,18 @@ mod tests {
         assert_eq!(line(&ls, "Heading").value, "244°");
         assert_eq!(line(&ls, "Autopilot").value, "AP · LNAV");
         assert_eq!(line(&ls, "ADS-B version").value, "2");
-        assert_eq!(line(&ls, "Accuracy").value, "NACp 10 · SIL 3", "a category not heard is left out");
+        assert_eq!(
+            line(&ls, "Accuracy").value,
+            "NACp 10 · SIL 3",
+            "a category not heard is left out"
+        );
         let speed = line(&ls, "Airspeed").value.clone();
         assert!(speed.starts_with("IAS ") && speed.contains(" · TAS "), "{speed}");
-        assert!(line(&ls, "Selected altitude").value.contains("16"), "{:?}", line(&ls, "Selected altitude"));
+        assert!(
+            line(&ls, "Selected altitude").value.contains("16"),
+            "{:?}",
+            line(&ls, "Selected altitude")
+        );
         for label in ["QNH", "Autopilot", "Accuracy"] {
             assert_eq!(line(&ls, label).note, "ADS-B, 2s ago");
             assert!(line(&ls, label).present);

@@ -66,7 +66,9 @@ pub fn track(j: &Journal) -> Option<String> {
     if let Some(r) = j.registration() {
         s.push_str(&format!("<description>{}</description>\n", xml(r)));
     }
-    s.push_str("<Style id=\"t\"><LineStyle><color>ff00a5ff</color><width>3</width></LineStyle></Style>\n");
+    s.push_str(
+        "<Style id=\"t\"><LineStyle><color>ff00a5ff</color><width>3</width></LineStyle></Style>\n",
+    );
     for (n, seg) in segs.iter().enumerate() {
         s.push_str(&format!("<Placemark><name>{}</name><styleUrl>#t</styleUrl>\n", n + 1));
         s.push_str("<gx:Track><altitudeMode>absolute</altitudeMode>\n");
@@ -74,11 +76,8 @@ pub fn track(j: &Journal) -> Option<String> {
             s.push_str(&format!("<when>{}</when>\n", iso_utc(p.time())));
         }
         for p in seg {
-            let alt = if p.on_ground() {
-                0.0
-            } else {
-                f64::from(p.altitude_ft().unwrap_or(0)) * FT_TO_M
-            };
+            let alt =
+                if p.on_ground() { 0.0 } else { f64::from(p.altitude_ft().unwrap_or(0)) * FT_TO_M };
             s.push_str(&format!("<gx:coord>{:.5} {:.5} {:.0}</gx:coord>\n", p.lon(), p.lat(), alt));
         }
         s.push_str("</gx:Track></Placemark>\n");

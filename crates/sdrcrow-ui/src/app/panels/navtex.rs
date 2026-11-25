@@ -251,12 +251,18 @@ impl SdrcrowApp {
                 }
             }
             ui.add_space(8.0);
-            if crate::chrome::chip(ui, self.digi_cfg_edit.navtex_reverse, RichText::new("REV").size(10.5))
-                .on_hover_text(tr!("navtex-swap-mark-space-tones-signal"))
-                .clicked()
+            if crate::chrome::chip(
+                ui,
+                self.digi_cfg_edit.navtex_reverse,
+                RichText::new("REV").size(10.5),
+            )
+            .on_hover_text(tr!("navtex-swap-mark-space-tones-signal"))
+            .clicked()
             {
                 self.digi_cfg_edit.navtex_reverse = !self.digi_cfg_edit.navtex_reverse;
-                if self.digi_cfg_seeded { cmds.push(Command::SetDigiConfig(self.digi_cfg_edit.clone())); }
+                if self.digi_cfg_seeded {
+                    cmds.push(Command::SetDigiConfig(self.digi_cfg_edit.clone()));
+                }
             }
             ui.add_space(8.0);
             self.navtex_freq_menu(ui, cmds);
@@ -276,25 +282,25 @@ impl SdrcrowApp {
         ui.allocate_ui(egui::vec2(ui.available_width(), h), |ui| {
             ui.set_min_height(h);
             ui.horizontal(|ui| {
-            if pane.is_none_or(|p| p == 0) {
-                ui.vertical(|ui| {
-                    ui.set_min_height(h);
-                    if pane.is_none() {
-                        ui.set_width(ui.available_width() * 0.46);
-                    }
-                    self.navtex_list(ui, &st);
-                });
-            }
-            if pane.is_none() {
-                ui.separator();
-            }
-            if pane.is_none_or(|p| p == 1) {
-                ui.vertical(|ui| {
-                    ui.set_min_height(h);
-                    self.navtex_reading(ui, &st);
-                });
-            }
-        });
+                if pane.is_none_or(|p| p == 0) {
+                    ui.vertical(|ui| {
+                        ui.set_min_height(h);
+                        if pane.is_none() {
+                            ui.set_width(ui.available_width() * 0.46);
+                        }
+                        self.navtex_list(ui, &st);
+                    });
+                }
+                if pane.is_none() {
+                    ui.separator();
+                }
+                if pane.is_none_or(|p| p == 1) {
+                    ui.vertical(|ui| {
+                        ui.set_min_height(h);
+                        self.navtex_reading(ui, &st);
+                    });
+                }
+            });
         });
     }
 
@@ -342,11 +348,7 @@ impl SdrcrowApp {
     }
 
     /// The messages received, newest first.
-    fn navtex_list(
-        &mut self,
-        ui: &mut egui::Ui,
-        st: &NavtexStatus,
-    ) {
+    fn navtex_list(&mut self, ui: &mut egui::Ui, st: &NavtexStatus) {
         navtex_list_header(ui, st);
 
         egui::ScrollArea::vertical()

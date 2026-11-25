@@ -491,8 +491,7 @@ fn prop_mode_default() -> u8 {
 
 /// Default for [`Solar3dView::prop_band`] — 20 m, the band most stations sit on.
 fn prop_band_default() -> u8 {
-    sdrcrow_types::Band::ALL.iter().position(|b| *b == sdrcrow_types::Band::M20).unwrap_or(0)
-        as u8
+    sdrcrow_types::Band::ALL.iter().position(|b| *b == sdrcrow_types::Band::M20).unwrap_or(0) as u8
 }
 
 /// Default for [`Solar3dView::prop_bands`] — every band with a hue, i.e. all of
@@ -822,8 +821,7 @@ fn prop_map_mode_default() -> u8 {
 
 /// Default for [`ViewState::prop_map_band`] — 20 m.
 fn prop_map_band_default() -> u8 {
-    sdrcrow_types::Band::ALL.iter().position(|b| *b == sdrcrow_types::Band::M20).unwrap_or(0)
-        as u8
+    sdrcrow_types::Band::ALL.iter().position(|b| *b == sdrcrow_types::Band::M20).unwrap_or(0) as u8
 }
 
 /// Default for [`ViewState::adsb_split_fraction`]. Enough for the aircraft

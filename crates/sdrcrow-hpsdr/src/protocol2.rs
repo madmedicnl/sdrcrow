@@ -1060,8 +1060,7 @@ impl P2Thread {
                             // Diversity: a datagram holds `decoded / 2` instants
                             // of two aerials each; count instants, as an
                             // ordinary stream counts its samples.
-                            let pairs =
-                                if slot.aux_ring.is_some() { decoded / 2 } else { decoded };
+                            let pairs = if slot.aux_ring.is_some() { decoded / 2 } else { decoded };
                             stats.on_iq(pairs);
                             slot.last_rx_ms.store(
                                 self.opened_at.elapsed().as_millis() as u64,
@@ -1103,7 +1102,12 @@ impl P2Thread {
                                 // the first for good.
                                 let room = slot.ring.slots().min(aux_ring.slots());
                                 if room >= diversity_scratch.0.len() {
-                                    push_iq(&mut slot.ring, &diversity_scratch.0, &mut stats, keyed);
+                                    push_iq(
+                                        &mut slot.ring,
+                                        &diversity_scratch.0,
+                                        &mut stats,
+                                        keyed,
+                                    );
                                     push_iq(aux_ring, &diversity_scratch.1, &mut stats, keyed);
                                     false
                                 } else {

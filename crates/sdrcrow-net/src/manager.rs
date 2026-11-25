@@ -473,9 +473,8 @@ impl SpotManager {
         let cfg = self.cfg.wavelog.clone();
         let busy = self.wavelog_syncing.clone();
         let tx = self.event_tx.clone();
-        let spawned = std::thread::Builder::new()
-            .name("sdrcrow-wavelog-sync".into())
-            .spawn(move || {
+        let spawned =
+            std::thread::Builder::new().name("sdrcrow-wavelog-sync".into()).spawn(move || {
                 let mut error = None;
                 for (station, from) in stations {
                     let from = if full { 0 } else { from };
@@ -488,12 +487,8 @@ impl SpotManager {
                     }
                 }
                 busy.store(false, Ordering::Release);
-                let end = sdrcrow_types::WavelogBatch {
-                    full,
-                    done: true,
-                    error,
-                    ..Default::default()
-                };
+                let end =
+                    sdrcrow_types::WavelogBatch { full, done: true, error, ..Default::default() };
                 let _ = tx.send(NetEvent::WavelogBatch(end));
             });
         if spawned.is_err() {
@@ -610,61 +605,60 @@ impl SpotManager {
             self.by_kind.insert(kind, spots);
             got_feed = true;
         }
-    let mut out: Vec<NetEvent> = self.event_rx.try_iter().collect();
-    // Synthesize waterfall spots from RBN propagation paths, so RBN 1/2
-    // labels can be drawn on the panadapter (not only on the propagation map).
-    let mut rbn_changed = false;
-    for ev in &out {
-        if let NetEvent::PropPaths(paths) = ev {
-            for p in paths {
-                let call = p.key.split('>').nth(1).unwrap_or(&p.key).trim().to_string();
-                if call.is_empty() {
-                    continue;
+        let mut out: Vec<NetEvent> = self.event_rx.try_iter().collect();
+        // Synthesize waterfall spots from RBN propagation paths, so RBN 1/2
+        // labels can be drawn on the panadapter (not only on the propagation map).
+        let mut rbn_changed = false;
+        for ev in &out {
+            if let NetEvent::PropPaths(paths) = ev {
+                for p in paths {
+                    let call = p.key.split('>').nth(1).unwrap_or(&p.key).trim().to_string();
+                    if call.is_empty() {
+                        continue;
+                    }
+                    let spot = Spot {
+                        id: Spot::make_id(SpotKind::Rbn, &call, p.freq_hz),
+                        kind: SpotKind::Rbn,
+                        freq_hz: p.freq_hz,
+                        call,
+                        spotter: p.key.split('>').next().unwrap_or("").trim().to_string(),
+                        mode: String::new(),
+                        comment: p.snr_db.map(|s| format!("{s:.0} dB")).unwrap_or_default(),
+                        reference: None,
+                        grid: None,
+                        loc: None,
+                        when_utc: p.at_utc,
+                        snr_db: p.snr_db.map(|s| s.round() as i16),
+                    };
+                    if let Some(existing) = self.rbn_spots.iter_mut().find(|s| s.id == spot.id) {
+                        *existing = spot;
+                    } else {
+                        self.rbn_spots.push(spot);
+                    }
+                    rbn_changed = true;
                 }
-                let spot = Spot {
-                    id: Spot::make_id(SpotKind::Rbn, &call, p.freq_hz),
-                    kind: SpotKind::Rbn,
-                    freq_hz: p.freq_hz,
-                    call,
-                    spotter: p.key.split('>').next().unwrap_or("").trim().to_string(),
-                    mode: String::new(),
-                    comment: p.snr_db.map(|s| format!("{s:.0} dB")).unwrap_or_default(),
-                    reference: None,
-                    grid: None,
-                    loc: None,
-                    when_utc: p.at_utc,
-                    snr_db: p.snr_db.map(|s| s.round() as i16),
-                };
-                if let Some(existing) = self.rbn_spots.iter_mut().find(|s| s.id == spot.id) {
-                    *existing = spot;
-                } else {
-                    self.rbn_spots.push(spot);
-                }
-                rbn_changed = true;
             }
         }
-    }
-    let now = now_utc();
-    let before = self.rbn_spots.len();
-    self.rbn_spots.retain(|s| now - s.when_utc < 600);
-    if self.rbn_spots.len() != before {
-        rbn_changed = true;
-    }
-    if self.rbn_spots.len() > 200 {
-        let drop = self.rbn_spots.len() - 200;
-        self.rbn_spots.drain(..drop);
-        rbn_changed = true;
-    }
-    if rbn_changed {
-        if self.rbn_spots.is_empty() {
-            self.by_kind.remove(&SpotKind::Rbn);
-        } else {
-            self.by_kind.insert(SpotKind::Rbn, self.rbn_spots.clone());
+        let now = now_utc();
+        let before = self.rbn_spots.len();
+        self.rbn_spots.retain(|s| now - s.when_utc < 600);
+        if self.rbn_spots.len() != before {
+            rbn_changed = true;
         }
-        self.feed_dirty = true;
-    }
-    if got_feed || self.feed_dirty || out.iter().any(|e| matches!(e, NetEvent::Status(_))) {
-
+        if self.rbn_spots.len() > 200 {
+            let drop = self.rbn_spots.len() - 200;
+            self.rbn_spots.drain(..drop);
+            rbn_changed = true;
+        }
+        if rbn_changed {
+            if self.rbn_spots.is_empty() {
+                self.by_kind.remove(&SpotKind::Rbn);
+            } else {
+                self.by_kind.insert(SpotKind::Rbn, self.rbn_spots.clone());
+            }
+            self.feed_dirty = true;
+        }
+        if got_feed || self.feed_dirty || out.iter().any(|e| matches!(e, NetEvent::Status(_))) {
             self.feed_dirty = false;
             let now = now_utc();
             // The band-opening analysis ingests the feeds' own sets — not the

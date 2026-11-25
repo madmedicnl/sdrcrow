@@ -336,11 +336,8 @@ impl EladSource {
                         .to_string(),
                 );
             }
-            match sdrcrow_audio::start_output(
-                audio_out,
-                48_000,
-                sdrcrow_types::AudioRouting::Both,
-            ) {
+            match sdrcrow_audio::start_output(audio_out, 48_000, sdrcrow_types::AudioRouting::Both)
+            {
                 Ok((o, p)) => Some((o, p)),
                 Err(e) => {
                     tracing::warn!("ELAD TX audio device unavailable ({e}); receive only");

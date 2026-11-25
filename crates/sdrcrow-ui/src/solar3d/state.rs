@@ -595,10 +595,7 @@ mod tests {
     fn an_unknown_target_id_falls_back_to_the_sun() {
         assert_eq!(Focus::from_id(u16::MAX), Focus::Sun);
         assert_eq!(Focus::from_id(200), Focus::Sun);
-        assert_eq!(
-            Focus::from_id(256 + sdrcrow_solar::smallbody::BODIES.len() as u16),
-            Focus::Sun
-        );
+        assert_eq!(Focus::from_id(256 + sdrcrow_solar::smallbody::BODIES.len() as u16), Focus::Sun);
     }
 
     #[test]

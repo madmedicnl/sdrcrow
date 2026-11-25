@@ -9959,6 +9959,8 @@ settings-ui-level-normal = Normal
 
 settings-ui-level-top = Devant
 
-settings-ui-level-fixed = Sous Wayland, c'est le compositeur qui empile les fenêtres
+settings-ui-level-fixed = Sous Wayland, c'est le compositeur qui empile les fenêtres ; un compositeur en mosaïque n'a pas de couches à choisir.
 
 settings-ui-main-window = Fenêtre principale
+
+settings-ui-level-undock-first = Détachez ce module pour l'utiliser

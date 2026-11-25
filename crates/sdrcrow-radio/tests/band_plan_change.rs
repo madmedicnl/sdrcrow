@@ -240,7 +240,9 @@ fn a_change_of_plan_withdraws_the_confirmations_and_the_same_plan_does_not() {
     rig.confirm();
     assert_eq!(rig.tune(14_074_000.0), 14_074_000.0);
     let nrw = root.join("bandplans").join("bandplan-de.json");
-    let edited = std::fs::read_to_string(&nrw).unwrap().replace("\"M20\", \"lo_mhz\": 14.0", "\"M20\", \"lo_mhz\": 14.1");
+    let edited = std::fs::read_to_string(&nrw)
+        .unwrap()
+        .replace("\"M20\", \"lo_mhz\": 14.0", "\"M20\", \"lo_mhz\": 14.1");
     assert!(edited.contains("\"lo_mhz\": 14.1"), "the edit applied");
     std::fs::write(&nrw, edited).unwrap();
     rig.send(Command::ReloadBandPlan);
@@ -249,11 +251,19 @@ fn a_change_of_plan_withdraws_the_confirmations_and_the_same_plan_does_not() {
         "a clean reload says nothing: {:?}",
         rig.seen.notices
     );
-    assert_eq!(rig.tune(7_074_000.0), 14_074_000.0, "an edited plan that differs is a change: unconfirmed");
+    assert_eq!(
+        rig.tune(7_074_000.0),
+        14_074_000.0,
+        "an edited plan that differs is a change: unconfirmed"
+    );
     rig.confirm();
     assert_eq!(rig.tune(7_074_000.0), 7_074_000.0);
     rig.send(Command::RestoreShippedBandPlans);
-    assert_eq!(rig.tune(14_074_000.0), 7_074_000.0, "restoring the running plan changed it: unconfirmed");
+    assert_eq!(
+        rig.tune(14_074_000.0),
+        7_074_000.0,
+        "restoring the running plan changed it: unconfirmed"
+    );
 
     // A flat list of bands in hertz is converted on the way in, and held to the
     // same check: it is added, the bad row is said, and it can be run.
@@ -262,7 +272,8 @@ fn a_change_of_plan_withdraws_the_confirmations_and_the_same_plan_does_not() {
         {"name":"bad","type":"marine","start":5,"end":1}]}"#;
     rig.send(Command::ImportBandPlan { name: "testland.json".into(), json: list.into() });
     assert!(
-        rig.seen.notices.iter().any(|n| n.contains("testland") && n.contains("converted")
+        rig.seen.notices.iter().any(|n| n.contains("testland")
+            && n.contains("converted")
             && n.contains("1 row(s) were left out")),
         "{:?}",
         rig.seen.notices

@@ -10013,6 +10013,8 @@ settings-ui-level-normal = Normal
 
 settings-ui-level-top = In front
 
-settings-ui-level-fixed = The compositor decides the stacking on Wayland
+settings-ui-level-fixed = The compositor decides the stacking on Wayland; a tiling one has no layers to choose between.
 
 settings-ui-main-window = Main window
+
+settings-ui-level-undock-first = Undock this module to use it

@@ -1211,7 +1211,8 @@ mod tests {
             let reference = REF_GLYPHS[cp as usize - 0x20];
             for col in 0..5 {
                 assert_eq!(
-                    ours[col + 1], reference[col],
+                    ours[col + 1],
+                    reference[col],
                     "{c:?} column {col} differs from fldigi's glyph"
                 );
             }

@@ -3,7 +3,7 @@
 
 use std::f64::consts::TAU;
 
-use sdrcrow_vor::{morse, VorDecoder};
+use sdrcrow_vor::{VorDecoder, morse};
 
 /// Deterministic noise in [-1, 1).
 struct Lcg(u64);

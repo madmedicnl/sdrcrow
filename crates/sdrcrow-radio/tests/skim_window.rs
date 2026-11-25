@@ -26,9 +26,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use sdrcrow_radio::{AudioParams, Complex32, EngineConfig, IqSource, Result, rtrb, start_engine};
-use sdrcrow_types::{
-    Command, CwEngine, DeviceCaps, RadioEvent, SkimmerKind, SkimmerSettings, Vfo,
-};
+use sdrcrow_types::{Command, CwEngine, DeviceCaps, RadioEvent, SkimmerKind, SkimmerSettings, Vfo};
 
 /// Wide enough that the window is a slice of the span rather than all of it —
 /// the skim chain decimates this by two — and narrow enough to synthesise in
