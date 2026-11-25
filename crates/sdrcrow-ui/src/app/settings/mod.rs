@@ -4098,6 +4098,19 @@ impl SdrcrowApp {
                         io.ui_edit.set_detached(module, on);
                     }
 
+                    // Public SDRs is a tool window with two places: under the
+                    // waterfall, which is where it starts, or a window of its
+                    // own. It is not a DetachableModule, so it is a row here.
+                    {
+                        let mut undocked = !io.ui_edit.public_sdr_docked;
+                        ui.horizontal(|ui| {
+                            ui.checkbox(&mut undocked, tr!("publicsdr-public-sdrs"))
+                                .on_hover_text(tr!("settings-ui-publicsdr-place-hint"));
+                        });
+                        io.ui_edit.public_sdr_docked = !undocked;
+                        ui.add_space(2.0);
+                    }
+
                     // The main window has no docked state: its row is the two
                     // chips alone.
                     if ui_tab::stacking_is_ours() {
