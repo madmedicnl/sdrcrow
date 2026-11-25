@@ -9894,3 +9894,15 @@ recjobs-running = 実行中: { $name }（{ $window }）
 settings-radio-dither-hover = ADC のハードウェア・ディザリング。下位ビットを線形に保つため少しノイズを加えます。静かなバンドではオフ、よりきれいな測定ではオン。
 
 settings-radio-preamp-hover = ADC のプリアンプ。受信機の 2 段目の増幅で、約 10 dB。静かなバンドで必要でなければオフ。信号と一緒にノイズフロアも上がります。
+
+settings-ui-level-label = { $module } のレベル
+
+settings-ui-level-bottom = 背面
+
+settings-ui-level-normal = 通常
+
+settings-ui-level-top = 前面
+
+settings-ui-level-fixed = Wayland ではコンポジタが重なり順を決めます
+
+settings-ui-main-window = メインウィンドウ

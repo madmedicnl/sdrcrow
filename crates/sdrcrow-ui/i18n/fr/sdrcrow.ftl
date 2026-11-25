@@ -9950,3 +9950,15 @@ recjobs-running = En cours : { $name } ({ $window })
 settings-radio-dither-hover = Dithering matériel dans le CAN : un peu de bruit ajouté pour que ses bits de poids faible restent linéaires. Arrêté pour une bande silencieuse, activé pour une mesure plus propre.
 
 settings-radio-preamp-hover = Le préamplificateur du CAN — le second étage de gain du récepteur, environ 10 dB. Arrêté sauf si une bande silencieuse l'exige : il monte le plancher de bruit avec le signal.
+
+settings-ui-level-label = Niveau de { $module }
+
+settings-ui-level-bottom = Derrière
+
+settings-ui-level-normal = Normal
+
+settings-ui-level-top = Devant
+
+settings-ui-level-fixed = Sous Wayland, c'est le compositeur qui empile les fenêtres
+
+settings-ui-main-window = Fenêtre principale

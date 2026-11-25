@@ -198,6 +198,53 @@ pub(in crate::app) fn settings_ui_tab(
                     .on_hover_text(tr!("settings-ui-undock-hint", app_id = module.app_id()));
                 cfg.set_detached(module, on);
                 ui.end_row();
+
+                // Which level this module's window sits on (#748). Docked, the
+                // module has no window of its own, so the choice is shown but
+                // not offered; on Wayland the compositor stacks the windows and
+                // the choice would be a promise the platform will not keep.
+                {
+                    use sdrcrow_types::WindowLevel;
+                    let mut level = cfg.detached_level(module);
+                    ui.label(tr!("settings-ui-level-label", module = module_label(module)));
+                    if on && stacking_is_ours() {
+                        enum_combo(
+                            ui,
+                            &format!("ui-level-{}", module.index()),
+                            &mut level,
+                            &WindowLevel::ALL,
+                            level_label,
+                        );
+                        cfg.set_detached_level(module, level);
+                        ui.end_row();
+                        continue;
+                    }
+                    ui.label(level_label(level).weak())
+                        .on_hover_text(tr!("settings-ui-level-fixed"));
+                    ui.end_row();
+                }
+            }
+
+            // The main window's own level, under the undocked modules it sits
+            // among.
+            {
+                use sdrcrow_types::WindowLevel;
+                let mut level = cfg.main_level;
+                ui.label(tr!("settings-ui-level-label", module = tr!("settings-ui-main-window")));
+                if stacking_is_ours() {
+                    enum_combo(
+                        ui,
+                        "ui-level-main",
+                        &mut level,
+                        &WindowLevel::ALL,
+                        level_label,
+                    );
+                    cfg.main_level = level;
+                } else {
+                    ui.label(level_label(level).weak())
+                        .on_hover_text(tr!("settings-ui-level-fixed"));
+                }
+                ui.end_row();
             }
             // Public SDRs is not a module of its own but a tool window, with a
             // third place the modules do not have: docked under the waterfall,
@@ -1169,6 +1216,24 @@ pub(in crate::app) fn workspaces_section(
     if let Some(i) = apply {
         workspaces[i].apply(cfg);
     }
+}
+
+/// Whether this platform lets a program choose its windows' stacking.
+///
+/// On Wayland the compositor decides it, so the choice is shown but not
+/// offered: a setting the platform will not keep is worse than none (#748).
+fn stacking_is_ours() -> bool {
+    !(cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some())
+}
+
+/// BOTTOM / NORMAL / TOP in the interface language.
+fn level_label(level: sdrcrow_types::WindowLevel) -> RichText {
+    let text = match level {
+        sdrcrow_types::WindowLevel::Bottom => tr!("settings-ui-level-bottom"),
+        sdrcrow_types::WindowLevel::Normal => tr!("settings-ui-level-normal"),
+        sdrcrow_types::WindowLevel::Top => tr!("settings-ui-level-top"),
+    };
+    RichText::new(text)
 }
 
 /// A detachable module's name in the settings rows, in the interface language.

@@ -9964,3 +9964,15 @@ recjobs-running = Идёт: { $name } ({ $window })
 settings-radio-dither-hover = Аппаратный дизеринг АЦП: немного шума, чтобы младшие разряды оставались линейными. Выключен для тихого диапазона, включён для более чистого измерения.
 
 settings-radio-preamp-hover = Предусилитель АЦП — вторая ступень усиления приёмника, около 10 дБ. Выключен, если тихому диапазону он не нужен: он поднимает шумовой порог вместе с сигналом.
+
+settings-ui-level-label = Уровень: { $module }
+
+settings-ui-level-bottom = Позади
+
+settings-ui-level-normal = Обычно
+
+settings-ui-level-top = Спереди
+
+settings-ui-level-fixed = В Wayland порядок окон определяет композитор
+
+settings-ui-main-window = Главное окно

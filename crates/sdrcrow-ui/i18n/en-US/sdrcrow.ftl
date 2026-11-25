@@ -10003,3 +10003,16 @@ recjobs-running = Running: { $name } ({ $window })
 settings-radio-dither-hover = Hardware dithering in the ADC: a little noise added so its lowest bits behave linearly. Off is the quiet band; on is the cleaner measurement.
 
 settings-radio-preamp-hover = The ADC's preamplifier — the receiver's second gain stage, worth about 10 dB. Off unless a quiet band needs it: it raises the noise floor with the signal.
+
+# Window stacking level (issue #748); $module is the window's name
+settings-ui-level-label = { $module } level
+
+settings-ui-level-bottom = Behind
+
+settings-ui-level-normal = Normal
+
+settings-ui-level-top = In front
+
+settings-ui-level-fixed = The compositor decides the stacking on Wayland
+
+settings-ui-main-window = Main window

@@ -9947,3 +9947,15 @@ recjobs-running = Çalışıyor: { $name } ({ $window })
 settings-radio-dither-hover = ADC'de donanım dithering: en alt bitler doğrusal kalsın diye biraz gürültü ekler. Sessiz bant için kapalı, daha temiz ölçüm için açık.
 
 settings-radio-preamp-hover = ADC'nin ön yükselticisi: alıcının ikinci kazanç katı, yaklaşık 10 dB. Sessiz bir bant gerekmiyorsa kapalı: gürültü tabanını sinyalle birlikte yükseltir.
+
+settings-ui-level-label = { $module } düzeyi
+
+settings-ui-level-bottom = Arkada
+
+settings-ui-level-normal = Normal
+
+settings-ui-level-top = Önde
+
+settings-ui-level-fixed = Wayland'de pencere sırasını compositor belirler
+
+settings-ui-main-window = Ana pencere

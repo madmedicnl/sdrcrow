@@ -9947,3 +9947,15 @@ recjobs-running = Em execução: { $name } ({ $window })
 settings-radio-dither-hover = Dithering de hardware no ADC: um pouco de ruído para que os bits mais baixos fiquem lineares. Desligado para uma faixa silenciosa, ligado para uma medição mais limpa.
 
 settings-radio-preamp-hover = O pré-amplificador do ADC: o segundo estágio de ganho do receptor, cerca de 10 dB. Desligado, a menos que uma faixa silenciosa precise dele: ele sobe o piso de ruído junto com o sinal.
+
+settings-ui-level-label = Nível de { $module }
+
+settings-ui-level-bottom = Atrás
+
+settings-ui-level-normal = Normal
+
+settings-ui-level-top = Na frente
+
+settings-ui-level-fixed = No Wayland, o compositor decide o empilhamento
+
+settings-ui-main-window = Janela principal
