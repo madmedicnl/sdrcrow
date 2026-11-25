@@ -9895,11 +9895,9 @@ settings-radio-dither-hover = ADC のハードウェア・ディザリング。�
 
 settings-radio-preamp-hover = ADC のプリアンプ。受信機の 2 段目の増幅で、約 10 dB。静かなバンドで必要でなければオフ。信号と一緒にノイズフロアも上がります。
 
-settings-ui-level-label = { $module } のレベル
 
 settings-ui-level-bottom = 背面
 
-settings-ui-level-normal = 通常
 
 settings-ui-level-top = 前面
 
@@ -9907,4 +9905,3 @@ settings-ui-level-fixed = Wayland ではコンポジタが重なり順を決め�
 
 settings-ui-main-window = メインウィンドウ
 
-settings-ui-level-undock-first = このモジュールを切り離すと使えます

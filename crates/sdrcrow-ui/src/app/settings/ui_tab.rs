@@ -1196,16 +1196,6 @@ pub(in crate::app) fn stacking_is_ours() -> bool {
     !(cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some())
 }
 
-/// BOTTOM / NORMAL / TOP in the interface language.
-pub(in crate::app) fn level_label(level: sdrcrow_types::WindowLevel) -> RichText {
-    let text = match level {
-        sdrcrow_types::WindowLevel::Bottom => tr!("settings-ui-level-bottom"),
-        sdrcrow_types::WindowLevel::Normal => tr!("settings-ui-level-normal"),
-        sdrcrow_types::WindowLevel::Top => tr!("settings-ui-level-top"),
-    };
-    RichText::new(text)
-}
-
 /// A detachable module's name in the settings rows, in the interface language.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn module_label(m: sdrcrow_types::DetachableModule) -> String {

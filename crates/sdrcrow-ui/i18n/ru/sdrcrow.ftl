@@ -9965,11 +9965,9 @@ settings-radio-dither-hover = Аппаратный дизеринг АЦП: не
 
 settings-radio-preamp-hover = Предусилитель АЦП — вторая ступень усиления приёмника, около 10 дБ. Выключен, если тихому диапазону он не нужен: он поднимает шумовой порог вместе с сигналом.
 
-settings-ui-level-label = Уровень: { $module }
 
 settings-ui-level-bottom = Позади
 
-settings-ui-level-normal = Обычно
 
 settings-ui-level-top = Спереди
 
@@ -9977,4 +9975,3 @@ settings-ui-level-fixed = В Wayland порядок окон определяе�
 
 settings-ui-main-window = Главное окно
 
-settings-ui-level-undock-first = Открепите этот модуль, чтобы использовать это

@@ -1837,13 +1837,7 @@ impl SdrcrowApp {
                     && crate::app::settings::ui_tab::stacking_is_ours()
                 {
                     let mut level = self.ui_settings.detached_level(m);
-                    crate::app::settings::enum_combo(
-                        ui,
-                        &format!("module-level-{}", m.index()),
-                        &mut level,
-                        &sdrcrow_types::WindowLevel::ALL,
-                        crate::app::settings::ui_tab::level_label,
-                    );
+                    crate::app::settings::level_chips(ui, &mut level);
                     self.ui_settings.set_detached_level(m, level);
                 }
                 // Right to left, and **reversed**: a `right_to_left` layout puts

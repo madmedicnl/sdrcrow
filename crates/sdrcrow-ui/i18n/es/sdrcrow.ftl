@@ -9939,11 +9939,9 @@ settings-radio-dither-hover = Dithering por hardware en el CAD: un poco de ruido
 
 settings-radio-preamp-hover = El preamplificador del CAD: la segunda etapa de ganancia del receptor, unos 10 dB. Apagado salvo que una banda silenciosa lo necesite: sube el ruido de fondo junto con la señal.
 
-settings-ui-level-label = Nivel de { $module }
 
 settings-ui-level-bottom = Detrás
 
-settings-ui-level-normal = Normal
 
 settings-ui-level-top = Delante
 
@@ -9951,4 +9949,3 @@ settings-ui-level-fixed = En Wayland, el compositor decide el apilamiento; uno d
 
 settings-ui-main-window = Ventana principal
 
-settings-ui-level-undock-first = Desacople este módulo para usarlo

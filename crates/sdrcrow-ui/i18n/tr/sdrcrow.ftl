@@ -9948,11 +9948,9 @@ settings-radio-dither-hover = ADC'de donanım dithering: en alt bitler doğrusal
 
 settings-radio-preamp-hover = ADC'nin ön yükselticisi: alıcının ikinci kazanç katı, yaklaşık 10 dB. Sessiz bir bant gerekmiyorsa kapalı: gürültü tabanını sinyalle birlikte yükseltir.
 
-settings-ui-level-label = { $module } düzeyi
 
 settings-ui-level-bottom = Arkada
 
-settings-ui-level-normal = Normal
 
 settings-ui-level-top = Önde
 
@@ -9960,4 +9958,3 @@ settings-ui-level-fixed = Wayland'de pencere sırasını compositor belirler; d�
 
 settings-ui-main-window = Ana pencere
 
-settings-ui-level-undock-first = Kullanmak için bu modülü ayırın

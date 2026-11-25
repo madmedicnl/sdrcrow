@@ -10005,11 +10005,9 @@ settings-radio-dither-hover = Hardware dithering in the ADC: a little noise adde
 settings-radio-preamp-hover = The ADC's preamplifier — the receiver's second gain stage, worth about 10 dB. Off unless a quiet band needs it: it raises the noise floor with the signal.
 
 # Window stacking level (issue #748); $module is the window's name
-settings-ui-level-label = { $module } level
 
 settings-ui-level-bottom = Behind
 
-settings-ui-level-normal = Normal
 
 settings-ui-level-top = In front
 
@@ -10017,4 +10015,3 @@ settings-ui-level-fixed = The compositor decides the stacking on Wayland; a tili
 
 settings-ui-main-window = Main window
 
-settings-ui-level-undock-first = Undock this module to use it

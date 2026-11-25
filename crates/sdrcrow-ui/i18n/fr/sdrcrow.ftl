@@ -9951,11 +9951,9 @@ settings-radio-dither-hover = Dithering matériel dans le CAN : un peu de bruit 
 
 settings-radio-preamp-hover = Le préamplificateur du CAN — le second étage de gain du récepteur, environ 10 dB. Arrêté sauf si une bande silencieuse l'exige : il monte le plancher de bruit avec le signal.
 
-settings-ui-level-label = Niveau de { $module }
 
 settings-ui-level-bottom = Derrière
 
-settings-ui-level-normal = Normal
 
 settings-ui-level-top = Devant
 
@@ -9963,4 +9961,3 @@ settings-ui-level-fixed = Sous Wayland, c'est le compositeur qui empile les fen�
 
 settings-ui-main-window = Fenêtre principale
 
-settings-ui-level-undock-first = Détachez ce module pour l'utiliser

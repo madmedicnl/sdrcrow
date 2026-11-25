@@ -9885,11 +9885,9 @@ settings-radio-dither-hover = ADC 的硬件抖动：加入一点噪声，使最�
 
 settings-radio-preamp-hover = ADC 的前置放大器——接收机的第二级增益，约 10 dB。除非安静的波段需要，否则关闭：它会随信号一起抬高噪声底。
 
-settings-ui-level-label = { $module } 层级
 
 settings-ui-level-bottom = 置于后方
 
-settings-ui-level-normal = 正常
 
 settings-ui-level-top = 置于前方
 
@@ -9897,4 +9895,3 @@ settings-ui-level-fixed = 在 Wayland 上由合成器决定层叠顺序；平铺
 
 settings-ui-main-window = 主窗口
 
-settings-ui-level-undock-first = 取消停靠此模块即可使用

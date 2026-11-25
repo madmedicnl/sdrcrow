@@ -1422,6 +1422,22 @@ fn tx_eq_band_row(
     ui.end_row();
 }
 
+/// The window level as two chips: **Achterop** and **Voorop**, with neither
+/// pressed meaning the ordinary one — which needs no name, because it is what
+/// every window already does (#748).
+pub(in crate::app) fn level_chips(ui: &mut egui::Ui, level: &mut sdrcrow_types::WindowLevel) {
+    use sdrcrow_types::WindowLevel;
+    for (value, text) in [
+        (WindowLevel::Bottom, tr!("settings-ui-level-bottom")),
+        (WindowLevel::Top, tr!("settings-ui-level-top")),
+    ] {
+        let lit = *level == value;
+        if crate::chrome::chip(ui, lit, text).clicked() {
+            *level = if lit { WindowLevel::Normal } else { value };
+        }
+    }
+}
+
 pub(in crate::app) fn enum_combo<T: PartialEq + Copy, L: Into<egui::WidgetText>>(
     ui: &mut egui::Ui,
     id: &str,
@@ -4066,70 +4082,36 @@ impl SdrcrowApp {
                     note(ui, &tr!("settings-detachable-windows-note"));
                     ui.add_space(6.0);
                     for module in DetachableModule::ALL {
-                        use sdrcrow_types::WindowLevel;
                         let mut on = io.ui_edit.is_detached(module);
-                        ui.label(module.label());
                         ui.horizontal(|ui| {
-                            ComboBox::from_id_salt(("detachable", module))
-                                .selected_text(if on {
-                                    tr!("settings-ui-undocked")
-                                } else {
-                                    tr!("settings-ui-docked")
-                                })
-                                .show_styled(ui, |ui| {
-                                    ui.selectable_value(&mut on, false, tr!("settings-ui-docked"));
-                                    ui.selectable_value(&mut on, true, tr!("settings-ui-undocked"));
-                                });
-                            // How the window sorts against **other programs**
-                            // (#748), beside the choice that makes the window:
-                            // greyed while the module is docked, because then
-                            // there is no window to sort.
-                            if ui_tab::stacking_is_ours() {
+                            // Ticked, the module leaves this window; unticked is
+                            // where everything starts, so it needs no sentence.
+                            ui.checkbox(&mut on, module.label()).on_hover_text(module.app_id());
+                            if on && ui_tab::stacking_is_ours() {
+                                ui.add_space(10.0);
                                 let mut level = io.ui_edit.detached_level(module);
-                                ui.add_enabled_ui(on, |ui| {
-                                    enum_combo(
-                                        ui,
-                                        &format!("detachable-level-{}", module.index()),
-                                        &mut level,
-                                        &WindowLevel::ALL,
-                                        ui_tab::level_label,
-                                    );
-                                })
-                                .response
-                                .on_disabled_hover_text(tr!("settings-ui-level-undock-first"));
-                                if on {
-                                    io.ui_edit.set_detached_level(module, level);
-                                }
+                                level_chips(ui, &mut level);
+                                io.ui_edit.set_detached_level(module, level);
                             }
                         });
-                        ui.label(RichText::new(module.app_id()).weak().size(9.5));
-                        ui.end_row();
+                        ui.add_space(2.0);
                         io.ui_edit.set_detached(module, on);
                     }
-                    // The main window has no app-id and no docked state: its
-                    // row is the level alone.
+
+                    // The main window has no docked state: its row is the two
+                    // chips alone.
                     if ui_tab::stacking_is_ours() {
-                        use sdrcrow_types::WindowLevel;
-                        let mut level = io.ui_edit.main_level;
-                        ui.label(tr!(
-                            "settings-ui-level-label",
-                            module = tr!("settings-ui-main-window")
-                        ));
-                        enum_combo(
-                            ui,
-                            "detachable-level-main",
-                            &mut level,
-                            &WindowLevel::ALL,
-                            ui_tab::level_label,
-                        );
-                        io.ui_edit.main_level = level;
-                        ui.label("");
-                        ui.end_row();
+                        ui.horizontal(|ui| {
+                            ui.label(tr!("settings-ui-main-window"));
+                            ui.add_space(10.0);
+                            let mut level = io.ui_edit.main_level;
+                            level_chips(ui, &mut level);
+                            io.ui_edit.main_level = level;
+                        });
+                        ui.add_space(2.0);
                     } else {
-                        ui.label("");
-                        ui.label(RichText::new(tr!("settings-ui-level-fixed")).small().weak());
-                        ui.label("");
-                        ui.end_row();
+                        note(ui, &tr!("settings-ui-level-fixed"));
+                        ui.add_space(2.0);
                     }
                     let any_out = DetachableModule::ALL.iter().any(|m| io.ui_edit.is_detached(*m));
                     let any_in = DetachableModule::ALL.iter().any(|m| !io.ui_edit.is_detached(*m));

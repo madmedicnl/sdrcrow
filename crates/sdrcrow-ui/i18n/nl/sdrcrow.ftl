@@ -9948,11 +9948,9 @@ settings-radio-dither-hover = Hardware-dithering in de ADC: een beetje ruis erbi
 
 settings-radio-preamp-hover = De voorversterker van de ADC — de tweede versterkertrap van de ontvanger, ongeveer 10 dB. Uit tenzij een stille band hem nodig heeft: hij tilt de ruisvloer mee met het signaal.
 
-settings-ui-level-label = Niveau van { $module }
 
 settings-ui-level-bottom = Achterop
 
-settings-ui-level-normal = Normaal
 
 settings-ui-level-top = Voorop
 
@@ -9960,4 +9958,3 @@ settings-ui-level-fixed = Op Wayland bepaalt de compositor de stapeling; een til
 
 settings-ui-main-window = Hoofdvenster
 
-settings-ui-level-undock-first = Koppel deze module los om dit te gebruiken

@@ -9957,11 +9957,9 @@ settings-radio-dither-hover = Dithering hardware nell'ADC: un po' di rumore aggi
 
 settings-radio-preamp-hover = Il preamplificatore dell'ADC: il secondo stadio di guadagno del ricevitore, circa 10 dB. Spento salvo che una banda silenziosa lo richieda: alza il fondo di rumore insieme al segnale.
 
-settings-ui-level-label = Livello di { $module }
 
 settings-ui-level-bottom = Dietro
 
-settings-ui-level-normal = Normale
 
 settings-ui-level-top = Davanti
 
@@ -9969,4 +9967,3 @@ settings-ui-level-fixed = Su Wayland l'ordine lo decide il compositor; uno a pia
 
 settings-ui-main-window = Finestra principale
 
-settings-ui-level-undock-first = Sgancia questo modulo per usarlo

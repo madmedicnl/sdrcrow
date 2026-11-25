@@ -9948,11 +9948,9 @@ settings-radio-dither-hover = Dithering de hardware no ADC: um pouco de ruído p
 
 settings-radio-preamp-hover = O pré-amplificador do ADC: o segundo estágio de ganho do receptor, cerca de 10 dB. Desligado, a menos que uma faixa silenciosa precise dele: ele sobe o piso de ruído junto com o sinal.
 
-settings-ui-level-label = Nível de { $module }
 
 settings-ui-level-bottom = Atrás
 
-settings-ui-level-normal = Normal
 
 settings-ui-level-top = Na frente
 
@@ -9960,4 +9958,3 @@ settings-ui-level-fixed = No Wayland, o compositor decide o empilhamento; um de 
 
 settings-ui-main-window = Janela principal
 
-settings-ui-level-undock-first = Desacople este módulo para usá-lo
