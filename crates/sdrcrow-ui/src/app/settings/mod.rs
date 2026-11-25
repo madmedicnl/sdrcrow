@@ -4233,10 +4233,17 @@ impl SdrcrowApp {
                 let mut chunks = tool_windows.chunks(per_column);
                 ui.columns(COLUMNS, |columns| {
                     for column in columns.iter_mut() {
+                        // A long name must not widen its column: three columns
+                        // that each grow to their longest entry push the page
+                        // wider than the dialog and bring up a scrollbar under
+                        // it. Truncated, the row keeps its width and the name
+                        // still reads on the hover.
+                        column.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
                         let Some(chunk) = chunks.next() else { break };
                         for (name, bit) in chunk {
                             let mut on = (io.ui_edit.tool_windows_open & bit) != 0;
-                            crate::chrome::checkbox(column, &mut on, name.as_str());
+                            crate::chrome::checkbox(column, &mut on, name.as_str())
+                                .on_hover_text(name.as_str());
                             if on {
                                 io.ui_edit.tool_windows_open |= bit;
                             } else {
@@ -4245,6 +4252,9 @@ impl SdrcrowApp {
                         }
                     }
                 });
+                // Room under the columns, so the last row is not pressed
+                // against whatever follows.
+                ui.add_space(8.0);
                 #[cfg(target_arch = "wasm32")]
                 {
                     note(ui, &tr!("settings-detachable-native-only"));
