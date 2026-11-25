@@ -8641,9 +8641,7 @@ settings-tool-window-memories = SPEICHER
 
 settings-tool-window-playback = WIEDERGABE
 
-settings-tool-window-open = Offen
 
-settings-tool-window-closed = Geschlossen
 
 settings-detachable-native-only = Abdockbare Fenster gibt es nur in der nativen App.
 

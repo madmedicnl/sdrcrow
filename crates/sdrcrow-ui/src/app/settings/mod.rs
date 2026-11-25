@@ -4086,7 +4086,8 @@ impl SdrcrowApp {
                         ui.horizontal(|ui| {
                             // Ticked, the module leaves this window; unticked is
                             // where everything starts, so it needs no sentence.
-                            ui.checkbox(&mut on, module.label()).on_hover_text(module.app_id());
+                            ui.checkbox(&mut on, ui_tab::module_label(module))
+                                .on_hover_text(module.app_id());
                             if on && ui_tab::stacking_is_ours() {
                                 ui.add_space(10.0);
                                 let mut level = io.ui_edit.detached_level(module);
@@ -4224,22 +4225,26 @@ impl SdrcrowApp {
                     (tr!("pane-image"), crate::app::frame::TW_IMAGE),
                     (tr!("settings-tool-window-session-qsos"), crate::app::frame::TW_SESSION_QSOS),
                 ];
-                for (name, bit) in tool_windows {
-                    let mut on = (io.ui_edit.tool_windows_open & bit) != 0;
-                    ui.label(name.as_str());
-                    let label = if on {
-                        tr!("settings-tool-window-open")
-                    } else {
-                        tr!("settings-tool-window-closed")
-                    };
-                    crate::chrome::checkbox(ui, &mut on, label);
-                    if on {
-                        io.ui_edit.tool_windows_open |= bit;
-                    } else {
-                        io.ui_edit.tool_windows_open &= !bit;
+                // Three columns: the list is long enough that one column left
+                // two thirds of the dialog empty. The checkbox carries the name
+                // — "Open" and "Gesloten" said what the tick already says.
+                const COLUMNS: usize = 3;
+                let per_column = tool_windows.len().div_ceil(COLUMNS).max(1);
+                let mut chunks = tool_windows.chunks(per_column);
+                ui.columns(COLUMNS, |columns| {
+                    for column in columns.iter_mut() {
+                        let Some(chunk) = chunks.next() else { break };
+                        for (name, bit) in chunk {
+                            let mut on = (io.ui_edit.tool_windows_open & bit) != 0;
+                            crate::chrome::checkbox(column, &mut on, name.as_str());
+                            if on {
+                                io.ui_edit.tool_windows_open |= bit;
+                            } else {
+                                io.ui_edit.tool_windows_open &= !bit;
+                            }
+                        }
                     }
-                    ui.end_row();
-                }
+                });
                 #[cfg(target_arch = "wasm32")]
                 {
                     note(ui, &tr!("settings-detachable-native-only"));

@@ -8648,9 +8648,7 @@ settings-tool-window-memories = MEMORIES
 
 settings-tool-window-playback = PLAYBACK
 
-settings-tool-window-open = Open
 
-settings-tool-window-closed = Closed
 
 settings-detachable-native-only = Detachable windows are native only.
 

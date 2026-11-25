@@ -8661,9 +8661,7 @@ settings-tool-window-memories = ПАМЯТЬ
 
 settings-tool-window-playback = ВОСПРОИЗВЕДЕНИЕ
 
-settings-tool-window-open = Открыто
 
-settings-tool-window-closed = Закрыто
 
 settings-detachable-native-only = Отсоединяемые окна — только в нативной версии.
 

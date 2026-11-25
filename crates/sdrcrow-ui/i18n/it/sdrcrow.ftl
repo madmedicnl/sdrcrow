@@ -8655,9 +8655,7 @@ settings-tool-window-memories = MEMORIE
 
 settings-tool-window-playback = RIPRODUZIONE
 
-settings-tool-window-open = Aperta
 
-settings-tool-window-closed = Chiusa
 
 settings-detachable-native-only = Le finestre staccabili sono solo native.
 

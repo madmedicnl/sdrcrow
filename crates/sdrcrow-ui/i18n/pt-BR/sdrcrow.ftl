@@ -8646,9 +8646,7 @@ settings-tool-window-memories = MEMÓRIAS
 
 settings-tool-window-playback = REPRODUÇÃO
 
-settings-tool-window-open = Abrir
 
-settings-tool-window-closed = Fechada
 
 settings-detachable-native-only = Janelas destacáveis existem apenas no app nativo.
 

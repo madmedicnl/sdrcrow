@@ -8649,9 +8649,7 @@ settings-tool-window-memories = MÉMOIRES
 
 settings-tool-window-playback = LECTURE
 
-settings-tool-window-open = Ouverte
 
-settings-tool-window-closed = Fermée
 
 settings-detachable-native-only = Les fenêtres détachables ne sont disponibles que dans l'application native.
 

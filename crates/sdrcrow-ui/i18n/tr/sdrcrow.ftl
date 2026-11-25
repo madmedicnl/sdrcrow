@@ -8646,9 +8646,7 @@ settings-tool-window-memories = HAFIZALAR
 
 settings-tool-window-playback = OYNATMA
 
-settings-tool-window-open = Açık
 
-settings-tool-window-closed = Kapalı
 
 settings-detachable-native-only = Ayrılabilir pencereler yalnızca yerel sürümde.
 

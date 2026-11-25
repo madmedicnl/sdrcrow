@@ -1108,6 +1108,19 @@ pub(in crate::app) fn stacking_is_ours() -> bool {
     !(cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some())
 }
 
+/// A detachable module's name, in the interface language.
+pub(in crate::app) fn module_label(m: sdrcrow_types::DetachableModule) -> String {
+    use sdrcrow_types::DetachableModule as M;
+    match m {
+        M::Panadapter => tr!("settings-ui-module-panadapter"),
+        M::Panel => tr!("multi-module-panel"),
+        M::Controls => tr!("settings-ui-module-controls"),
+        M::AuxPanadapter => tr!("settings-ui-module-aux"),
+        M::BandMenu => tr!("settings-ui-module-band-menu"),
+        M::Rotor => tr!("multi-module-rotor"),
+    }
+}
+
 fn broadcast_scope_label(s: sdrcrow_types::BroadcastScope) -> String {
     match s {
         sdrcrow_types::BroadcastScope::InView => tr!("settings-ui-broadcast-scope-in-view"),

@@ -8644,9 +8644,7 @@ settings-tool-window-memories = GEHEUGENS
 
 settings-tool-window-playback = AFSPELEN
 
-settings-tool-window-open = Open
 
-settings-tool-window-closed = Gesloten
 
 settings-detachable-native-only = Losmaakbare vensters zijn alleen native.
 

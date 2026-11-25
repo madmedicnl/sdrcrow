@@ -8635,9 +8635,7 @@ settings-tool-window-memories = MEMORIAS
 
 settings-tool-window-playback = REPRODUCCIÓN
 
-settings-tool-window-open = Abierta
 
-settings-tool-window-closed = Cerrada
 
 settings-detachable-native-only = Las ventanas desacoplables solo están disponibles en la aplicación nativa.
 

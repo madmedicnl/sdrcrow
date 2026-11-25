@@ -8584,9 +8584,7 @@ settings-tool-window-memories = 记忆
 
 settings-tool-window-playback = 回放
 
-settings-tool-window-open = 打开
 
-settings-tool-window-closed = 关闭
 
 settings-detachable-native-only = 可分离窗口仅限本机版本。
 

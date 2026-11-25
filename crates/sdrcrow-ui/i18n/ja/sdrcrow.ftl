@@ -8594,9 +8594,7 @@ settings-tool-window-memories = メモリー
 
 settings-tool-window-playback = 再生
 
-settings-tool-window-open = 開く
 
-settings-tool-window-closed = 閉じる
 
 settings-detachable-native-only = 分離可能なウィンドウはネイティブ版のみです。
 
