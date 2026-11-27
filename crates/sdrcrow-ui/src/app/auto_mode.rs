@@ -165,7 +165,13 @@ impl SdrcrowApp {
         };
         match auto::plan(role, &facts) {
             auto::AutoStep::AnswerCaller => match caller_target {
-                Some(t) => start(self, t, cmds),
+                Some(t) => {
+                    // Our earlier attempts at this station are settled by them
+                    // calling us: the budget starts clean, so a later QSO with
+                    // them is not deferred by a record from before the contact.
+                    self.auto_attempts.remove(&t.call.to_ascii_uppercase());
+                    start(self, t, cmds)
+                }
                 None => self.auto_note = tr!("auto-caller-went-away"),
             },
             auto::AutoStep::AnswerCq => match cq_target {
@@ -267,25 +273,20 @@ impl SdrcrowApp {
     }
 
     fn auto_caller(&mut self, my_call: &str) -> Option<auto::AutoTarget> {
-        self.refresh_log_index();
-        let ix = &self.log_index_cache.as_ref().expect("just filled").1;
-        // **The two rules that make a queue a queue rather than a loop**: a
-        // station already called its budget of times is passed over, and one
-        // whose latest traffic is addressed to somebody else is left to finish
-        // — it becomes eligible again by itself once that traffic is old, which
-        // is the deferral, with `BUSY_DEFER_S` as the timeout.
-        let (budget, attempts, decodes) =
-            (self.digi_cfg_edit.auto_call_retries, self.auto_attempts.clone(), &self.digi_decodes);
+        // **A station calling us is never held back by our own call budget.**
+        // That budget (the operator's eight attempts) says how often *we* chase
+        // a station that does not answer; it says nothing about whether a
+        // station may reach us. Reported 2026-11-27: a caller went unanswered
+        // twice because the attempts spent earlier in the run still counted.
+        //
+        // What remains is the one rule that keeps a queue from becoming a
+        // scramble: a station whose latest traffic is addressed to somebody else
+        // is left to finish, and becomes eligible again by itself once that
+        // traffic is old (`BUSY_DEFER_S`).
+        let decodes = &self.digi_decodes;
         let now = crate::time::now_unix();
         let mine = my_call.to_string();
-        let now_f = now as f64;
         let skip = |d: &sdrcrow_types::Decode| -> bool {
-            if let Some(from) = d.from.as_deref()
-                && let Some(rec) = attempts.get(&from.to_ascii_uppercase())
-                && auto::retry_holds(*rec, budget, now_f)
-            {
-                return true;
-            }
             if let Some(from) = d.from.as_deref()
                 && auto::looks_busy(decodes, from, &mine, now, auto::BUSY_DEFER_S as i64)
             {
@@ -293,7 +294,7 @@ impl SdrcrowApp {
             }
             crate::app::ignore::is_ignored(&self.session_ignored, d.from.as_deref())
         };
-        auto::pick_caller(&self.digi_decodes, my_call, ix, &self.auto_tried, now, skip)
+        auto::pick_caller(&self.digi_decodes, my_call, &self.auto_tried, now, skip)
     }
 
     fn auto_target(&mut self, my_call: &str, my_grid: &str) -> Option<auto::AutoTarget> {
@@ -332,10 +333,7 @@ impl SdrcrowApp {
             return Vec::new();
         }
         let mine = my_call.to_ascii_uppercase();
-        let budget = self.digi_cfg_edit.auto_call_retries;
-        let attempts = &self.auto_attempts;
         let now = crate::time::now_unix();
-        let now_f = now as f64;
         let decodes = &self.digi_decodes;
         let mut callers: Vec<(String, i16, i64)> = Vec::new();
         for d in decodes {
@@ -349,11 +347,6 @@ impl SdrcrowApp {
             }
             let key = from.to_ascii_uppercase();
             if self.auto_tried.contains(&key) {
-                continue;
-            }
-            if let Some(rec) = attempts.get(&key)
-                && auto::retry_holds(*rec, budget, now_f)
-            {
                 continue;
             }
             if auto::looks_busy(decodes, from, &mine, now, auto::BUSY_DEFER_S as i64) {
@@ -518,6 +511,67 @@ mod auto_session_tests {
             free_text: false,
             rr73_to: None,
         }
+    }
+
+    /// A decode addressed *to us*: somebody calling our callsign.
+    fn call_to_me(from: &str, me: &str) -> Decode {
+        Decode {
+            slot_utc: crate::time::now_unix(),
+            snr_db: -5,
+            dt: 0.0,
+            audio_hz: 900.0,
+            message: format!("{me} {from} -05"),
+            to: Some(me.to_string()),
+            from: Some(from.to_string()),
+            grid: None,
+            is_cq: false,
+            cq_to: None,
+            free_text: false,
+            rr73_to: None,
+        }
+    }
+
+    /// **A station calling us is never held back by our own call budget.**
+    /// Reported 2026-11-27: called twice in FT8 and not answered, because the
+    /// eight attempts spent earlier in the run still counted against the caller.
+    /// That budget says how often *we* chase somebody who does not answer; it
+    /// says nothing about whether somebody may reach us.
+    #[test]
+    fn a_caller_is_answered_after_our_own_call_budget_ran_out() {
+        let _guard = crate::multi::frame_test_lock();
+        let mut app = app();
+        app.begin_auto_session(0.0, auto::AutoRole::Rx);
+        app.digi_decodes.push(call_to_me("K1ABC", "MM0ABC"));
+        let later = crate::time::now_unix() as f64 + auto::AUTO_RETRY_DELAY_S;
+        app.auto_attempts.insert("K1ABC".to_string(), (8, later));
+
+        assert_eq!(
+            app.auto_caller("MM0ABC").map(|t| t.call).as_deref(),
+            Some("K1ABC"),
+            "they are calling us: our past attempts are not a reason to stay silent"
+        );
+        assert_eq!(
+            app.pending_callers("MM0ABC"),
+            vec!["K1ABC".to_string()],
+            "and the queue says the same as the decision"
+        );
+    }
+
+    /// The budget still does its own job: a station we called that did not
+    /// answer is passed over when we are the ones looking for a contact.
+    #[test]
+    fn a_station_that_did_not_answer_is_still_passed_over_for_our_cq() {
+        let _guard = crate::multi::frame_test_lock();
+        let mut app = app();
+        app.begin_auto_session(0.0, auto::AutoRole::Rx);
+        app.digi_decodes.push(cq("K1ABC"));
+        let later = crate::time::now_unix() as f64 + auto::AUTO_RETRY_DELAY_S;
+        app.auto_attempts.insert("K1ABC".to_string(), (8, later));
+
+        assert!(
+            app.auto_target("MM0ABC", "JO22").is_none(),
+            "we called them eight times; they are left alone for the delay"
+        );
     }
 
     /// **The inactivity stop watches the run, not only the mouse.** Reported

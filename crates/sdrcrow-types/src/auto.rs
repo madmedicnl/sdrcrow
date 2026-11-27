@@ -525,10 +525,15 @@ pub fn pick_cq(
 ///
 /// Kept pure for the same reason as the rest of this file: the choice of who to
 /// work next is a decision, and the engine's sequencing is the side effect.
+/// **A station calling us is a station calling us.** The log does not decide
+/// whether somebody may reach this one: a caller already worked — an hour ago,
+/// or last month on 11 m — is still somebody asking for a contact now, and the
+/// session's `tried` set is what keeps one run from working the same station
+/// over and over. The log's novelty rule belongs to `pick_cq`, where it is *we*
+/// who choose whom to call.
 pub fn pick_caller(
     decodes: &[Decode],
     my_call: &str,
-    log: &LogIndex,
     tried: &HashSet<String>,
     now: i64,
     skip: impl Fn(&Decode) -> bool,
@@ -555,12 +560,6 @@ pub fn pick_caller(
         }
         let key = from.to_ascii_uppercase();
         if tried.contains(&key) {
-            continue;
-        }
-        // Nobody is worked twice in a session, the rule Auto Rx already keeps —
-        // and, as in `pick_cq`, a call worked longer ago than the index's recall
-        // window is fair game again (11 m).
-        if !log.novelty(&key, d.grid.as_deref(), "").new_call && !log.may_recall(&key, now) {
             continue;
         }
         match best {
@@ -740,24 +739,20 @@ mod tests {
     /// The same for somebody addressing *us*: a station that called us last
     /// month may be answered today.
     #[test]
-    fn on_eleven_metres_a_caller_from_last_month_is_answered() {
+    fn a_caller_is_answered_whatever_the_log_says() {
         let now = 1_800_000_000i64;
         let mut d = cq("26AT715", -5, now);
         d.is_cq = false;
         d.to = Some("19DCG373".into());
         d.message = "19DCG373 26AT715 JO22".into();
 
-        let month_ago = log_worked_ago(&["26AT715"], CB_RECALL_AFTER_S + 60, now)
-            .with_recall_after(CB_RECALL_AFTER_S);
-        let got =
-            pick_caller(&[d.clone()], "19DCG373", &month_ago, &HashSet::new(), now, |_| false);
-        assert_eq!(got.map(|t| t.call).as_deref(), Some("26AT715"));
-
-        let yesterday =
-            log_worked_ago(&["26AT715"], 3600, now).with_recall_after(CB_RECALL_AFTER_S);
-        assert!(
-            pick_caller(&[d], "19DCG373", &yesterday, &HashSet::new(), now, |_| false).is_none(),
-            "worked an hour ago: not again"
+        // Whether they were worked a month or an hour ago does not enter into
+        // it: they are calling us now, and that is the whole of the question.
+        let got = pick_caller(&[d], "19DCG373", &HashSet::new(), now, |_| false);
+        assert_eq!(
+            got.map(|t| t.call).as_deref(),
+            Some("26AT715"),
+            "a station calling us is a station calling us"
         );
     }
 
@@ -816,12 +811,12 @@ mod tests {
         d.to = Some("19DCG373".into());
         d.from = Some("IU5HIU".into());
         assert!(
-            pick_caller(&[d.clone()], "19DCG373", &log_with(&[]), &HashSet::new(), now, |_| false)
+            pick_caller(&[d.clone()], "19DCG373", &HashSet::new(), now, |_| false)
                 .is_none()
         );
         d.slot_utc = now - 30;
         assert!(
-            pick_caller(&[d], "19DCG373", &log_with(&[]), &HashSet::new(), now, |_| false)
+            pick_caller(&[d], "19DCG373", &HashSet::new(), now, |_| false)
                 .is_some()
         );
     }
@@ -1031,7 +1026,6 @@ mod tests {
     /// nobody.
     #[test]
     fn only_a_station_addressing_our_callsign_is_a_pending_caller() {
-        let empty = LogIndex::build(&[]);
         let none = HashSet::new();
         let d = [
             caller("IU5HIU", "19DCG373", -8, 10),
@@ -1043,7 +1037,7 @@ mod tests {
             caller("DL1ABC", "F4NRM", -2, 16),
         ];
         let t =
-            pick_caller(&d, "19DCG373", &empty, &none, 4, |_| false).expect("IU5HIU is calling");
+            pick_caller(&d, "19DCG373", &none, 4, |_| false).expect("IU5HIU is calling");
         assert_eq!(t.call, "IU5HIU");
     }
 
@@ -1052,13 +1046,12 @@ mod tests {
     /// it again.
     #[test]
     fn the_queue_takes_the_strongest_caller_once() {
-        let empty = LogIndex::build(&[]);
         let d = [caller("WEAK", "19DCG373", -18, 10), caller("LOUD", "19DCG373", -2, 12)];
-        let t = pick_caller(&d, "19DCG373", &empty, &HashSet::new(), 4, |_| false).unwrap();
+        let t = pick_caller(&d, "19DCG373", &HashSet::new(), 4, |_| false).unwrap();
         assert_eq!(t.call, "LOUD");
         let mut tried = HashSet::new();
         tried.insert("LOUD".to_string());
-        let t = pick_caller(&d, "19DCG373", &empty, &tried, 4, |_| false).unwrap();
+        let t = pick_caller(&d, "19DCG373", &tried, 4, |_| false).unwrap();
         assert_eq!(t.call, "WEAK", "a station already tried is passed over");
     }
 
@@ -1066,10 +1059,9 @@ mod tests {
     /// must not turn every decode into a caller.
     #[test]
     fn an_unconfigured_callsign_has_no_callers() {
-        let empty = LogIndex::build(&[]);
         let d = [caller("IU5HIU", "19DCG373", -8, 10)];
-        assert!(pick_caller(&d, "", &empty, &HashSet::new(), 4, |_| false).is_none());
-        assert!(pick_caller(&d, "   ", &empty, &HashSet::new(), 4, |_| false).is_none());
+        assert!(pick_caller(&d, "", &HashSet::new(), 4, |_| false).is_none());
+        assert!(pick_caller(&d, "   ", &HashSet::new(), 4, |_| false).is_none());
     }
 
     // ── a station that is already busy ──
@@ -1247,7 +1239,6 @@ mod tests {
 
         // A CB caller with no locator is a caller like any other: the queue on
         // 11 m works off callsigns, which is all the band carries.
-        let empty = LogIndex::build(&[]);
         let d = [Decode {
             slot_utc: 10,
             snr_db: -9,
@@ -1262,7 +1253,7 @@ mod tests {
             free_text: false,
             rr73_to: None,
         }];
-        let t = pick_caller(&d, "19DCG373", &empty, &HashSet::new(), 4, |_| false)
+        let t = pick_caller(&d, "19DCG373", &HashSet::new(), 4, |_| false)
             .expect("a CB station calling us is a caller");
         assert_eq!(t.call, "26AT715");
         assert!(t.grid.is_none(), "11 m carries no locator, and nothing should invent one");
