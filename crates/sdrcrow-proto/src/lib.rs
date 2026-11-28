@@ -2474,6 +2474,12 @@ use sdrcrow_types::{
 /// and the station agree on what is drawn. Appended, so an older peer reads the
 /// screen it knows. `PROTO_VERSION` 304 → 305, `VERSION_BYTE` 0x7C → 0x7D.
 ///
+/// v313: **Kugelwagen.** [`sdrcrow_types::UiTheme`] gains `Kugelwagen` — the
+/// operator's five RAL colours — before the serde catch-all, so `Default`'s discriminant moves again and the
+/// enum rides [`sdrcrow_types::ClientScreen`] — the same trade as `Calmer` at
+/// v216. `PROTO_VERSION` 312 → 313, `VERSION_BYTE` 0x84 → 0x85. A downstream
+/// (fork) change.
+///
 /// v312: **the Perseus ADC switches.** [`sdrcrow_types::PerseusConfig`] gains
 /// `dither` and `preamp` at its tail — the two options `perseus_set_adc` exposes
 /// and the backend did not offer. `RadioConfig` rides whole, so this is
@@ -2504,8 +2510,8 @@ use sdrcrow_types::{
 /// `PerseusConfig` on the end has nowhere to put it and reads the tail of every
 /// one of those messages out of step. `PROTO_VERSION` 308 → 309,
 /// `VERSION_BYTE` 0x80 → 0x81.
-pub const PROTO_VERSION: u16 = 312;
-const VERSION_BYTE: u8 = 0x84;
+pub const PROTO_VERSION: u16 = 313;
+const VERSION_BYTE: u8 = 0x85;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProtoError {

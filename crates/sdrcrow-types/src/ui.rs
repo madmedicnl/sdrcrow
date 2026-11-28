@@ -395,6 +395,10 @@ pub enum UiTheme {
     /// Lauds, the light half of the Compline palette: warm cream grounds and a
     /// cool near-black for ink.
     Lauds,
+    /// **Kugelwagen** — RAL 6012, 3003 and 1018 on ivory and charcoal, the
+    /// five colours of the operator's own palette. Declared before the
+    /// catch-all for the same reason as [`UiTheme::Calm`].
+    Kugelwagen,
     /// **The look SDRCrow ships**: charcoal panels and a near-black page, the
     /// logo's gold on the chrome, its blue as the working accent and steel for
     /// ink — dark and quiet for a night's listening, with red kept for alerts.
@@ -409,7 +413,7 @@ pub enum UiTheme {
 }
 
 impl UiTheme {
-    pub const ALL: [UiTheme; 21] = [
+    pub const ALL: [UiTheme; 22] = [
         UiTheme::Default,
         UiTheme::Light,
         UiTheme::HighContrast,
@@ -431,6 +435,7 @@ impl UiTheme {
         UiTheme::Calmer,
         UiTheme::Compline,
         UiTheme::Lauds,
+        UiTheme::Kugelwagen,
     ];
 
     pub fn label(self) -> &'static str {
@@ -456,6 +461,7 @@ impl UiTheme {
             UiTheme::Calmer => "Calmer",
             UiTheme::Compline => "Compline",
             UiTheme::Lauds => "Lauds",
+            UiTheme::Kugelwagen => "Kugelwagen",
         }
     }
 
@@ -2679,6 +2685,19 @@ mod client_screen_tests {
         let bytes = postcard::to_allocvec(&screen).expect("encodes");
         let back: ClientScreen = postcard::from_bytes(&bytes).expect("decodes");
         assert_eq!(back, screen);
+    }
+
+    /// A theme is a fieldless enum on the screen, so a new variant is a
+    /// discriminant on the wire: every one of them has to survive the trip.
+    #[test]
+    fn every_theme_survives_a_postcard_round_trip() {
+        for theme in UiTheme::ALL {
+            let screen =
+                ClientScreen::from_settings(&UiSettings { theme, ..UiSettings::default() });
+            let bytes = postcard::to_allocvec(&screen).expect("encodes");
+            let back: ClientScreen = postcard::from_bytes(&bytes).expect("decodes");
+            assert_eq!(back.theme, theme, "{theme:?} did not come back");
+        }
     }
 
     /// The meter's view is part of the screen a profile keeps on the server, and

@@ -13290,7 +13290,9 @@ spoken announcements below them under `[speech]`:
   give), **Green phosphor** and **Amber phosphor** (monochrome CRT looks),
   **Teal / orange**, **Rainbow** (the accents spread across the spectrum),
   **Calm** (deep blue grounds and near-white ink, the blue-dominant look SDRuno
-  wears), or one of ten schemes after the editor palettes of the same names:
+  wears), **Kugelwagen** (the five RAL colours — 6012, 3003 and 1018 on ivory
+  and charcoal), or one of ten schemes after the editor palettes of the same
+  names:
   **Nord**, **Nord dark**, **Gruvbox**, **Everforest**, **Solarized dark**,
   **Dracula** and **Catppuccin mocha** on dark grounds, and **Solarized**,
   **Catppuccin latte** and **Modern minimalist** on bright ones. Where a palette's own accent would be

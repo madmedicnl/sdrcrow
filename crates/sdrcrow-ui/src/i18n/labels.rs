@@ -55,9 +55,11 @@ impl Tr for LayoutMode {
 impl Tr for UiTheme {
     fn tr(self) -> String {
         match self {
-            UiTheme::Calm | UiTheme::Calmer | UiTheme::Compline | UiTheme::Lauds => {
-                self.label().to_string()
-            }
+            UiTheme::Calm
+            | UiTheme::Calmer
+            | UiTheme::Compline
+            | UiTheme::Lauds
+            | UiTheme::Kugelwagen => self.label().to_string(),
             UiTheme::Default => tr!("ui-theme-default"),
             UiTheme::Light => tr!("ui-theme-light"),
             UiTheme::HighContrast => tr!("ui-theme-high-contrast"),

@@ -780,6 +780,48 @@ const LAUDS: Palette = Palette {
     hazard_dark: c(0xe8e3d4),
 };
 
+/// **Kugelwagen**: the operator's five RAL colours — RAL 6012 `#303d3a` as
+/// the panel, RAL 3003 `#861a22` as the alarm, RAL 1018 `#faca30` as the
+/// working accent, ivory `#fffff0` as ink and charcoal `#1b1b1b` as the
+/// ground. Where a role
+/// carries text, the red and green are lifted a little so they read on
+/// charcoal.
+const KUGELWAGEN: Palette = Palette {
+    light: false,
+    no_dim: false,
+    bg_deep: c(0x121212),
+    panel: c(0x1b1b1b),
+    input_bg: c(0x161616),
+    fill: c(0x303d3a),
+    fill_hover: c(0x3b4b47),
+    fill_active: c(0x475b55),
+    line: c(0x303d3a),
+    line_lit: c(0x6f6a5e),
+    text: c(0xfffff0),
+    text_strong: c(0xffffff),
+    cyan: c(0xfaca30),
+    cyan_dim: c(0xd4a017),
+    pink: c(0xd96674),
+    yellow: c(0xfaca30),
+    green: c(0x8fa89e),
+    ink_on_cyan: c(0x1b1b1b),
+    ink_on_bright: Color32::BLACK,
+    red_deep: c(0x861a22),
+    cq_bg: c(0x3a2024),
+    tome_bg: c(0x3a3418),
+    done_bg: c(0x24352e),
+    row_bg: c(0x1f1f1f),
+    row_hover: c(0x303d3a),
+    scroll_track: c(0x1f1f1f),
+    scroll_handle: c(0x6f6a5e),
+    scroll_handle_hover: c(0xfaca30),
+    scroll_handle_drag: c(0xc0394a),
+    faint_bg: c(0x232323),
+    alert: c(0xc0394a),
+    hazard: c(0xfaca30),
+    hazard_dark: c(0x1b1607),
+};
+
 /// The warm Gruvbox palette: parchment text on near-black browns, blue/aqua
 /// accents, and the bright-orange chrome that makes it unmistakable.
 const GRUVBOX: Palette = Palette {
@@ -1094,7 +1136,7 @@ const MODERN_MINIMALIST: Palette = Palette {
 };
 
 /// Indexed by [`theme_index`].
-static PALETTES: [Palette; 21] = [
+static PALETTES: [Palette; 22] = [
     DEFAULT,           // 0  Default
     GREEN_PHOSPHOR,    // 1  Green phosphor
     AMBER_PHOSPHOR,    // 2  Amber phosphor
@@ -1116,6 +1158,7 @@ static PALETTES: [Palette; 21] = [
     CALMER,            // 18 Calmer
     COMPLINE,          // 19 Compline
     LAUDS,             // 20 Lauds
+    KUGELWAGEN,        // 21 Kugelwagen
 ];
 
 /// The S-meter instrument's colours: the face wash, the backlight bloom, the
@@ -1446,7 +1489,7 @@ const fn meter_paper(p: &Palette) -> MeterPalette {
 /// navy instrument, the one constant left over from before the meter followed
 /// the theme; every other slot, the default included, is derived from its own
 /// palette by [`meter_from`].
-static METER_PALETTES: [MeterPalette; 21] = [
+static METER_PALETTES: [MeterPalette; 22] = [
     meter_from(&DEFAULT),            // 0  Default
     METER_GREEN,                     // 1  Green phosphor
     METER_AMBER,                     // 2  Amber phosphor
@@ -1468,6 +1511,7 @@ static METER_PALETTES: [MeterPalette; 21] = [
     meter_from(&CALMER),             // 18 Calmer
     meter_from(&COMPLINE),           // 19 Compline
     meter_paper(&LAUDS),             // 20 Lauds
+    meter_from(&KUGELWAGEN),         // 21 Kugelwagen
 ];
 
 /// The current theme's S-meter instrument colours.
@@ -1584,7 +1628,7 @@ const fn scope_light_from(p: &Palette) -> ScopePalette {
 /// Indexed by [`theme_index`], like [`PALETTES`]. High contrast lends the
 /// instruments its own roles like any other dark theme — its accents were
 /// already picked to sit on black, which is what the glass is.
-static SCOPE_PALETTES: [ScopePalette; 21] = [
+static SCOPE_PALETTES: [ScopePalette; 22] = [
     scope_from(&DEFAULT),                 // 0  Default
     scope_from(&GREEN_PHOSPHOR),          // 1  Green phosphor
     scope_from(&AMBER_PHOSPHOR),          // 2  Amber phosphor
@@ -1606,6 +1650,7 @@ static SCOPE_PALETTES: [ScopePalette; 21] = [
     scope_from(&CALMER),                  // 18 Calmer
     scope_from(&COMPLINE),                // 19 Compline
     scope_light_from(&LAUDS),             // 20 Lauds
+    scope_from(&KUGELWAGEN),              // 21 Kugelwagen
 ];
 
 /// The current theme's instrument inks — see [`ScopePalette`].
@@ -1791,7 +1836,7 @@ const fn map_light_from(p: &Palette) -> MapPalette {
 }
 
 /// Indexed by [`theme_index`], like [`PALETTES`].
-static MAP_PALETTES: [MapPalette; 21] = [
+static MAP_PALETTES: [MapPalette; 22] = [
     map_from(&DEFAULT),                 // 0  Default
     map_from(&GREEN_PHOSPHOR),          // 1  Green phosphor
     map_from(&AMBER_PHOSPHOR),          // 2  Amber phosphor
@@ -1813,6 +1858,7 @@ static MAP_PALETTES: [MapPalette; 21] = [
     map_from(&CALMER),                  // 18 Calmer
     map_from(&COMPLINE),                // 19 Compline
     map_light_from(&LAUDS),             // 20 Lauds
+    map_from(&KUGELWAGEN),              // 21 Kugelwagen
 ];
 
 /// The current theme's world-map inks — see [`MapPalette`].
@@ -1925,6 +1971,7 @@ const fn theme_index(t: UiTheme) -> u8 {
         UiTheme::Calmer => 18,
         UiTheme::Compline => 19,
         UiTheme::Lauds => 20,
+        UiTheme::Kugelwagen => 21,
     }
 }
 
