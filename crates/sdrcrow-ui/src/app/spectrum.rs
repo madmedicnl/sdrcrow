@@ -597,6 +597,7 @@ impl SdrcrowApp {
             spectrum_alpha,
             palette: s.waterfall_palette,
             smooth: s.waterfall_smooth,
+            time_labels: s.waterfall_time_labels,
             gradient,
             fill: s.spectrum_fill.then_some((s.spectrum_fill_color, s.spectrum_fill_style)),
             wf_id: u64::from(self.radio_id),

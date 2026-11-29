@@ -217,7 +217,6 @@ pub(in crate::app) fn settings_ui_tab(
                 super::note(ui, &tr!("settings-ui-tuning-step", step = cfg.tune_step_label()));
             });
             ui.end_row();
-
             // Only meaningful with the row above, so it sits under it.
             if cfg.tune_step_buttons {
                 ui.label("");
@@ -237,6 +236,15 @@ pub(in crate::app) fn settings_ui_tab(
                 tr!("settings-ui-smoothing-interpolate"),
             )
             .on_hover_text(tr!("settings-ui-smoothing-interpolate", "hint"));
+            ui.end_row();
+
+            ui.label(tr!("settings-ui-waterfall-time-labels"));
+            crate::chrome::checkbox(
+                ui,
+                &mut cfg.waterfall_time_labels,
+                tr!("settings-ui-waterfall-time-labels-show"),
+            )
+            .on_hover_text(tr!("settings-ui-waterfall-time-labels-hint"));
             ui.end_row();
 
             ui.label(tr!("settings-ui-background"));

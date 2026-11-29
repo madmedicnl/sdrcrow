@@ -98,6 +98,10 @@ settings-ui-bandplan-colour = Kleur voor { $kind }-toewijzingen
 settings-ui-bandplan-colours-reset = Zet elke bandplankleur terug naar de standaard
 settings-ui-skimmer-font = Lettergrootte skimmer
 settings-ui-waterfall-font = Lettergrootte waterval / spectrum
+
+settings-ui-waterfall-time-labels = Waterfall-tijdstempels
+settings-ui-waterfall-time-labels-show = Toon tijdlabels
+settings-ui-waterfall-time-labels-hint = Toon de UTC-tijd links naast de waterval. Uit laat de fijne hulplijnen staan maar verwijdert de labels.
 settings-ui-interface-font = Lettergrootte interface
     .hint = Schaalt de hele interface — menu's, dialogen, vensters, de radiotabs, de bovenbalk en de knoppen daarin. De twee groottes hierboven zijn daaraan relatief.
 settings-ui-cities = Steden op kaarten

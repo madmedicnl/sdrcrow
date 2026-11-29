@@ -103,6 +103,10 @@ settings-ui-bandplan-colour = Colour for { $kind } allocations
 settings-ui-bandplan-colours-reset = Put every band-plan colour back to its default
 settings-ui-skimmer-font = Skimmer font size
 settings-ui-waterfall-font = Waterfall / spectrum font size
+
+settings-ui-waterfall-time-labels = Waterfall timestamps
+settings-ui-waterfall-time-labels-show = Show time labels
+settings-ui-waterfall-time-labels-hint = Show the UTC time down the left side of the waterfall. Off leaves the faint gridlines but removes their labels.
 settings-ui-interface-font = Interface font size
     .hint = Scales the whole interface — menus, dialogs, windows, the radio tabs, the top bar and its buttons. The two sizes above are relative to it.
 settings-ui-cities = Cities on maps

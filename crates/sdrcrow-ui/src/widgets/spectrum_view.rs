@@ -550,6 +550,9 @@ pub struct WfTuning {
     /// Whether the waterfall is interpolated between bins and rows — see
     /// [`sdrcrow_types::UiSettings::waterfall_smooth`].
     pub smooth: bool,
+    /// Whether the UTC time labels are drawn down the left of the waterfall —
+    /// see [`sdrcrow_types::UiSettings::waterfall_time_labels`].
+    pub time_labels: bool,
     /// Rows a second the 3D spectrum flows away from the viewer, from the SPEC
     /// popup's **flow** row. Zero while the stream is stalled, which is what
     /// holds the surface still — the same rule that stops the waterfall
@@ -3067,18 +3070,20 @@ pub fn show_ext(
                 // waterfall they would all read ":00" and cost width for it.
                 // `z` rather than a bare time: every time in this program is
                 // UTC, and the axis is where a listener reads it off.
-                let text = if step < 60.0 {
-                    format!("{:02}:{:02}:{:02}z", tod / 3600, (tod % 3600) / 60, tod % 60)
-                } else {
-                    format!("{:02}:{:02}z", tod / 3600, (tod % 3600) / 60)
-                };
-                label_box(
-                    &painter,
-                    pos2(wf_rect.left() + 2.0, y + 1.0),
-                    &text,
-                    crate::theme::scope_gray(215),
-                    wf_rect,
-                );
+                if wf.time_labels {
+                    let text = if step < 60.0 {
+                        format!("{:02}:{:02}:{:02}z", tod / 3600, (tod % 3600) / 60, tod % 60)
+                    } else {
+                        format!("{:02}:{:02}z", tod / 3600, (tod % 3600) / 60)
+                    };
+                    label_box(
+                        &painter,
+                        pos2(wf_rect.left() + 2.0, y + 1.0),
+                        &text,
+                        crate::theme::scope_gray(215),
+                        wf_rect,
+                    );
+                }
             }
             t += step;
         }

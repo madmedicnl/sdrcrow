@@ -1237,6 +1237,15 @@ pub struct UiSettings {
     /// interpolated picture cannot be told apart from a genuinely wider signal
     /// (issue #375).
     pub waterfall_smooth: bool,
+    /// **Show the UTC timestamps down the left of the waterfall.**
+    ///
+    /// On by default: the time axis is how an operator says when something was
+    /// heard. Off leaves the faint gridlines (they still mark the round times)
+    /// but removes the labels, for a waterfall that should be read as a picture
+    /// rather than an instrument. Asked for by ON9KVE on the sdrcrow group,
+    /// 2026-11-27.
+    #[serde(default = "default_true")]
+    pub waterfall_time_labels: bool,
     /// Freeze the waterfall while this station is transmitting.
     ///
     /// Off by default. On, the waterfall stops scrolling for the length of an
@@ -2075,6 +2084,7 @@ impl Default for UiSettings {
             spectrum_3d_speed: Speed::Medium,
             waterfall_palette: 0,
             waterfall_smooth: true,
+            waterfall_time_labels: true,
             waterfall_freeze_on_tx: false,
             tune_step_buttons: true,
             // 1 kHz: the round step the operators who asked for this tune in,
