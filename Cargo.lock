@@ -5313,6 +5313,7 @@ dependencies = [
  "anyhow",
  "clap",
  "eframe",
+ "nu-ansi-term",
  "num-complex",
  "rtrb",
  "sdrcrow-airspy",
