@@ -198,6 +198,15 @@ impl UsbAudioSource {
     /// the machine is — see [`Self::discard_pending_rx`], which is where those
     /// frames are excused.
     fn check_dropped(&mut self) {
+        // A capture stream the host has declared broken — the card went away,
+        // or the audio service restarted under it — delivers nothing again.
+        // Ask the engine for a replacement: a USB codec that re-enumerated is
+        // a *new* PCM, and the stream cpal holds can never recover on its own.
+        // Checked here because every read path on this source passes through
+        // it (issue #707's other half, which the radio source was missing).
+        if self.in_stream.as_ref().is_some_and(|s| s.has_failed()) {
+            self.released = true;
+        }
         let Some(total) = self.in_stream.as_ref().map(|s| s.dropped_frames()) else { return };
         let Some((lost, window)) = self.drops.check(std::time::Instant::now(), total) else {
             return;
@@ -354,7 +363,14 @@ impl IqSource for UsbAudioSource {
         let Some((_, producer)) = self.out.as_mut() else {
             return Ok(()); // no TX device — nothing keyed, and nothing to send
         };
-        write_tx_audio(producer, self.tx_resampler.as_mut(), &mut self.tx_scratch, audio);
+        if !write_tx_audio(producer, self.tx_resampler.as_mut(), &mut self.tx_scratch, audio) {
+            // The card stopped taking samples, which is what a re-enumerated
+            // USB codec looks like from here: the playback stream cpal holds
+            // points at a PCM that no longer exists, so its ring is never
+            // drained again. Ask for a replacement — the engine unkeys first
+            // and then opens this radio on the device as it is now.
+            self.released = true;
+        }
         Ok(())
     }
 

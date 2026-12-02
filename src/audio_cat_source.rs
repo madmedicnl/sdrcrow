@@ -553,6 +553,13 @@ impl AudioCatSource {
     /// the machine is — see [`Self::discard_pending_rx`], which is where those
     /// frames are excused.
     fn check_dropped(&mut self) {
+        // A capture stream the host has declared broken — the card went away,
+        // or the audio service restarted under it — delivers nothing again.
+        // Ask the engine for a replacement; see the same check in
+        // `usb_audio_source`, which is the card that exposed it.
+        if self.in_stream.as_ref().is_some_and(|s| s.has_failed()) {
+            self.released = true;
+        }
         let Some(total) = self.in_stream.as_ref().map(|s| s.dropped_frames()) else { return };
         let Some((lost, window)) = self.drops.check(std::time::Instant::now(), total) else {
             return;
@@ -987,6 +994,10 @@ impl AudioCatSource {
                 if n == 0 {
                     spins += 1;
                     if spins > 500 {
+                        // A whole second without the control thread taking a
+                        // sample: the link is gone, not merely busy. Ask for
+                        // a replacement instead of pushing into it.
+                        self.released = true;
                         break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(2));
@@ -1000,7 +1011,13 @@ impl AudioCatSource {
         let Some((_, producer)) = self.out.as_mut() else {
             return Ok(()); // no TX audio device — PTT still keyed the rig
         };
-        write_tx_audio(producer, self.tx_resampler.as_mut(), &mut self.tx_scratch, audio);
+        if !write_tx_audio(producer, self.tx_resampler.as_mut(), &mut self.tx_scratch, audio) {
+            // The card stopped taking samples: it has been unplugged or
+            // re-enumerated, and cpal is polling a PCM that no longer exists.
+            // The engine sees `needs_reopen` and replaces this source, which
+            // unkeys first — see `engine_thread`.
+            self.released = true;
+        }
         Ok(())
     }
 }
@@ -1660,33 +1677,58 @@ impl IqSource for AudioCatSource {
 /// ring, so the radio only transmits the first buffer-full — and on a VOX-keyed
 /// radio the gap that follows is a key that drops out mid-sentence.
 ///
+/// **The wait is bounded by wall clock, not by sample.** A sound card that has
+/// gone away — a USB codec that re-enumerated mid-over leaves cpal polling a
+/// deleted PCM — never drains the ring again, so every push is answered
+/// `Full` for ever. Retrying per *sample* (200 × 1 ms, twice per sample) turned
+/// that into 200 ms for each of the block's 960 values: nearly three minutes of
+/// block, and an FT8 over (1264 blocks) of almost three days, all inside the
+/// engine thread, which therefore stops reading, polling and unkeying. Measured
+/// live on 2026-12-02: the engine thread sat in this loop for over half an hour
+/// after the rig's AB13X card re-enumerated.
+///
+/// [`TX_WRITE_BUDGET`] is long past any scheduling hiccup and far shorter than
+/// one over; when it runs out the remainder of `audio` is dropped — it was
+/// already lost — and `false` is returned so the caller can ask the engine for
+/// a replacement device instead of feeding a ring nobody drains.
+///
 /// Shared with [`crate::usb_audio_source`], which drives its card the same way.
 pub(crate) fn write_tx_audio(
     producer: &mut rtrb::Producer<f32>,
     resampler: Option<&mut MonoResampler>,
     scratch: &mut Vec<f32>,
     audio: &[f32],
-) {
+) -> bool {
     scratch.clear();
     match resampler {
         Some(rs) => rs.push(audio, scratch),
         None => scratch.extend_from_slice(audio),
     }
+    let deadline = std::time::Instant::now() + TX_WRITE_BUDGET;
     for &s in scratch.iter() {
         for _ in 0..2 {
             let mut v = s;
-            let mut tries = 0u32;
             while let Err(rtrb::PushError::Full(x)) = producer.push(v) {
                 v = x;
-                tries += 1;
-                if tries > 200 {
-                    break; // output device stalled — drop rather than hang TX
+                if std::time::Instant::now() >= deadline {
+                    return false; // device stalled — do not hold the engine
                 }
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
         }
     }
+    true
 }
+
+/// How long one [`write_tx_audio`] call may wait for room in the playback ring
+/// before its device is taken for gone.
+///
+/// A ring that is drained normally never stays full for a whole block, let
+/// alone a quarter of a second; a card that has re-enumerated stays full for
+/// ever. The figure only has to separate those two, and one false positive
+/// costs a reopened source — much less than an engine thread that never comes
+/// back.
+const TX_WRITE_BUDGET: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// Wait for a playback ring (~1 s deep) to play out, so the tail of a burst —
 /// critical for FT8 decode — is not cut when the radio unkeys. Gives up after
@@ -1713,6 +1755,39 @@ mod tests {
     /// after that first second is counted lost.
     const OVER: std::time::Duration = std::time::Duration::from_millis(12_640);
     const OVER_DROPS: u64 = 606_597 - 48_000;
+
+    /// A playback ring nobody drains must not hold the engine for the length of
+    /// an over.
+    ///
+    /// Measured live on 2026-12-02: the rig's AB13X card re-enumerated
+    /// mid-session, cpal kept polling the deleted PCM, and the engine thread
+    /// sat in the old per-sample retry loop for over half an hour — with an
+    /// FT8 over of 1264 blocks still ahead of it (almost three days). The call
+    /// has to give up inside its budget and say so, so the source can ask for
+    /// a replacement device.
+    #[test]
+    fn a_playback_ring_nobody_drains_is_given_up_on() {
+        let (mut producer, _consumer) = rtrb::RingBuffer::<f32>::new(64);
+        while producer.push(0.0).is_ok() {}
+        let mut scratch = Vec::new();
+        let started = std::time::Instant::now();
+        let wrote = write_tx_audio(&mut producer, None, &mut scratch, &[0.5; 480]);
+        assert!(!wrote, "a full ring must be reported as a stalled device");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(1),
+            "one block took {:?}; the engine cannot be held that long",
+            started.elapsed()
+        );
+    }
+
+    /// The ordinary case still takes the whole block, so the budget is not
+    /// mistaken for "always drop".
+    #[test]
+    fn a_drained_playback_ring_takes_the_whole_block() {
+        let (mut producer, _consumer) = rtrb::RingBuffer::<f32>::new(4096);
+        let mut scratch = Vec::new();
+        assert!(write_tx_audio(&mut producer, None, &mut scratch, &[0.25; 480]));
+    }
 
     /// The window a warning reports is the one that was measured, not the
     /// interval it hoped for.

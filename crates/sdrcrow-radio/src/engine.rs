@@ -6435,6 +6435,26 @@ fn engine_thread(
                 engine.release_tx_gate();
                 return;
             }
+            // A source that has asked to be replaced — its sound card went
+            // away mid-over, so its playback ring is never drained again — is
+            // not fed the rest of the burst. `write_tx_audio` has already
+            // stopped waiting on it; end the over through the normal unkey
+            // path and let `poll_reconnect` above rebuild the source on the
+            // device as it is now (a re-enumerated USB codec is a new PCM,
+            // and the stream cpal held can never recover on its own).
+            // TUNE is cleared too: a carrier nobody can modulate is not
+            // worth holding, and leaving it set would keep `want_tx` true.
+            if engine.source.needs_reopen() {
+                engine.state.tx.ptt = false;
+                engine.state.tx.tune = false;
+                engine.digi_tx = false;
+                engine.sync_tx_state();
+                // The panel's PTT/TUNE rails follow the engine's state; say
+                // that the over is off rather than leave them lit until the
+                // next unrelated change.
+                engine.emit_state();
+                continue;
+            }
             // Full-duplex hardware keeps receiving during TX — but only from
             // what has already arrived. This thread owes the transmitter a
             // block every 10 ms, and a receive read that waits for samples
