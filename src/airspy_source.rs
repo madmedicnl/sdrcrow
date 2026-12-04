@@ -185,12 +185,22 @@ impl IqSource for AirspySource {
                     .to_string(),
             );
         }
-        parts.push(
-            "Airspy R2/Mini support is new and has not been verified against real \
-             hardware. If it misbehaves, Settings → Radio has a Copy diagnostic \
-             report button."
-                .to_string(),
-        );
+        let mini = self.handle.rates_hz.iter().any(|r| (r - 3_000_000.0).abs() < 1.0);
+        if mini {
+            parts.push(
+                "Airspy Mini receive is verified on macOS with a SpyVerter (issue \
+                 #768); Windows, Linux, the R2 and 10 MS/s remain unverified. If it \
+                 misbehaves, Settings → Radio has a Copy diagnostic report button."
+                    .to_string(),
+            );
+        } else {
+            parts.push(
+                "Airspy R2 support is new and has not been verified against real \
+                 hardware (the Mini has been verified on macOS). If it misbehaves, \
+                 Settings → Radio has a Copy diagnostic report button."
+                    .to_string(),
+            );
+        }
         Some(parts.join(" — "))
     }
 }

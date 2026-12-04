@@ -30,11 +30,12 @@ use std::time::Instant;
 use sdrcrow_dsp::Complex32;
 
 /// What the settings panel tells an operator, and what the manual repeats.
-pub const FIELD_REPORT_HINT: &str = "This backend has not been verified against \
-    real hardware. If it misbehaves, please attach the session trace \
-    (Settings → Radio → Copy diagnostic report) to a bug report — it contains \
-    every command exchanged with the receiver, the sample-rate arithmetic, and \
-    the first samples decoded as I/Q.";
+pub const FIELD_REPORT_HINT: &str = "The Airspy Mini's receive path has been \
+    verified on macOS with a SpyVerter (issue #768); the R2, 10 MS/s and other \
+    platforms are still unverified. If it misbehaves, please attach the session \
+    trace (Settings → Radio → Copy diagnostic report) to a bug report — it \
+    contains every command exchanged with the receiver, the sample-rate \
+    arithmetic, and the first samples decoded as I/Q.";
 
 #[derive(Debug, Default)]
 struct Inner {

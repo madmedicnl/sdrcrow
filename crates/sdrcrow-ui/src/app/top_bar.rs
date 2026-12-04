@@ -5816,7 +5816,7 @@ impl SdrcrowApp {
 
     /// The two-tone chip beside TUNE (issue #525): one click keys the two-tone
     /// test signal at the tune level, another unkeys it.
-    fn tx_two_tone_chip(&mut self, ui: &mut egui::Ui, cmds: &mut Vec<Command>) {
+    pub(in crate::app) fn tx_two_tone_chip(&mut self, ui: &mut egui::Ui, cmds: &mut Vec<Command>) {
         let tx = self.state.tx;
         let keyable = self.tx_keyable_here() || tx.tune;
         let resp = ui
@@ -6302,6 +6302,7 @@ impl SdrcrowApp {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().slider_width = rail2;
                     self.tx_tune_chip(ui, cmds);
+                    self.tx_two_tone_chip(ui, cmds);
                     self.tx_tune_level(ui, cmds);
                     // The FDM-DUO's own power steps, on the row below Drive:
                     // they are the ceiling the two levels work within, and they
@@ -7534,7 +7535,7 @@ fn tx_rows_fixed_w(ui: &egui::Ui, keyer: bool) -> (f32, f32) {
         |s: &str| crate::chrome::text_width(ui, s, egui::TextStyle::Body.resolve(ui.style()));
     let keyer_w = if keyer { crate::chrome::chip_width(ui, " ▶ ", Some(15.0)) + g } else { 0.0 };
     let row1 = key_w + g + keyer_w + label(&tr!("topbar-drive")) + g + g + TX_SLIDER_VALUE_W;
-    let row2 = key_w + g + label(&tr!("topbar-tune-2")) + g + g + TX_SLIDER_VALUE_W;
+    let row2 = key_w + g + key_w + g + label(&tr!("topbar-tune-2")) + g + g + TX_SLIDER_VALUE_W;
     (row1, row2)
 }
 
@@ -11693,6 +11694,14 @@ mod tests {
                             ui,
                             false,
                             RichText::new(" TUNE ").size(15.0),
+                            crate::theme::YELLOW(),
+                            crate::theme::INK_ON_CYAN(),
+                            size,
+                        );
+                        crate::chrome::chip_accent_sized(
+                            ui,
+                            false,
+                            RichText::new(" 2T ").size(15.0),
                             crate::theme::YELLOW(),
                             crate::theme::INK_ON_CYAN(),
                             size,
