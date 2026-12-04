@@ -449,6 +449,11 @@ impl Band {
                 // utility frequencies across this band carry.
                 Mode::Stanag4285,
                 Mode::Cis11,
+                // Hellschreiber is worked on shortwave as a visual/data mode.
+                // Without this entry the OPERATE tab greys it out on every SW
+                // frequency, while LISTEN (which skips the band rule) still
+                // offers it.
+                Mode::Hell,
             ]),
             // FM broadcast: WFM, with the stereo pilot and RDS its own business
             // — and HD Radio's FM hybrid, which shares these channels.
@@ -1259,6 +1264,7 @@ mod tests {
         // DSC's home on this side of the dial is the shortwave band, where the
         // MF/HF distress channels sit — a service band, so it is listed.
         assert!(Band::Sw.accepts_mode(Mode::Dsc), "the MF/HF distress channels");
+        assert!(Band::Sw.accepts_mode(Mode::Hell), "Hellschreiber is worked on shortwave");
         assert!(Band::M2.accepts_mode(Mode::Dsc), "and channel 70 is inside 2 m");
     }
 }

@@ -778,7 +778,14 @@ fn dispatch(
         }
         "get_lock_mode" => {
             out.value("Locked", 0);
-            out.finish(OK, true)
+            // Hamlib 4.7.2's NET rigctl backend reads a *second* line after
+            // `\get_lock_mode` (netrigctl_get_lock_mode calls read_string
+            // once more, unlike every other getter). Without the RPRT line that
+            // read blocks until the client's 20 s timeout, which is what made
+            // every `rig_set_mode` — and so every mode/bandwidth change —
+            // appear to hang. The API is a get, but this one response carries
+            // the trailing status Hamlib is waiting for.
+            out.finish(OK, false)
         }
         "set_lock_mode" => out.finish(OK, false),
         "get_clock" | "set_clock" | "power2mW" | "mW2power" => out.finish(ENIMPL, false),
@@ -1059,6 +1066,14 @@ mod tests {
     #[test]
     fn mode_reports_name_and_passband() {
         assert_eq!(run("m").0, "USB\n2700\n");
+    }
+
+    /// Hamlib's NET rigctl backend reads a second line after
+    /// `\get_lock_mode`; the RPRT is what completes that read, instead of the
+    /// client blocking for its 20 s timeout before every mode change.
+    #[test]
+    fn lock_mode_answers_the_extra_line_hamlib_reads() {
+        assert_eq!(run("\\get_lock_mode").0, "0\nRPRT 0\n");
     }
 
     /// The FT8 survival rule: WSJT-X re-sends the mode it just read, every few

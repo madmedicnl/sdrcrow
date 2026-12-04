@@ -28,9 +28,11 @@
 //! transcribed: it is designed here and measured by a test, because a copied
 //! coefficient table cannot tell you what it actually achieves.
 //!
-//! # Not verified against hardware
+//! # Field verification
 //!
 //! This driver was written from the reference implementation, not on a bench.
+//! The **Airspy Mini's receive path has been verified on macOS with a SpyVerter**
+//! (issue #768); the R2, 10 MS/s, Windows and Linux are still unverified.
 //! Field reports have since settled five things that only a receiver could, and
 //! each is now pinned where it was got wrong:
 //!
@@ -49,8 +51,8 @@
 //!   configures perfectly and then sends nothing at all. See
 //!   [`stream`]`::prime`.
 //!
-//! What a bench still has to settle is **which way the spectrum runs**: the
-//! fs/4 rotation now matches libairspy's sign, which is the convention every
+//! What a bench still has to settle on the R2 is **which way the spectrum runs**:
+//! the fs/4 rotation now matches libairspy's sign, which is the convention every
 //! other program's picture of this hardware is drawn in, but nothing here has
 //! watched a known carrier land on the correct side of the dial. The `probe`
 //! example prints the two lines that answer it.
