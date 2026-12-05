@@ -52,11 +52,7 @@ pub fn devices() -> Vec<PathBuf> {
     if let Ok(rd) = std::fs::read_dir("/dev/input/by-id") {
         for e in rd.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
-            let (base, keyboard) = if let Some(b) = name.strip_suffix("-event-mouse") {
-                (b.to_string(), false)
-            } else if let Some(b) = name.strip_suffix("-event-kbd") {
-                (b.to_string(), true)
-            } else {
+            let Some((base, keyboard)) = event_base(&name) else {
                 continue;
             };
             let slot = bases.entry(base).or_default();
@@ -68,6 +64,31 @@ pub fn devices() -> Vec<PathBuf> {
         }
     }
     bases.into_values().filter_map(|(mouse, kbd)| mouse.or(kbd)).collect()
+}
+
+/// The stable part of an `event-kbd` / `event-mouse` name. A composite HID
+/// device may add an interface suffix to one of its nodes (this CW box calls
+/// its mouse node `…-if01-event-mouse` and its keyboard node
+/// `…-event-kbd`), so the interface number has to be stripped before the two
+/// can be recognised as one device.
+fn event_base(name: &str) -> Option<(String, bool)> {
+    let (base, keyboard) = if let Some(base) = name.strip_suffix("-event-mouse") {
+        (base, false)
+    } else if let Some(base) = name.strip_suffix("-event-kbd") {
+        (base, true)
+    } else {
+        return None;
+    };
+    let base = if let Some((prefix, suffix)) = base.rsplit_once("-if") {
+        if !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_digit()) {
+            prefix
+        } else {
+            base
+        }
+    } else {
+        base
+    };
+    Some((base.to_string(), keyboard))
 }
 
 /// The device to open by default: the one whose name says "key", so a real
@@ -89,20 +110,39 @@ fn is_mouse(p: &Path) -> bool {
 }
 
 /// The two nodes one interface may register. Both are opened, because which one
-/// carries the paddle contacts is the firmware's choice.
+/// carries the paddle contacts is the firmware's choice. The nodes can carry
+/// different interface suffixes in their by-id names, so match on the stable
+/// part rather than on the exact path.
 fn siblings(path: &Path) -> Vec<PathBuf> {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let Some(base) = name.strip_suffix("-event-mouse").or_else(|| name.strip_suffix("-event-kbd"))
-    else {
+    let Some((base, _)) = event_base(&name) else {
         return vec![path.to_path_buf()];
     };
     let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-    let mut out = Vec::new();
-    for suffix in ["-event-mouse", "-event-kbd"] {
-        let p = dir.join(format!("{base}{suffix}"));
-        if p.exists() {
-            out.push(p);
+    let mut mouse = None;
+    let mut keyboard = None;
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for entry in rd.flatten() {
+            let entry_name = entry.file_name().to_string_lossy().into_owned();
+            let Some((entry_base, is_keyboard)) = event_base(&entry_name) else {
+                continue;
+            };
+            if entry_base != base {
+                continue;
+            }
+            if is_keyboard {
+                keyboard = Some(entry.path());
+            } else {
+                mouse = Some(entry.path());
+            }
         }
+    }
+    let mut out = Vec::new();
+    if let Some(mouse) = mouse {
+        out.push(mouse);
+    }
+    if let Some(keyboard) = keyboard {
+        out.push(keyboard);
     }
     if out.is_empty() {
         out.push(path.to_path_buf());
