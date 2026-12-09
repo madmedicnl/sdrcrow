@@ -2405,6 +2405,84 @@ struct TxChain {
     alc_peak: f32,
 }
 
+/// Where the transmitted signal is drawn on the panadapter.
+///
+/// The panadapter has one axis, and it is the *receive* centre: a full-duplex
+/// radio keeps receiving through an over, and everything else the analyser
+/// holds came in on that centre. The transmit I/Q is made at the transmit LO
+/// instead, which on a zero-IF front end sits away from the dial
+/// ([`IqSource::lo_offset_hz`]) — so feeding it in unshifted is drawing it in
+/// another frame from the one it is labelled with. Both halves of the picture
+/// then disagree: the operator's own trace lands a whole offset from the dial,
+/// and every received signal moves by that offset for the length of the over,
+/// because `make_tx_frame` used to label the whole frame with the transmit
+/// dial (Brown #776: the two-tone trace "about 310 kHz below the 144.000 MHz
+/// dial" at 2.5 Msps with CTR on, where the LO is half the quarter-span off,
+/// and the picture jumping on every key-down).
+///
+/// So the transmit samples are shifted onto the receive axis before they are
+/// analysed. It costs one multiply a sample on a copy the radio never sees.
+struct TxDisplay {
+    nco: Nco,
+    /// The shift `nco` is set to, and the rate it was set for, so a centre or
+    /// a rate that moves retunes rather than rebuilds.
+    shift_hz: f64,
+    rate_hz: f64,
+    /// The shifted copy handed to the analyser.
+    buf: Vec<Complex32>,
+}
+
+impl TxDisplay {
+    fn new() -> Self {
+        TxDisplay {
+            nco: Nco::new(0.0, TX_MONITOR_RATE),
+            shift_hz: 0.0,
+            rate_hz: TX_MONITOR_RATE,
+            buf: Vec::new(),
+        }
+    }
+
+    /// Draw `iq` — at the transmit LO `tx_hz`, running at `rate_hz` — on a
+    /// panadapter whose axis is `center_hz` wide and labelled with
+    /// `axis_rate_hz`. The same centre is what [`Engine::make_tx_frame`] labels
+    /// the frame with, so the two agree.
+    ///
+    /// `axis_rate_hz` is the front end's rate *after* decimation, which is what
+    /// the analyser's axis is labelled with, while the transmit samples are
+    /// made at the device's own rate — so the shift is expressed in the
+    /// samples' units and then scaled onto the axis, or a decimated receiver
+    /// would draw the trace a fraction of the LO offset from where it belongs.
+    /// (The trace's *width* still comes out stretched by that factor; that is
+    /// older than this and only shows on a decimated receiver, where the whole
+    /// transmit picture has always been drawn at the wrong scale.)
+    fn draw(
+        &mut self,
+        analyzer: &mut SpectrumAnalyzer,
+        iq: &[Complex32],
+        center_hz: f64,
+        tx_hz: f64,
+        rate_hz: f64,
+        axis_rate_hz: f64,
+    ) {
+        // A source that could not name a rate has nothing to place; drawing it
+        // anywhere would be a guess at the axis as well as at the width.
+        if !(rate_hz > 0.0) || !(axis_rate_hz > 0.0) {
+            return;
+        }
+        let shift = (tx_hz - center_hz) * rate_hz / axis_rate_hz;
+        if (rate_hz - self.rate_hz).abs() >= 0.5 {
+            self.nco = Nco::new(shift, rate_hz);
+            self.rate_hz = rate_hz;
+        } else if (shift - self.shift_hz).abs() >= 0.01 {
+            self.nco.set_freq(shift, rate_hz);
+        }
+        self.shift_hz = shift;
+        self.buf.clear();
+        self.nco.mix(iq, &mut self.buf);
+        analyzer.process(&self.buf);
+    }
+}
+
 /// 10 ms of TX audio per iteration.
 const TX_AUDIO_BLOCK: usize = 480;
 
@@ -3688,6 +3766,8 @@ struct Engine {
     /// See [`sdrcrow_types::RadioConfig::rx_audio_gain_db`].
     rx_af_gain_db: f32,
     tx_center_hz: f64,
+    /// Where the transmitted samples are drawn — see [`TxDisplay`].
+    tx_display: TxDisplay,
     tx_ham_only: bool,
     /// Whether 11 m may be keyed — the `tx_ham_only` exception, from the
     /// station's config. Kept as a field rather than read from the process-wide
@@ -5743,6 +5823,7 @@ fn engine_thread(
         rx_af_gain_db: radio_cfg.rx_audio_gain_db,
         swap_iq: radio_cfg.swaps_iq(),
         tx_center_hz: 0.0,
+        tx_display: TxDisplay::new(),
         tx_bands_open: engine_cfg.tx_bands_open,
         tx_ham_only: engine_cfg.tx_ham_only,
         cb_tx_allowed: engine_cfg.cb_tx_allowed,
@@ -10985,8 +11066,16 @@ impl Engine {
             };
             self.tx_analyzer.make_frame(dial, TX_MONITOR_RATE, mf, mc, bins, Some(vp))
         } else {
-            // Wideband IQ: the upconverted TX sits at `tx_center_hz` in the full span.
-            self.analyzer.make_frame(self.tx_center_hz, self.state.sample_rate, mf, mc, bins, None)
+            // Wideband IQ: the transmit samples were shifted onto the
+            // panadapter's own axis by [`TxDisplay`], which is the receive
+            // centre — the same axis the receive frame is drawn on, and the
+            // only one that keeps a full-duplex over's received picture (and
+            // the transmitter's trace, as the receiver hears it) where it
+            // really is. Labelling the frame with the transmit dial instead
+            // moved everything by the LO offset for the length of the over
+            // (Brown #776).
+            let center = self.display_center_hz();
+            self.analyzer.make_frame(center, self.state.sample_rate, mf, mc, bins, None)
         };
         // Report the real range so the panadapter's dB axis is unchanged; the
         // bins are already dimmed by the shifted window above.
@@ -14809,6 +14898,8 @@ impl Engine {
     fn tx_block_mesh(&mut self) -> crate::Result<()> {
         let drive = self.tx_drive();
         let cushion_ms = self.source.tx_pace_cushion_ms();
+        // The panadapter's axis, before the bursts borrow their fields.
+        let display_center = self.display_center_hz();
         let (Some(tx), Some(b)) = (self.tx.as_mut(), self.mesh_tx.as_mut()) else {
             return Ok(());
         };
@@ -14825,7 +14916,14 @@ impl Engine {
         duc.process(&tx.mod_buf, &mut tx.tx_buf);
         if !tx.tx_buf.is_empty() {
             self.source.tx_write(&tx.tx_buf)?;
-            self.analyzer.process(&tx.tx_buf);
+            self.tx_display.draw(
+                &mut self.analyzer,
+                &tx.tx_buf,
+                display_center,
+                self.tx_center_hz,
+                tx.tx_rate,
+                self.state.sample_rate,
+            );
         }
         b.pos = end;
         // Real-time pacing: the block just written ends at `pos / rate`; sleep
@@ -23292,6 +23390,9 @@ impl Engine {
         let drive = self.tx_drive();
         let tune_level = self.tx_tune_level();
         let cessb_db = self.state.tx.cessb_db;
+        // The panadapter's axis, read before the chain is borrowed — the
+        // transmit samples are drawn on it rather than on the transmit LO.
+        let display_center = self.display_center_hz();
         let Some(tx) = self.tx.as_mut() else { return Ok(()) };
 
         tx.mod_buf.clear();
@@ -23413,8 +23514,17 @@ impl Engine {
         }
         if !tx.tx_buf.is_empty() {
             self.source.tx_write(&tx.tx_buf)?;
-            // The upconverted IQ feeds the wideband display at its RF position.
-            self.analyzer.process(&tx.tx_buf);
+            // The upconverted IQ feeds the wideband display at its RF
+            // position — which is the receive axis it is shifted onto, not the
+            // transmit LO it was made at. See [`TxDisplay`].
+            self.tx_display.draw(
+                &mut self.analyzer,
+                &tx.tx_buf,
+                display_center,
+                self.tx_center_hz,
+                tx.tx_rate,
+                self.state.sample_rate,
+            );
         }
         // Keep the device/network TX ring near-empty (HPSDR ≈ 0.5 s, SoapySDR
         // varies) rather than letting a fast loop fill it and delay the signal.
@@ -23454,6 +23564,8 @@ impl Engine {
         }
         // Read before the chain is borrowed, as above.
         let drive = self.tx_drive();
+        // The panadapter's axis, likewise — see [`TxDisplay`].
+        let display_center = self.display_center_hz();
         let Some(tx) = self.tx.as_mut() else { return Ok(()) };
 
         tx.mod_buf.clear();
@@ -23492,7 +23604,16 @@ impl Engine {
         }
         if !tx.tx_buf.is_empty() {
             self.source.tx_write(&tx.tx_buf)?;
-            self.analyzer.process(&tx.tx_buf); // wideband RF display
+            // Wideband RF display, on the panadapter's own axis — see
+            // [`TxDisplay`].
+            self.tx_display.draw(
+                &mut self.analyzer,
+                &tx.tx_buf,
+                display_center,
+                self.tx_center_hz,
+                tx.tx_rate,
+                self.state.sample_rate,
+            );
         }
         // Pace the burst to real time so it isn't raced into the device ring
         // (which would drop PTT early — the tail matters for FT8 decode).
