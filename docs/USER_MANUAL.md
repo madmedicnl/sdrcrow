@@ -284,7 +284,9 @@ The smaller grey number below the readout is the *inactive* VFO's frequency.
 
 **On the panadapter:**
 
-- **Scroll the wheel** to zoom in and out around the cursor.
+- **Scroll the wheel** to tune, one tuning step per notch. **Shift+wheel**
+  zooms in and out around the cursor instead; Settings → Controls →
+  Panadapter mouse swaps the two.
 - Press **F** to reset the view to the full receiver span.
 - **Left-click** tunes the active VFO to the clicked frequency. **Shift+click**
   places the *second* receiver: the sub-receiver when SUB is on, VFO B otherwise.
@@ -13830,8 +13832,8 @@ back to receive rather than transmitting your office.
 **Panadapter mouse** sets what the wheel does over the spectrum:
 
 - **Wheel** and **Wheel + Shift** — the plain and shifted wheel actions; by
-  default zoom and tune. Swapping them is a single dropdown if you would rather
-  scroll to tune.
+  default tune and zoom. Swapping them is a single dropdown if you would rather
+  scroll to zoom, and **Restore mouse defaults** puts both back.
 - **Tune step** — the Hz per wheel detent, and the grid wheel tuning lands on.
   A dial left between two grid points — by a click on the waterfall, say — goes
   to the next point in the direction you turn on the first detent: from
