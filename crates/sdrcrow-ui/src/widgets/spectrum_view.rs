@@ -410,6 +410,10 @@ fn center_on_dial(
 /// dial while the answer was on its way.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct CtrAsk {
+    /// The dial this centre was asked for. Not always the dial there is when
+    /// the answer lands: a wheel moves it every frame, and the front end
+    /// answers for the one it was asked about — see [`ctr_settle`].
+    dial: f64,
     center: f64,
     view_lo: f64,
     view_hi: f64,
@@ -463,6 +467,18 @@ fn ctr_settle(
     }
     if (dev_center - ask.center).abs() < 0.5 {
         return CtrSettle::Waiting;
+    }
+    // The answer is for a dial that has moved on since. A wheel moves the dial
+    // every frame and the front end answers for the dial it was asked about, so
+    // the window is a step or two behind the dial and the gap between them is
+    // the lag, not a front end that will not centre. Narrowing to it took a
+    // notch's worth of span off the picture each time — an Airspy HF+ scrolled
+    // across a band quietly went from 660 480 Hz to 657 680 (2026-12-11), where
+    // 0.86 of the rate is passband and the loss is the width of the dial's own
+    // step. Drop the stale request; the next frame asks again for the dial
+    // there is.
+    if (ask.dial - vfo).abs() > 0.5 {
+        return CtrSettle::Done { refitted: false };
     }
     CtrSettle::Done { refitted: narrow_about_dial(view, vfo, win_center, win_span) }
 }
@@ -2319,7 +2335,15 @@ pub fn show_ext(
             && off_centre(view, vfo, rect.width())
         {
             center_on_dial(view, vfo, zoom_center, zoom_span, rect.width());
-            narrow_about_dial(view, vfo, zoom_center, zoom_span);
+            // Only while the request is for *this* dial. If the dial has moved
+            // since, the window is a frame behind it — that is the lag and not a
+            // window too narrow to hold the dial, and narrowing to it took the
+            // dial's own step off the span on every notch of a scrolled wheel
+            // (Brown #778, Airspy HF+). The answer settles it, or the dial stops
+            // moving and the next request is for the dial there is.
+            if (ask.dial - vfo).abs() <= 0.5 {
+                narrow_about_dial(view, vfo, zoom_center, zoom_span);
+            }
             ask.view_lo = view.view_lo_hz;
             ask.view_hi = view.view_hi_hz;
         }
@@ -2336,6 +2360,7 @@ pub fn show_ext(
             ask_for_the_dial(&mut dev_center, state, over, vfo, &mut target, pan, cmds);
             if dev_center != before {
                 asked = Some(CtrAsk {
+                    dial: vfo,
                     center: dev_center,
                     view_lo: view.view_lo_hz,
                     view_hi: view.view_hi_hz,
@@ -4400,7 +4425,8 @@ mod tests {
         let over = center_on_dial(&mut view, dial, dev_center, span, 1000.0);
         pan_center(&mut dev_center, &mut state, over, movable(), &mut cmds);
         assert_eq!(cmds, vec![Command::SetCenter(dial)]);
-        let ask = CtrAsk { center: dev_center, view_lo: view.view_lo_hz, view_hi: view.view_hi_hz };
+        let ask =
+            CtrAsk { dial, center: dev_center, view_lo: view.view_lo_hz, view_hi: view.view_hi_hz };
         view.clamp_to(dev_center, span);
 
         // The answer is still on its way: nothing to do.
@@ -4423,7 +4449,7 @@ mod tests {
     #[test]
     fn ctr_settle_leaves_a_moved_view_alone() {
         let mut view = ViewState { view_lo_hz: 100.0, view_hi_hz: 300.0, ..def() };
-        let ask = CtrAsk { center: 200.0, view_lo: 50.0, view_hi: 250.0 };
+        let ask = CtrAsk { dial: 150.0, center: 200.0, view_lo: 50.0, view_hi: 250.0 };
         assert_eq!(
             ctr_settle(&mut view, 150.0, ask, 260.0, 260.0, 200.0),
             CtrSettle::Done { refitted: false }
@@ -4900,7 +4926,9 @@ mod ctr_zoom_sim {
                 && off_centre(view, vfo, rect.width())
             {
                 center_on_dial(view, vfo, zoom_center, zoom_span, rect.width());
-                narrow_about_dial(view, vfo, zoom_center, zoom_span);
+                if (ask.dial - vfo).abs() <= 0.5 {
+                    narrow_about_dial(view, vfo, zoom_center, zoom_span);
+                }
                 ask.view_lo = view.view_lo_hz;
                 ask.view_hi = view.view_hi_hz;
             }
@@ -4921,6 +4949,7 @@ mod ctr_zoom_sim {
                 );
                 if dev_center != before {
                     asked = Some(CtrAsk {
+                        dial: vfo,
                         center: dev_center,
                         view_lo: view.view_lo_hz,
                         view_hi: view.view_hi_hz,
@@ -5381,5 +5410,42 @@ mod ctr_zoom_sim {
     #[test]
     fn a_slow_pinch_keeps_the_dial_in_the_middle() {
         sweep(0.9995);
+    }
+
+    /// A wheel scrolled notch after notch at the widest view: the span must not
+    /// move at all.
+    ///
+    /// CTR asks the front end for the dial and the front end answers for the
+    /// dial it was asked about, one or more frames after a wheel has already
+    /// moved it on. The window is then a step behind the dial, and CTR used to
+    /// narrow the view to that gap — a step's worth of span per notch, so a
+    /// scrolled wheel quietly zoomed the picture in. Reported on an Airspy HF+
+    /// (Brown #778), where 660 kHz of passband in a 768 kSPS stream makes it
+    /// plain: 660 480 Hz down to 657 680 over 25 notches.
+    #[test]
+    fn wheel_tuning_at_the_widest_view_keeps_the_span() {
+        for (rate, usable) in [(768_000.0, 660_480.0), (2_500_000.0, 2_500_000.0)] {
+            for lag in [0usize, 3, 8] {
+                // Up and down, a default step and a wide one.
+                for step in [100.0f64, -100.0, 1_000.0, -1_000.0] {
+                    let mut sim = Sim::new(lag, 0.0);
+                    sim.dev_span = usable;
+                    sim.state.sample_rate = rate;
+                    sim.engine_center = DIAL;
+                    sim.state.center_hz = DIAL;
+                    sim.view.fit(DIAL, usable);
+                    for i in 0..25 {
+                        sim.state.vfo_a_hz = DIAL + step * (i + 1) as f64;
+                        let seen = sim.frame(500.0, 1.0);
+                        assert!(
+                            (seen.span - usable).abs() <= 1.0,
+                            "rate={rate} lag={lag} step={step:+.0}, frame {i}: the span went \
+                             from {usable:.0} to {:.0} Hz",
+                            seen.span
+                        );
+                    }
+                }
+            }
+        }
     }
 }
