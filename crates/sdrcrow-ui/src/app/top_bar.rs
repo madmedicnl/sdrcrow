@@ -5978,10 +5978,16 @@ impl SdrcrowApp {
         }
     }
 
-    /// The tune-carrier level: label + rail + readout.
+    /// The tune-carrier level: rail + readout, named on hover.
+    ///
+    /// No visible label: the TUNE chip stands immediately before it on every
+    /// surface that draws this, so the word repeated what the chip beside it had
+    /// already said, and it cost the row its width. That width is what the TX box
+    /// cannot spare — with it, the CESSB column tipped a 1600 pt strip into a
+    /// third row and took one off the waterfall
+    /// (`the_cessb_rail_costs_the_desktop_strip_no_row`).
     pub(in crate::app) fn tx_tune_level(&mut self, ui: &mut egui::Ui, cmds: &mut Vec<Command>) {
         let mut tune_drive = self.state.tx.tune_drive;
-        ui.label(tr!("topbar-tune-2"));
         if crate::chrome::slider_readout(
             ui,
             value_field_w(ui, "100%"),
@@ -5989,6 +5995,7 @@ impl SdrcrowApp {
                 .show_value(true)
                 .custom_formatter(|v, _| format!("{:.0}%", v * 100.0)),
         )
+        .on_hover_text(tr!("topbar-tune-2"))
         .changed()
         {
             cmds.push(Command::SetTuneDrive(tune_drive));
@@ -7535,7 +7542,11 @@ fn tx_rows_fixed_w(ui: &egui::Ui, keyer: bool) -> (f32, f32) {
         |s: &str| crate::chrome::text_width(ui, s, egui::TextStyle::Body.resolve(ui.style()));
     let keyer_w = if keyer { crate::chrome::chip_width(ui, " ▶ ", Some(15.0)) + g } else { 0.0 };
     let row1 = key_w + g + keyer_w + label(&tr!("topbar-drive")) + g + g + TX_SLIDER_VALUE_W;
-    let row2 = key_w + g + key_w + g + label(&tr!("topbar-tune-2")) + g + g + TX_SLIDER_VALUE_W;
+    // The tune row has no label: the TUNE chip is its name, and the word between
+    // the chip and the rail is the width the box cannot spare — see
+    // [`SdrcrowApp::tx_tune_level`]. Both rows end with two gaps: one before the
+    // rail, one between the rail and its readout.
+    let row2 = key_w + g + key_w + g + g + TX_SLIDER_VALUE_W;
     (row1, row2)
 }
 
@@ -11706,7 +11717,6 @@ mod tests {
                             crate::theme::INK_ON_CYAN(),
                             size,
                         );
-                        ui.label("Tune");
                         crate::chrome::slider_readout(
                             ui,
                             value_field_w(ui, "100%"),
