@@ -2422,6 +2422,11 @@ struct TxChain {
 ///
 /// So the transmit samples are shifted onto the receive axis before they are
 /// analysed. It costs one multiply a sample on a copy the radio never sees.
+///
+/// They are analysed in a lane of their own rather than in the receiver's — see
+/// [`Engine::tx_wide`] — and the two pictures are merged per row, which is also
+/// what makes the trace's *width* right on a decimated receiver: each lane is
+/// read against the rate its own samples run at.
 struct TxDisplay {
     nco: Nco,
     /// The shift `nco` is set to, and the rate it was set for, so a centre or
@@ -2447,17 +2452,16 @@ impl TxDisplay {
     /// `axis_rate_hz`. The same centre is what [`Engine::make_tx_frame`] labels
     /// the frame with, so the two agree.
     ///
-    /// `axis_rate_hz` is the front end's rate *after* decimation, which is what
-    /// the analyser's axis is labelled with, while the transmit samples are
-    /// made at the device's own rate — so the shift is expressed in the
-    /// samples' units and then scaled onto the axis, or a decimated receiver
-    /// would draw the trace a fraction of the LO offset from where it belongs.
-    /// (The trace's *width* still comes out stretched by that factor; that is
-    /// older than this and only shows on a decimated receiver, where the whole
-    /// transmit picture has always been drawn at the wrong scale.)
+    /// `axis_rate_hz` is the front end's rate *after* decimation, which is the
+    /// width the panadapter draws, while the transmit samples are made at the
+    /// device's own rate — so the shift is expressed in the samples' units and
+    /// then scaled onto the axis, or a decimated receiver would draw the trace a
+    /// fraction of the LO offset from where it belongs. The lane runs at that
+    /// rate and its span is mapped onto the axis when the row is merged, so the
+    /// trace's width is right as well (see [`Engine::merge_tx_lane`]).
     fn draw(
         &mut self,
-        analyzer: &mut SpectrumAnalyzer,
+        analyzer: &mut Option<SpectrumAnalyzer>,
         iq: &[Complex32],
         center_hz: f64,
         tx_hz: f64,
@@ -2466,6 +2470,7 @@ impl TxDisplay {
     ) {
         // A source that could not name a rate has nothing to place; drawing it
         // anywhere would be a guess at the axis as well as at the width.
+        let Some(analyzer) = analyzer.as_mut() else { return };
         if !(rate_hz > 0.0) || !(axis_rate_hz > 0.0) {
             return;
         }
@@ -3838,6 +3843,17 @@ struct Engine {
     /// or the outgoing audio for a CAT rig) so the operator sees their own signal
     /// on the panadapter while transmitting.
     tx_analyzer: SpectrumAnalyzer,
+    /// The transmit trace's own lane, at the device's transmit rate, alive for
+    /// one over.
+    ///
+    /// It is separate from [`Self::analyzer`] on purpose. Writing the transmit
+    /// samples into the receiver's lane put them in the same ring whose rows are
+    /// pushed on the receive clock, so a row carried whatever share of a block
+    /// fell inside it — two blocks in one row, part of one in the next, none in
+    /// the third — and the rows that got little or nothing drew as thin dark
+    /// lines through the trace (Brown #776). This lane is read once per row and
+    /// merged into the row's bins, so every row carries the same share.
+    tx_wide: Option<SpectrumAnalyzer>,
     /// Scratch for packing real TX audio into complex samples for `tx_analyzer`.
     tx_mon_buf: Vec<Complex32>,
     /// Phase accumulator for the TUNE tone on audio-modulated rigs (CAT/TCI),
@@ -5880,6 +5896,7 @@ fn engine_thread(
         scope_seq: 0,
         wide_levels: None,
         tx_analyzer: SpectrumAnalyzer::new(cfg.fft_size as usize, TX_MONITOR_RATE, cfg.avg_tc),
+        tx_wide: None,
         tx_mon_buf: Vec::new(),
         tune_phase: 0.0,
         two_tone: TwoTone::default(),
@@ -11108,13 +11125,54 @@ impl Engine {
             // moved everything by the LO offset for the length of the over
             // (Brown #776).
             let center = self.display_center_hz();
-            self.analyzer.make_frame(center, self.state.sample_rate, mf, mc, bins, None)
+            let axis_rate = self.state.sample_rate;
+            let mut frame = self.analyzer.make_frame(center, axis_rate, mf, mc, bins, None);
+            // The transmitter's own trace, from its own lane — merged bin by bin
+            // rather than written into the receiver's stream, so every row of the
+            // waterfall carries the same share of it (Brown #776).
+            if let Some(tx_rate) = self.tx.as_ref().map(|t| t.tx_rate) {
+                self.merge_tx_lane(&mut frame.bins, center, axis_rate, tx_rate, mf, mc, bins);
+            }
+            frame
         };
         // Report the real range so the panadapter's dB axis is unchanged; the
         // bins are already dimmed by the shifted window above.
         frame.db_floor = floor;
         frame.db_ceil = ceil;
         frame
+    }
+
+    /// Merge the transmit lane's held spectrum into a row drawn on `center`,
+    /// whose axis spans `axis_rate_hz`.
+    ///
+    /// The same hold ritual the receive lanes are given in [`Engine::make_row`]:
+    /// read the peaks held since the last row, then start a new one, so the trace
+    /// is "the strongest the transmitter was in this slice of time" like every
+    /// other row in the picture.
+    fn merge_tx_lane(
+        &mut self,
+        bins: &mut [u8],
+        center: f64,
+        axis_rate_hz: f64,
+        tx_rate_hz: f64,
+        floor: f32,
+        ceil: f32,
+        out_bins: usize,
+    ) {
+        let Some(lane) = self.tx_wide.as_mut().filter(|l| l.primed()) else {
+            return;
+        };
+        if !(axis_rate_hz > 0.0) || !(tx_rate_hz > 0.0) {
+            return;
+        }
+        lane.set_read_hold(true);
+        let tx = lane.make_frame(center, tx_rate_hz, floor, ceil, out_bins, None);
+        lane.set_read_hold(false);
+        if lane.took_row() {
+            lane.set_row_hold(true);
+            lane.reset_hold();
+        }
+        merge_tx_bins(bins, &tx.bins, tx_rate_hz / axis_rate_hz);
     }
 
     fn apply(&mut self, cmd: Command) {
@@ -14950,7 +15008,7 @@ impl Engine {
         if !tx.tx_buf.is_empty() {
             self.source.tx_write(&tx.tx_buf)?;
             self.tx_display.draw(
-                &mut self.analyzer,
+                &mut self.tx_wide,
                 &tx.tx_buf,
                 display_center,
                 self.tx_center_hz,
@@ -22312,6 +22370,23 @@ impl Engine {
                         };
                         self.tx = Some(TxChain::new(mode, tx_rate, passband));
                     }
+                    // The transmit trace's own lane, at the rate those samples
+                    // arrive at — see [`Self::tx_wide`]. Only where the wideband
+                    // picture is the one drawn: an audio-mode or TCI rig has the
+                    // narrow monitor instead, and a digital mode the channel
+                    // lane, and neither merges this one.
+                    let wide = !self.audio_mode
+                        && !self.caps.tx_audio
+                        && self.channel_analyzer.is_none();
+                    self.tx_wide = wide.then(|| {
+                        build_analyzer(
+                            self.cfg.fft_size as usize,
+                            tx_rate,
+                            self.cfg.avg_tc,
+                            f64::from(self.cfg.rows()),
+                            None,
+                        )
+                    });
                     self.tx_center_hz = txf;
                     // Seed the TX-side Doppler NCO before the first block goes
                     // out, so even a short over starts corrected.
@@ -22426,6 +22501,7 @@ impl Engine {
                 mixer.tx_muted = false;
             }
             self.tx_pace = None;
+            self.tx_wide = None;
             // Drop the transmit residue so the first receive frames aren't a
             // blend of TX samples and fresh RX. The zoom lane held its average
             // through the over without being fed, so its residue is older
@@ -23551,7 +23627,7 @@ impl Engine {
             // position — which is the receive axis it is shifted onto, not the
             // transmit LO it was made at. See [`TxDisplay`].
             self.tx_display.draw(
-                &mut self.analyzer,
+                &mut self.tx_wide,
                 &tx.tx_buf,
                 display_center,
                 self.tx_center_hz,
@@ -23640,7 +23716,7 @@ impl Engine {
             // Wideband RF display, on the panadapter's own axis — see
             // [`TxDisplay`].
             self.tx_display.draw(
-                &mut self.analyzer,
+                &mut self.tx_wide,
                 &tx.tx_buf,
                 display_center,
                 self.tx_center_hz,
@@ -27261,5 +27337,84 @@ mod tx_yield_tests {
         let now = Instant::now();
         let fed = TX_AUDIO_BLOCK as u64;
         assert!(!rx_yields_to_tx(&Some((now, fed)), now));
+    }
+}
+
+/// Merge the transmit trace into a receive row's bins.
+///
+/// Both pictures are centred on the same frequency but do not span the same
+/// width: the transmit lane runs at the device's transmit rate, the panadapter's
+/// axis at the rate after decimation. So `cover` is the transmit span as a
+/// fraction of the axis — 1.0 on an undecimated receiver, 2.0 at a decimation of
+/// two, where only the middle half of the transmit picture is on screen and the
+/// rest belongs off it.
+///
+/// A maximum, not an average: a column of a waterfall is "the strongest thing
+/// that happened in this slice of time" (see [`SpectrumAnalyzer`]'s hold), and
+/// the two pictures are of the same receiver — what it heard and what it sent.
+fn merge_tx_bins(rx: &mut [u8], tx: &[u8], cover: f64) {
+    let n = rx.len();
+    if n == 0 || tx.is_empty() || !(cover > 0.0) {
+        return;
+    }
+    for (k, &level) in tx.iter().enumerate() {
+        // Where this transmit bin sits, as a fraction of the receive row.
+        let frac = (k as f64 + 0.5) / tx.len() as f64;
+        let at = (frac - 0.5) * cover + 0.5;
+        if !(0.0..1.0).contains(&at) {
+            continue;
+        }
+        let j = (at * n as f64) as usize;
+        if j < n && level > rx[j] {
+            rx[j] = level;
+        }
+    }
+}
+
+#[cfg(test)]
+mod merge_tx_bins_tests {
+    use super::merge_tx_bins;
+
+    /// An undecimated receiver: the two lanes cover the same width, so this is a
+    /// bin-for-bin maximum and the receive picture is never dimmed by it.
+    #[test]
+    fn the_trace_is_taken_bin_for_bin_when_the_widths_agree() {
+        let mut rx = vec![10u8, 200, 30, 40];
+        let tx = vec![0u8, 5, 255, 0];
+        merge_tx_bins(&mut rx, &tx, 1.0);
+        assert_eq!(rx, vec![10, 200, 255, 40]);
+    }
+
+    /// A decimation of two: the transmit lane spans twice the axis, so the trace
+    /// lands on the middle half and what lies outside the picture is dropped
+    /// rather than wrapped round to the edges.
+    #[test]
+    fn a_wider_transmit_span_lands_on_the_middle_of_the_row() {
+        let mut rx = vec![0u8; 100];
+        let mut tx = vec![0u8; 100];
+        tx[50] = 255; // dead centre of the transmit span
+        tx[0] = 255; // the far low edge: off the picture at this cover
+        tx[99] = 255; // and the far high edge
+        merge_tx_bins(&mut rx, &tx, 2.0);
+        let lit: Vec<usize> = (0..rx.len()).filter(|&j| rx[j] != 0).collect();
+        assert_eq!(lit.len(), 1, "a bin off the picture landed on the row: {lit:?}");
+        assert!((lit[0] as i64 - 50).abs() <= 1, "the trace landed at {}", lit[0]);
+    }
+
+    /// A lane narrower than the axis (a transmitter running at a quarter of the
+    /// receive rate, say) puts its bins in the middle of the row: the same
+    /// frequency, whichever span it was measured over.
+    #[test]
+    fn the_trace_sits_at_its_own_frequency_whatever_the_span() {
+        let mut narrow = vec![0u8; 100];
+        let mut tx = vec![0u8; 25];
+        tx[12] = 255; // the middle of a lane spanning the middle quarter
+        let mut full = vec![0u8; 100];
+        let mut tx_full = vec![0u8; 100];
+        tx_full[50] = 255; // the same frequency, measured across the whole axis
+        merge_tx_bins(&mut narrow, &tx, 0.25);
+        merge_tx_bins(&mut full, &tx_full, 1.0);
+        assert_eq!(narrow[50], 255, "the quarter-span trace missed the middle");
+        assert_eq!(full[50], 255);
     }
 }
