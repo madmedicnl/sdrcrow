@@ -2780,6 +2780,34 @@ fn pace_tx_block(tx_pace: &mut Option<(Instant, u64)>, cushion_ms: f64) {
     }
 }
 
+/// How much of the block period is kept clear of receive work, so that building
+/// the block — the modulator, the DUC to the device rate, the predistortion and
+/// the write — has time to run before its deadline.
+const TX_BLOCK_HEADROOM: Duration = Duration::from_millis(3);
+
+/// Whether the next receive read has to give way to the transmit block.
+///
+/// A full-duplex over reads the receiver between blocks, and on 2.5 Msps with a
+/// second receive channel and PureSignal those reads do not fit in the 10 ms the
+/// transmitter allows: one iteration came to 11 ms, one block went out per
+/// 11 ms, and the Pluto was fed 2274 of 2500 ksps (Brown #776). A late block is
+/// audible, and on hardware that answers an underrun by skipping ahead it is a
+/// chirp on the air. A late *waterfall* row is neither: the next samples rebuild
+/// the display and nobody hears a row that never came. So the reads yield.
+///
+/// `tx_pace` is the schedule [`pace_tx_block`] keeps — `(start, samples fed)` —
+/// so the next block is due at `start + fed / TX_MONITOR_RATE`, and reading
+/// stops once that is nearer than [`TX_BLOCK_HEADROOM`]. Unset means no block has
+/// been built yet this over, and then there is nothing to yield to.
+fn rx_yields_to_tx(tx_pace: &Option<(Instant, u64)>, now: Instant) -> bool {
+    let Some((start, fed)) = *tx_pace else { return false };
+    let Some(due) = start.checked_add(Duration::from_secs_f64(fed as f64 / TX_MONITOR_RATE))
+    else {
+        return false;
+    };
+    due.saturating_duration_since(now) <= TX_BLOCK_HEADROOM
+}
+
 /// Shape one block of microphone audio with the transmit EQ, retuning `eq`
 /// first if the operator has moved a band since the last block.
 ///
@@ -6554,6 +6582,11 @@ fn engine_thread(
             // still only what has arrived, so the budget is never spent waiting.
             if engine.caps.full_duplex && !engine.audio_mode {
                 for _ in 0..engine.source.full_duplex_reads_per_tick().max(1) {
+                    // The next block is due before these reads are done: go and
+                    // build it. See [`rx_yields_to_tx`].
+                    if rx_yields_to_tx(&engine.tx_pace, Instant::now()) {
+                        break;
+                    }
                     let Ok(n @ 1..) = engine.source.read_available(&mut buf) else { break };
                     if engine.swap_iq {
                         for s in &mut buf[..n] {
@@ -27189,5 +27222,44 @@ mod two_tone_tests {
         };
         assert!(rotation(false) > 0.0, "upper sideband should turn positive");
         assert!(rotation(true) < 0.0, "lower sideband should turn negative");
+    }
+}
+
+#[cfg(test)]
+mod tx_yield_tests {
+    use super::*;
+
+    /// One block is 10 ms of the 48 kHz feed, so the next is due 10 ms after
+    /// the schedule's start — and the reads have to be out of the way
+    /// [`TX_BLOCK_HEADROOM`] before that.
+    #[test]
+    fn the_reads_give_way_before_the_next_block_is_due() {
+        let now = Instant::now();
+        let fed = TX_AUDIO_BLOCK as u64;
+
+        // Nothing built yet this over: there is nothing to yield to.
+        assert!(!rx_yields_to_tx(&None, now));
+
+        // Halfway through the block period, with the headroom still ahead.
+        let start = now - Duration::from_millis(5);
+        assert!(!rx_yields_to_tx(&Some((start, fed)), now));
+
+        // Exactly at the headroom: the block is 3 ms away, so stop reading.
+        let start = now - Duration::from_millis(7);
+        assert!(rx_yields_to_tx(&Some((start, fed)), now));
+
+        // Behind schedule — the 2.5 Msps case in Brown #776 — is not a reason
+        // to keep reading either.
+        let start = now - Duration::from_millis(20);
+        assert!(rx_yields_to_tx(&Some((start, fed)), now));
+    }
+
+    /// The yield is a deadline, not a stop: with the block just fed, the reads
+    /// run — otherwise no receiver would ever be read through an over.
+    #[test]
+    fn a_fresh_block_leaves_the_whole_period_for_the_receiver() {
+        let now = Instant::now();
+        let fed = TX_AUDIO_BLOCK as u64;
+        assert!(!rx_yields_to_tx(&Some((now, fed)), now));
     }
 }
