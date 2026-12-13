@@ -466,6 +466,10 @@ impl IqSource for Recorder {
         self.calls.note("current_gains");
         vec![("LNA".into(), 12.0)]
     }
+    fn rx_gains_moved(&mut self) -> bool {
+        self.calls.note("rx_gains_moved");
+        true
+    }
     fn current_antenna(&self) -> String {
         self.calls.note("current_antenna");
         "RX".into()
@@ -621,6 +625,7 @@ fn every_call_reaches_the_front_end_underneath() {
     s.set_gain_element("LNA", 12.0).unwrap();
     s.set_antenna("RX").unwrap();
     assert_eq!(s.current_gains(), vec![("LNA".to_string(), 12.0)]);
+    assert!(s.rx_gains_moved(), "a gain the device moved late is still reported");
     assert_eq!(s.current_antenna(), "RX");
     s.tx_write(&[]).unwrap();
     s.tx_end().unwrap();

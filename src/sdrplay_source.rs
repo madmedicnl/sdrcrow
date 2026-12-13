@@ -73,6 +73,11 @@ pub struct SdrPlaySource {
     aux_scratch: Vec<f32>,
     aux_buf: Vec<Complex32>,
     last_depth_log: Instant,
+    /// The LNA state [`IqSource::rx_gains_moved`] last answered for. The control
+    /// thread programs a new state a moment after `set_gain_element` returns —
+    /// and clamps it to the band's ladder — so the engine's copy, read straight
+    /// after, is the old one until this says otherwise.
+    reported_lna: u8,
 }
 
 impl SdrPlaySource {
@@ -171,6 +176,7 @@ impl SdrPlaySource {
             aux_scratch: Vec::new(),
             aux_buf: Vec::new(),
             last_depth_log: Instant::now(),
+            reported_lna: handle.lna_state(),
             handle,
         };
         // A radio that did not open the board still has to have its own way
@@ -565,6 +571,17 @@ impl IqSource for SdrPlaySource {
             _ => {}
         }
         Ok(())
+    }
+
+    /// The LNA state when the control thread has programmed a new one since last
+    /// asked — the operator's own move, landing a moment late, or the band's
+    /// ladder clamping it. Not the IF gain: under AGC that moves many times a
+    /// second, and the IF's own read-back already follows it.
+    fn rx_gains_moved(&mut self) -> bool {
+        let lna = self.handle.lna_state();
+        let moved = lna != self.reported_lna;
+        self.reported_lna = lna;
+        moved
     }
 
     /// What the hardware is actually doing. `IF` prefers the GainChange

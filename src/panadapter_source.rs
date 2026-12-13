@@ -663,6 +663,11 @@ impl IqSource for PanadapterSource {
         self.rx.adc_overload()
     }
 
+    /// The receiver's: its gains are the ones [`Self::current_gains`] reports.
+    fn rx_gains_moved(&mut self) -> bool {
+        self.rx.rx_gains_moved()
+    }
+
     /// The *transceiver's*: predistortion corrects a transmitter, and the
     /// receiver lending its spectrum here has none.
     fn puresignal(&mut self) -> Option<sdrcrow_types::PsMeter> {

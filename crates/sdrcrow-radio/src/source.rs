@@ -544,6 +544,20 @@ pub trait IqSource: Send {
     fn adc_overload(&mut self) -> Option<bool> {
         None
     }
+
+    /// Whether a gain this source reports in [`Self::current_gains`] has moved
+    /// since the last time this was asked, without the engine hearing of it — a
+    /// stage a control thread programs a moment after `set_gain_element`
+    /// returns, as an RSP's LNA is. The engine asks on every pass and republishes
+    /// the gains on a yes, so the Gain slider and rigctl's `RF` read back what the
+    /// device took instead of what it had before.
+    ///
+    /// Asked for rather than polled by comparing: the comparison would build the
+    /// whole gain list several hundred times a second to learn, nearly always,
+    /// that nothing happened. Default: never.
+    fn rx_gains_moved(&mut self) -> bool {
+        false
+    }
     /// What this radio's adaptive-predistortion loop is doing, where it runs
     /// one — see [`sdrcrow_types::PsMeter`].
     ///
@@ -1674,6 +1688,9 @@ impl IqSource for ConvertedSource {
     }
     fn adc_overload(&mut self) -> Option<bool> {
         self.inner.adc_overload()
+    }
+    fn rx_gains_moved(&mut self) -> bool {
+        self.inner.rx_gains_moved()
     }
     fn puresignal(&mut self) -> Option<sdrcrow_types::PsMeter> {
         self.inner.puresignal()
