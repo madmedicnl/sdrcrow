@@ -11568,8 +11568,16 @@ impl Engine {
             }
             // Clamped on the way in: it is stored in `modeprofiles.json` and
             // laid on the filter again at every mode change.
-            SetCwPeak { rx, peak } => {
-                let peak = peak.clamped();
+            // Only the parts the command names change; the rest stay as they are
+            // here, which is the one copy that is never stale.
+            SetCwPeak { rx, on, width_hz, gain_db } => {
+                let cur = self.state.rx[rx.index()].cw_peak;
+                let peak = sdrcrow_types::CwPeak {
+                    on: on.unwrap_or(cur.on),
+                    width_hz: width_hz.unwrap_or(cur.width_hz),
+                    gain_db: gain_db.unwrap_or(cur.gain_db),
+                }
+                .clamped();
                 self.state.rx[rx.index()].cw_peak = peak;
                 self.remember_mode_setting(rx, |p| p.cw_peak = Some(peak));
             }

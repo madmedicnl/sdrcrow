@@ -589,12 +589,16 @@ fn dispatch(
                 },
                 // The width only; the lift stays the operator's. In CW alone:
                 // the setting is remembered per mode, and in any other it
-                // would land on a mode where the filter never runs.
+                // would land on a mode where the filter never runs. Only the
+                // width is sent, so a `U APF` just before it is not undone by
+                // this snapshot's older switch.
                 ("APF", Some(v)) => match cw_peak_here(st) {
-                    Some(p) => {
+                    Some(_) => {
                         cmds.push(Command::SetCwPeak {
                             rx: RxId::Main,
-                            peak: CwPeak { width_hz: apf_width_for(v), ..p },
+                            on: None,
+                            width_hz: Some(apf_width_for(v)),
+                            gain_db: None,
                         });
                         out.finish(OK, false)
                     }
@@ -640,9 +644,15 @@ fn dispatch(
                 }),
                 "ANF" => cmds.push(Command::SetAutoNotch { rx, on }),
                 "MUTE" => cmds.push(Command::SetMute { rx, muted: on }),
-                // CW only, for the reason `L APF` gives.
+                // CW only, for the reason `L APF` gives. The switch alone, for
+                // the same reason as `L APF`.
                 "APF" => match cw_peak_here(st) {
-                    Some(p) => cmds.push(Command::SetCwPeak { rx, peak: CwPeak { on, ..p } }),
+                    Some(_) => cmds.push(Command::SetCwPeak {
+                        rx,
+                        on: Some(on),
+                        width_hz: None,
+                        gain_db: None,
+                    }),
                     None => return out.finish(ENAVAIL, false),
                 },
                 // A scan is started and stopped in the scanner, not here.
@@ -1564,16 +1574,45 @@ mod tests {
         let cfg = RigctldConfig::default();
         assert_eq!(run_with("u APF", &s, &cfg).0, "0\n");
         assert_eq!(run_with("l APF", &s, &cfg).0, "0.555556\n");
-        let on = CwPeak { on: true, ..CwPeak::default() };
         assert_eq!(
             run_with("U APF 1", &s, &cfg).1,
-            vec![Command::SetCwPeak { rx: RxId::Main, peak: on }]
+            vec![Command::SetCwPeak {
+                rx: RxId::Main,
+                on: Some(true),
+                width_hz: None,
+                gain_db: None
+            }]
         );
-        let narrow = CwPeak { width_hz: 20.0, ..CwPeak::default() };
         assert_eq!(
             run_with("L APF 1", &s, &cfg).1,
-            vec![Command::SetCwPeak { rx: RxId::Main, peak: narrow }]
+            vec![Command::SetCwPeak {
+                rx: RxId::Main,
+                on: None,
+                width_hz: Some(20.0),
+                gain_db: None
+            }]
         );
+    }
+
+    /// `U APF 1` and `L APF 0.5` sent together are both answered from the same
+    /// snapshot, taken before the engine has switched the filter on. The width
+    /// must not carry that snapshot's "off" along with it, or it switches the
+    /// filter straight back off (found on the air, 2026-12-01).
+    #[test]
+    fn a_width_does_not_undo_a_switch_sent_just_before_it() {
+        let stale = with_apf();
+        assert!(!stale.cw_peak.unwrap().on);
+        let cfg = RigctldConfig::default();
+        for line in ["L APF 0.5", "L APF 0", "L APF 1"] {
+            let cmds = run_with(line, &stale, &cfg).1;
+            assert!(
+                matches!(
+                    cmds.as_slice(),
+                    [Command::SetCwPeak { on: None, gain_db: None, width_hz: Some(_), .. }]
+                ),
+                "{line}: {cmds:?}"
+            );
+        }
     }
 
     /// Outside CW the setting would land on a mode where the filter never

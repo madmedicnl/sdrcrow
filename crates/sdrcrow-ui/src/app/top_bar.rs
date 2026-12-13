@@ -4788,7 +4788,15 @@ impl SdrcrowApp {
         });
         if peak != before {
             self.state.rx[0].cw_peak = peak; // optimistic echo
-            cmds.push(Command::SetCwPeak { rx: RxId::Main, peak });
+            // Only what was touched, so a rigctl change arriving meanwhile keeps
+            // its part.
+            let changed = |a: f32, b: f32| (a != b).then_some(a);
+            cmds.push(Command::SetCwPeak {
+                rx: RxId::Main,
+                on: (peak.on != before.on).then_some(peak.on),
+                width_hz: changed(peak.width_hz, before.width_hz),
+                gain_db: changed(peak.gain_db, before.gain_db),
+            });
         }
         ui.label(RichText::new(tr!("topbar-apf-hint")).size(10.5).color(crate::theme::gray(140)));
         ui.label(
