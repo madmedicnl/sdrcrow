@@ -979,25 +979,29 @@ jobs:
           people use it over a network, you have to offer them the source.
           EOF
           7z a "out/$PKG.zip" ./stage/sdrcrow > /dev/null
-          # The MSI (fixed product identity) is only built for the default
-          # (non-SoapySDR) variant; SoapySDR users take the portable .zip.
+          # Both variants get an MSI, named for what they are (`-soapysdr`
+          # included). The SoapySDR one needs PothosSDR installed to run, which
+          # the installer does not bring — but it is still the shape a Windows
+          # operator expects, and a Pluto user who asked for one should not have
+          # to learn that the installer exists only without his radio's
+          # libraries.
+          dotnet tool install --global wix --version 5.0.2
+          wix build packaging/windows/main.wxs -arch x64 \
+            -d Version="$CARGO_VERSION" -d BinDir="$BIN_DIR" \
+            -o "out/$PKG.msi"
+          # **Validate it, do not merely build it.** `wix build` compiles and
+          # links a package; it does not run the ICE checks, so a package that
+          # mixes per-machine scope with per-user registry key paths — how a
+          # shortcut ends up in the profile of whoever answered the UAC prompt
+          # instead of the person who will use the program — was published
+          # without a word. This is the check that says so.
+          wix msi validate "out/$PKG.msi"
           if [[ "${{ matrix.variant }}" == "cat" ]]; then
-            dotnet tool install --global wix --version 5.0.2
-            wix build packaging/windows/main.wxs -arch x64 \
-              -d Version="$CARGO_VERSION" -d BinDir="$BIN_DIR" \
-              -o "out/$PKG.msi"
-            # **Validate it, do not merely build it.** `wix build` compiles and
-            # links a package; it does not run the ICE checks, so a package that
-            # mixes per-machine scope with per-user registry key paths — how a
-            # shortcut ends up in the profile of whoever answered the UAC prompt
-            # instead of the person who will use the program — was published
-            # without a word. This is the check that says so.
-            wix msi validate "out/$PKG.msi"
             # Stable-named copies of the default build, so a page can link
             # "the Windows build" once instead of carrying a version in the
             # URL that has to be edited on every release. Only the default
-            # variant publishes them, so they never collide with the SoapySDR
-            # .zip and always mean the recommended build. The versioned files
+            # variant publishes them, so they always mean the recommended
+            # build; the SoapySDR one keeps its own name. The versioned files
             # beside them remain the canonical, archiveable names.
             cp "out/$PKG.msi" out/sdrcrow-windows-x86_64.msi
             cp "out/$PKG.zip" out/sdrcrow-windows-x86_64.zip
@@ -1256,9 +1260,11 @@ jobs:
 
           **Standard** needs no SoapySDR and drives RTL-SDR, RX-888 and Airspy HF+
           directly — take it unless your device needs SoapySDR (**`-soapysdr`**:
-          HackRF, Airspy R2/Mini, PlutoSDR). The `.msi` and the macOS `.dmg` are
-          Standard only, and every build embeds the browser client:
-          `sdrcrow --server`, then open `http://<host>:4950`.
+          HackRF, Airspy R2/Mini, PlutoSDR — the SoapySDR build needs PothosSDR
+          installed, which no installer here brings). The Windows `.msi` comes
+          in both variants, named for what it is; the macOS `.dmg` is Standard
+          only. Every build embeds the browser client: `sdrcrow --server`, then
+          open `http://<host>:4950`.
           EOF
           # There is no nightly here: this repository has one workflow and it
           # publishes only what a person asked for. The branch below is kept so
