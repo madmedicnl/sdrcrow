@@ -483,9 +483,22 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install cmake autoconf automake libtool
 
+      # A dependency's `brew link` can fail *after* the formula it belongs to
+      # installed — python@3.15 clashes with files the Intel image already
+      # carries, and brew exits 1 on the link alone. That took the whole job
+      # down before a single line was built (2026-12-13). The link is not what
+      # the build needs; the library and its headers are, so a failed pass is
+      # retried with the link forced and the step fails only if soapysdr is
+      # really not there afterwards.
       - name: Install SoapySDR (macOS)
         if: runner.os == 'macOS' && matrix.variant == 'soapy'
-        run: brew install pkg-config soapysdr
+        run: |
+          brew install pkg-config soapysdr || {
+            brew list --versions python@3.15 >/dev/null 2>&1 \
+              && brew link --overwrite python@3.15 || true
+            brew install pkg-config soapysdr || true
+          }
+          brew list --versions soapysdr
 
       # The toolchain is pinned, not `@stable`. Rust 1.99.0 became stable on
       # 2026-10-01 and its aarch64 backend has a codegen pathology on
