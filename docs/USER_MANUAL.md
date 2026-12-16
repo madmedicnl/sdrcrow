@@ -11317,11 +11317,16 @@ second tuner of a board being used for diversity, is told so and does not open.
 
 #### 6.2.9 Airspy HF+ (USB)
 
-> **Help wanted — this backend has not been verified against real hardware.**
-> It was written from Airspy's own reference implementation rather than on a
-> bench. If it misbehaves, the Radio tab has a **Copy diagnostic report** button;
-> that report contains every command exchanged with the receiver, the sample-rate
-> and calibration tables it reported, the whole tuning calculation, and the first
+> **Receive is verified on a Discovery on macOS at 768 kSPS** — it opens,
+> identifies, decodes FT8 on 20 m, and the widest view is 660.5 kHz (768 × 0.86).
+> **Not yet seen on hardware:** 912, 384 and 192 kSPS; AGC off and the
+> attenuator (whose step table is assumed in the absence of one); the preamp;
+> the bias tee; frequency calibration; the Dual and the Ranger; Linux and
+> Windows. The backend was written from Airspy's own reference implementation;
+> where it has not been measured is still the place to look first. If it
+> misbehaves, the Radio tab has a **Copy diagnostic report** button; that report
+> contains every command exchanged with the receiver, the sample-rate and
+> calibration tables it reported, the whole tuning calculation, and the first
 > bytes of the sample stream decoded as I/Q pairs. It is what makes a fix
 > possible.
 

@@ -251,8 +251,9 @@ impl IqSource for AirspyHfSource {
             ));
         }
         parts.push(
-            "Airspy HF+ support is new and has not been verified against real hardware. \
-             If it misbehaves, Settings → Radio has a Copy diagnostic report button."
+            "Airspy HF+ is verified receiving on a Discovery on macOS at 768 kSPS; the \
+             other rates and switches are untested. If it misbehaves, Settings → Radio \
+             has a Copy diagnostic report button."
                 .to_string(),
         );
         Some(parts.join(" — "))

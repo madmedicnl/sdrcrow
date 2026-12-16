@@ -29,9 +29,17 @@ use std::time::Instant;
 use sdrcrow_dsp::Complex32;
 
 /// What the settings panel tells an operator, and what the manual repeats.
-pub const FIELD_REPORT_HINT: &str = "This backend has not been verified against \
-    real hardware. If it misbehaves, please attach the session trace \
-    (Settings → Radio → Copy diagnostic report) to a bug report — it contains \
+///
+/// Receive is verified on an HF+ Discovery on macOS at 768 kSPS (Mark AJ6CU,
+/// Brown #786, 2026-12-14): it opens, identifies, decodes FT8 on 20 m, and the
+/// widest view is 660.5 kHz — 768 × 0.86, the figure this driver uses for the
+/// filter's usable fraction. The rates and switches below that are still
+/// unmeasured, and say so rather than being assumed.
+pub const FIELD_REPORT_HINT: &str = "Receive is verified on an HF+ Discovery on macOS at \
+    768 kSPS. Not yet seen on hardware: 912, 384 and 192 kSPS, AGC off and the \
+    attenuator, the preamp, the bias tee, frequency calibration, the Dual and the \
+    Ranger, and Linux and Windows. If it misbehaves, please attach the session \
+    trace (Settings → Radio → Copy diagnostic report) to a bug report — it contains \
     every command exchanged with the receiver.";
 
 #[derive(Debug, Default)]

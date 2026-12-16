@@ -2383,8 +2383,9 @@ impl SdrcrowApp {
             self.ask_device(ctx, P::AirspyHf);
         }
         if airspyhf_copy_report {
-            // This backend has not been verified against hardware, so the trace
-            // is how a fault gets reported without asking anybody to reproduce
+            // Only part of this backend has been seen on hardware (see the
+            // module note), so the trace is how a fault gets reported without
+            // asking anybody to reproduce
             // it under a log filter. It describes the session the *engine* ran,
             // so it is fetched from there and lands on this clipboard.
             self.ask_device(ctx, P::Report(R::AirspyHf));
