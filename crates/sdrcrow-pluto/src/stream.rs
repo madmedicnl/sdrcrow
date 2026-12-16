@@ -169,6 +169,7 @@ impl Stats {
     /// reported, so its samples and its time stay paired in the clock estimate.
     fn closed(&mut self) {
         self.active += self.since.elapsed();
+        self.since = Instant::now();
     }
 
     fn on_buffer(&mut self, pairs: usize) {
@@ -229,12 +230,27 @@ impl Stats {
         format!("clock: {measured:.0} sps, {ppm:+.1} ppm vs nominal")
     }
 
+    /// Fold the window that just ended into the clock and read it.
+    ///
+    /// The window's time joins `active` *before* the clock is read: the samples
+    /// of a window are counted as they arrive, so a figure read before its time
+    /// is added has the numerator one whole window ahead of the denominator.
+    /// Two seconds of surplus against a 20 s run read **+100 000 ppm**, and it
+    /// decayed as 2 s over a growing total — +99 600 on the first figure, then
+    /// +50 000 a minute in and +16 500 after three, which reads as a clock that
+    /// is broken and is not (Brown #776, a Pluto at 2.5 Msps).
+    fn close_window(&mut self, dt: Duration) -> (f64, String) {
+        self.active += dt;
+        let ksps = self.win_samples as f64 / dt.as_secs_f64() / 1000.0;
+        (ksps, self.clock_error())
+    }
+
     fn tick(&mut self) {
         let dt = self.since.elapsed();
         if dt < STATS_INTERVAL {
             return;
         }
-        let ksps = self.win_samples as f64 / dt.as_secs_f64() / 1000.0;
+        let (ksps, clock) = self.close_window(dt);
         // A direction that cannot carry the full rate is the fault that used to
         // need an oscilloscope to find: on transmit the device empties its
         // buffer faster than the next one arrives, so the carrier drops out
@@ -280,11 +296,10 @@ impl Stats {
                 self.win_buffers,
                 self.win_samples,
                 dt.as_secs_f64(),
-                self.clock_error(),
+                clock,
                 self.keyed_note(),
             );
         }
-        self.active += dt;
         self.since = Instant::now();
         self.win_buffers = 0;
         self.win_samples = 0;
@@ -791,4 +806,47 @@ pub(crate) fn tx_thread(mut conn: Connection, shared: Arc<Shared>, mut ring: Con
     shared.tx_active.store(false, Ordering::Relaxed);
     conn.exit();
     tracing::debug!("PlutoSDR: transmit thread finished");
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    /// A stream that is exactly on rate reads 0 ppm from its first figure to
+    /// its last. It read +100 000 ppm at the start before: the window being
+    /// reported was in the samples and not yet in the time.
+    #[test]
+    fn a_steady_stream_reads_no_clock_error() {
+        let mut s = Stats::new("RX", 2_500_000.0, true);
+        // 2 s windows of a perfect 2.5 Msps stream, twenty-two of them.
+        for minute in 0..22 {
+            s.on_buffer(5_000_000);
+            let (_, clock) = s.close_window(Duration::from_secs(2));
+            if minute == 0 {
+                assert_eq!(clock, "clock: measuring", "before 20 s there is no figure");
+            } else if minute >= 10 {
+                assert_eq!(
+                    clock, "clock: 2500000 sps, +0.0 ppm vs nominal",
+                    "after {} s", (minute + 1) * 2
+                );
+            }
+        }
+    }
+
+    /// The figure still tells a clock that really is fast: 100 ppm over ten
+    /// minutes is the same ratio whichever way the window is folded.
+    #[test]
+    fn a_fast_clock_still_reads_fast() {
+        let mut s = Stats::new("RX", 2_500_000.0, true);
+        for i in 0..300 {
+            // 100 ppm fast: 2 s of wall time carries 2 s + 200 µs of samples.
+            s.on_buffer(5_000_500);
+            if i == 299 {
+                let (_, clock) = s.close_window(Duration::from_secs(2));
+                assert_eq!(clock, "clock: 2500250 sps, +100.0 ppm vs nominal");
+            } else {
+                s.close_window(Duration::from_secs(2));
+            }
+        }
+    }
 }
