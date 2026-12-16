@@ -78,6 +78,10 @@ is part of the program, and the device appears in the list when it is plugged in
 | HydraSDR RFOne | 16-bit, 24 MHz – 1.8 GHz; VHF and up |
 | ELAD FDM-DUO / FDM-S | the receiver, or the transceiver's own I/Q |
 
+None of them links librtlsdr, libusb or SoapySDR: each driver is part of the
+program and talks to the device over USB itself, so a package manager removing
+one of those libraries takes nothing from these receivers.
+
 **On a USB port, through the maker's library.** These are found with `dlopen` at
 run time: the program starts and lists no such receiver until the library is
 there, and nothing has to be installed to *build* it.
