@@ -2654,9 +2654,9 @@ impl SdrcrowApp {
         } else {
             Vec::new()
         };
-        // Station boxes: FT8's callsign overlay for the slotted modes, the CW
-        // skimmer for CW, nothing otherwise.
-        let (skimmer, alpha) = if mode == Mode::Cw {
+        // Station boxes: the skimmer's spots in the modes it decodes, FT8's
+        // callsign overlay for the slotted modes, nothing otherwise.
+        let (skimmer, alpha) = if skimmer_overlay_in(mode) {
             self.cw_overlay(now)
         } else if mode.is_slotted() {
             self.ft8_overlay()
@@ -5996,6 +5996,16 @@ impl SdrcrowApp {
     }
 }
 
+/// Whether the skimmer's spot boxes are drawn on the panadapter in this mode.
+///
+/// The skimmer decodes three kinds — CW, PSK and RTTY — and each has a mode of
+/// its own in the Band & Mode panel. The overlay was gated to `Mode::Cw` alone,
+/// so choosing RTTY or PSK there emptied the waterfall while the skimmer went on
+/// decoding: the boxes showed in CW and nowhere else (report, Dec 2026).
+fn skimmer_overlay_in(mode: Mode) -> bool {
+    matches!(mode, Mode::Cw | Mode::Psk | Mode::Rtty | Mode::RttyFm)
+}
+
 #[cfg(test)]
 mod tests {
     use eframe::egui;
@@ -6003,8 +6013,21 @@ mod tests {
 
     use super::{
         BindingsAction, bindings_action, digi_split, panadapter_pill_rects, qsy_clears_decodes,
-        waterfall_bw_text,
+        skimmer_overlay_in, waterfall_bw_text,
     };
+
+    /// The skimmer's boxes are drawn in the modes it decodes — CW, PSK and
+    /// RTTY — and not in any other: choosing PSK or RTTY used to empty the
+    /// waterfall the moment the Band & Mode panel left CW.
+    #[test]
+    fn the_skimmer_boxes_show_in_the_modes_it_decodes() {
+        for mode in [Mode::Cw, Mode::Psk, Mode::Rtty, Mode::RttyFm] {
+            assert!(skimmer_overlay_in(mode), "{mode:?} must show the skimmer's spots");
+        }
+        for mode in [Mode::Usb, Mode::Lsb, Mode::Am, Mode::Ft8, Mode::Hell, Mode::Olivia] {
+            assert!(!skimmer_overlay_in(mode), "{mode:?} has no skimmer spots");
+        }
+    }
 
     /// **The reported bug (#215): SSTV opened two windows, `SSTV` and `IMAGE`, on
     /// the same panel.**
