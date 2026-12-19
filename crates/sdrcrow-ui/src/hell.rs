@@ -31,6 +31,19 @@ pub const DISPLAY_ROWS: usize = ROWS * 2;
 /// crate runs in the browser. The GPU waterfall is sized the same way.
 pub const RING_COLS: usize = 2048;
 
+/// The height the raster wants at this horizontal scale: **square dots**, so
+/// the vertical scale is the horizontal one and not the decoder panel's height.
+///
+/// The raster used to fill whatever height the panel was given, `col_px` points
+/// across and the panel's height down per dot — so a message was as tall as the
+/// panel happened to be, and resizing the panel for another decoder left the
+/// Hell text stretched (report, Dec 2026). One dot is `col_px` points square;
+/// `doubled` stacks two copies, [`ROWS`] each.
+pub fn strip_height(col_px: f32, doubled: bool) -> f32 {
+    let rows = if doubled { DISPLAY_ROWS } else { ROWS } as f32;
+    (col_px.max(0.5) * rows).max(1.0)
+}
+
 /// The fldigi "paper" look: dark ink on a warm light ground.
 const PAPER: Color32 = Color32::from_rgb(0xe8, 0xe2, 0xd0);
 const INK: Color32 = Color32::from_rgb(0x14, 0x11, 0x0c);
@@ -304,6 +317,17 @@ mod tests {
             bottom,
             top
         );
+    }
+
+    /// The strip's height comes from the dot size, not the panel: twice the
+    /// dots is twice the strip, and the doubled view is twice as tall as the
+    /// single one at the same scale.
+    #[test]
+    fn the_strip_height_follows_the_dot_size() {
+        assert_eq!(strip_height(2.0, true), DISPLAY_ROWS as f32 * 2.0);
+        assert_eq!(strip_height(4.0, true), 2.0 * strip_height(2.0, true));
+        assert_eq!(strip_height(2.0, false), ROWS as f32 * 2.0);
+        assert_eq!(strip_height(2.0, true), 2.0 * strip_height(2.0, false));
     }
 
     #[test]
