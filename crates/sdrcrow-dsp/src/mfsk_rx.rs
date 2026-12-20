@@ -969,6 +969,11 @@ fn encode_impl(variant: MfskVariant, centre: f64, text: &str, invert: bool) -> V
 pub struct MfskTx {
     variant: MfskVariant,
     centre: f64,
+    /// The rate the caller asked the audio at. Kept as a number rather than
+    /// inferred from `rate_out`: when the variant's rate differs from it the
+    /// resampler is present, and a rebuild on a variant change needs the rate
+    /// itself, not a guess from whether a resampler exists.
+    out_rate: f64,
     /// `variant.fs` → `out_rate`; `None` when they are the same.
     rate_out: Option<MonoResampler>,
     /// Audio ready to hand out, at `out_rate`.
@@ -1019,6 +1024,7 @@ impl MfskTx {
         MfskTx {
             variant,
             centre,
+            out_rate,
             rate_out: resampler,
             out: VecDeque::new(),
             sym: Vec::new(),
@@ -1061,7 +1067,7 @@ impl MfskTx {
     }
 
     fn out_rate(&self) -> f64 {
-        if self.rate_out.is_some() { 0.0 } else { self.variant.fs }
+        self.out_rate
     }
 
     pub fn push_text(&mut self, text: &str) {
@@ -1601,6 +1607,32 @@ mod tests {
                 variant.name,
                 rx.text()
             );
+        }
+    }
+
+    /// Changing the variant on a running transmitter must keep the rate it was
+    /// asked for. The rebuild read the output rate back off whether a resampler
+    /// was present — and that is only for the variants whose own rate differs
+    /// from it. Changing away from the default MFSK11 (11.025 kHz in, 8 kHz
+    /// out) therefore rebuilt the modem with an output rate of 0 Hz, the
+    /// resampler constructor panicked, and the decoder thread went with it.
+    #[test]
+    fn changing_variant_on_the_transmitter_keeps_its_output_rate() {
+        for from in ALL {
+            for to in ALL {
+                let mut tx = MfskTx::new(from, 8000.0, 1500.0);
+                tx.push_text("TEST");
+                tx.set_params(1500.0, to);
+                let mut block = vec![0.0f32; 400];
+                tx.next_block(&mut block);
+                assert!(
+                    block.iter().all(|s| s.is_finite()),
+                    "{} -> {}: non-finite audio {:?}",
+                    from.name,
+                    to.name,
+                    block
+                );
+            }
         }
     }
 
